@@ -2,11 +2,11 @@
   "entity_id": "C08",
   "status": "NEEDS_REVIEW",
   "review": "HUMAN_REVIEW_PENDING",
-  "generated_by": "web/scripts/author-nambo-pilot.py",
-  "phase": "Revision 01 Pilot",
+  "generated_by": "web/scripts/phase10/import_sprites.py",
+  "phase": "Phase 10",
   "source": "assets/phase10/sources/C08_turnaround.png",
   "source_sha256": "82abc9f920f5485ed549382896b09ffce3940bca6b19fb87da7d1c2cfc05725e",
-  "provenance": "Hand-pixeled native 32x48 Scrap Wanderer sprite in Yaric (C01) outline & shading style.",
+  "provenance": "Imagegen redraw from existing fictional character turnarounds; original references preserved.",
   "frame_size": [
     32,
     48
@@ -36,9 +36,9 @@
       "bbox": {
         "x0": 7,
         "y0": 1,
-        "x1": 24,
+        "x1": 23,
         "y1": 46,
-        "w": 18,
+        "w": 17,
         "h": 46
       }
     },
@@ -56,9 +56,9 @@
       "bbox": {
         "x0": 7,
         "y0": 2,
-        "x1": 24,
+        "x1": 23,
         "y1": 46,
-        "w": 18,
+        "w": 17,
         "h": 45
       }
     },
@@ -76,9 +76,9 @@
       "bbox": {
         "x0": 7,
         "y0": 2,
-        "x1": 24,
+        "x1": 23,
         "y1": 46,
-        "w": 18,
+        "w": 17,
         "h": 45
       }
     },
@@ -96,9 +96,9 @@
       "bbox": {
         "x0": 7,
         "y0": 2,
-        "x1": 24,
+        "x1": 23,
         "y1": 46,
-        "w": 18,
+        "w": 17,
         "h": 45
       }
     },
@@ -116,9 +116,9 @@
       "bbox": {
         "x0": 7,
         "y0": 1,
-        "x1": 24,
+        "x1": 23,
         "y1": 46,
-        "w": 18,
+        "w": 17,
         "h": 46
       }
     },
@@ -136,9 +136,9 @@
       "bbox": {
         "x0": 7,
         "y0": 2,
-        "x1": 24,
+        "x1": 23,
         "y1": 46,
-        "w": 18,
+        "w": 17,
         "h": 45
       }
     },
@@ -156,9 +156,9 @@
       "bbox": {
         "x0": 8,
         "y0": 1,
-        "x1": 24,
+        "x1": 23,
         "y1": 46,
-        "w": 17,
+        "w": 16,
         "h": 46
       }
     },
@@ -174,11 +174,11 @@
         46
       ],
       "bbox": {
-        "x0": 4,
+        "x0": 8,
         "y0": 2,
-        "x1": 26,
+        "x1": 23,
         "y1": 46,
-        "w": 23,
+        "w": 16,
         "h": 45
       }
     },
@@ -194,11 +194,11 @@
         46
       ],
       "bbox": {
-        "x0": 6,
+        "x0": 8,
         "y0": 2,
-        "x1": 27,
+        "x1": 23,
         "y1": 46,
-        "w": 22,
+        "w": 16,
         "h": 45
       }
     },
@@ -216,9 +216,9 @@
       "bbox": {
         "x0": 8,
         "y0": 2,
-        "x1": 24,
+        "x1": 23,
         "y1": 46,
-        "w": 17,
+        "w": 16,
         "h": 45
       }
     },
@@ -236,9 +236,9 @@
       "bbox": {
         "x0": 8,
         "y0": 1,
-        "x1": 24,
+        "x1": 23,
         "y1": 46,
-        "w": 17,
+        "w": 16,
         "h": 46
       }
     },
@@ -256,9 +256,9 @@
       "bbox": {
         "x0": 8,
         "y0": 2,
-        "x1": 24,
+        "x1": 23,
         "y1": 46,
-        "w": 17,
+        "w": 16,
         "h": 45
       }
     },
@@ -274,11 +274,11 @@
         46
       ],
       "bbox": {
-        "x0": 7,
+        "x0": 8,
         "y0": 1,
         "x1": 23,
         "y1": 46,
-        "w": 17,
+        "w": 16,
         "h": 46
       }
     },
@@ -294,11 +294,11 @@
         46
       ],
       "bbox": {
-        "x0": 6,
+        "x0": 8,
         "y0": 2,
-        "x1": 27,
+        "x1": 23,
         "y1": 46,
-        "w": 22,
+        "w": 16,
         "h": 45
       }
     },
@@ -314,11 +314,11 @@
         46
       ],
       "bbox": {
-        "x0": 5,
+        "x0": 8,
         "y0": 2,
-        "x1": 25,
+        "x1": 23,
         "y1": 46,
-        "w": 21,
+        "w": 16,
         "h": 45
       }
     },
@@ -334,11 +334,11 @@
         46
       ],
       "bbox": {
-        "x0": 7,
+        "x0": 8,
         "y0": 2,
         "x1": 23,
         "y1": 46,
-        "w": 17,
+        "w": 16,
         "h": 45
       }
     },
@@ -354,11 +354,11 @@
         46
       ],
       "bbox": {
-        "x0": 7,
+        "x0": 8,
         "y0": 1,
         "x1": 23,
         "y1": 46,
-        "w": 17,
+        "w": 16,
         "h": 46
       }
     },
@@ -374,11 +374,11 @@
         46
       ],
       "bbox": {
-        "x0": 7,
+        "x0": 8,
         "y0": 2,
         "x1": 23,
         "y1": 46,
-        "w": 17,
+        "w": 16,
         "h": 45
       }
     },
@@ -396,9 +396,9 @@
       "bbox": {
         "x0": 7,
         "y0": 1,
-        "x1": 24,
+        "x1": 23,
         "y1": 46,
-        "w": 18,
+        "w": 17,
         "h": 46
       }
     },
@@ -416,9 +416,9 @@
       "bbox": {
         "x0": 7,
         "y0": 2,
-        "x1": 24,
+        "x1": 23,
         "y1": 46,
-        "w": 18,
+        "w": 17,
         "h": 45
       }
     },
@@ -436,9 +436,9 @@
       "bbox": {
         "x0": 7,
         "y0": 2,
-        "x1": 24,
+        "x1": 23,
         "y1": 46,
-        "w": 18,
+        "w": 17,
         "h": 45
       }
     },
@@ -456,9 +456,9 @@
       "bbox": {
         "x0": 7,
         "y0": 2,
-        "x1": 24,
+        "x1": 23,
         "y1": 46,
-        "w": 18,
+        "w": 17,
         "h": 45
       }
     },
@@ -476,9 +476,9 @@
       "bbox": {
         "x0": 7,
         "y0": 1,
-        "x1": 24,
+        "x1": 23,
         "y1": 46,
-        "w": 18,
+        "w": 17,
         "h": 46
       }
     },
@@ -496,9 +496,9 @@
       "bbox": {
         "x0": 7,
         "y0": 2,
-        "x1": 24,
+        "x1": 23,
         "y1": 46,
-        "w": 18,
+        "w": 17,
         "h": 45
       }
     }
@@ -586,7 +586,8 @@
     }
   },
   "notes": [
-    "Revision 01 K1 Sample #1 (Nambo - The Scrap Wanderer): hand-pixeled 32x48.",
-    "Hard alpha (0/255), <= 24 closed palette colors, 0 border pixels, feet anchored at y=46."
+    "Four independently drawn views; left/right are not mirrored.",
+    "Nearest-neighbor grid preparation, hard alpha and shared 32-color palette.",
+    "Walk/idle are deterministic integer-pixel limb/cloth derivatives, not separately generated poses."
   ]
 }

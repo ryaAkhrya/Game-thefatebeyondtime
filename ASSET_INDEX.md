@@ -1,6 +1,6 @@
 ## Aset aktif Revisi 01 — Contoh Pertama K1 (2 Desember 2026)
 
-- **Contoh #1 C08 Nambo (*The Scrap Wanderer*)** `web/public/assets/characters/final/C08_explore.{png,json}` (192×192, 6 col × 4 row, 32×48, 24 warna tertutup, alpha keras 0/255, kaki y=46): digambar tangan piksel per piksel di resolusi asli 32×48 (`web/scripts/author-nambo-pilot.py`) mengikuti gaya outline/shading Yaric (`C01_explore.png`) & proporsi turnaround resmi *Scrap Wanderer* (rambut coklat berantakan, kacamata petualang kuningan di rambut, plester pipi kanan, syal krem melingkar, manset gulung, sabuk/kantong perkakas, celana longgar, sepatu bot). Lembar perbandingan 6×: `docs/production/revision01/NAMBO_PILOT_REVIEW.png`. Status: `NEEDS_REVIEW` (menunggu approval Game Director sebelum art pass cast lain di R5).
+- **C08 Nambo — DIKEMBALIKAN ke atlas Phase 10** (keputusan Game Director, 2 Desember 2026): `web/public/assets/characters/final/C08_explore.{png,json}` kini byte-identical dengan commit `66299d6` (Phase 10, `import_sprites.py`); hash allowlist ikut dikembalikan. Dua percobaan pilot K1 (versi Antigravity `author-nambo-pilot.py` dan percobaan redo peta piksel di sesi berikutnya) **ditolak** karena hasilnya "penyok"/"obesitas". `web/scripts/author-nambo-pilot.py` dan `docs/production/revision01/NAMBO_PILOT_REVIEW.png` masih menyimpan hasil pilot yang ditolak itu. **Jangan jalankan script tersebut**, karena akan menimpa atlas Phase 10. Status C08: `NEEDS_REVIEW`.
 
 ## Aset aktif Phase 10
 
