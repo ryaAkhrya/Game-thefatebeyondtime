@@ -1,6 +1,6 @@
-## Aset aktif Revisi 01 — Pilot K1 (2 Desember 2026)
+## Aset aktif Revisi 01 — Contoh Pertama K1 (2 Desember 2026)
 
-- **Pilot C08 Nambo** `web/public/assets/characters/final/C08_explore.{png,json}` (192×192, 6 col × 4 row, 32×48, 24 warna tertutup, alpha keras 0/255, kaki y=46): digambar di resolusi asli berbasis rig tubuh Yaric (`C01_explore.png`) oleh `web/scripts/author-nambo-pilot.py` dengan referensi desain `assets/phase10/sources/C08_turnaround.png`. Lembar perbandingan 6× untuk review manusia: `docs/production/revision01/NAMBO_PILOT_REVIEW.png`. Status: `NEEDS_REVIEW` (menunggu approval Game Director sebelum art pass cast lain di R5).
+- **Contoh #1 C08 Nambo (*The Scrap Wanderer*)** `web/public/assets/characters/final/C08_explore.{png,json}` (192×192, 6 col × 4 row, 32×48, 24 warna tertutup, alpha keras 0/255, kaki y=46): digambar tangan piksel per piksel di resolusi asli 32×48 (`web/scripts/author-nambo-pilot.py`) mengikuti gaya outline/shading Yaric (`C01_explore.png`) & proporsi turnaround resmi *Scrap Wanderer* (rambut coklat berantakan, kacamata petualang kuningan di rambut, plester pipi kanan, syal krem melingkar, manset gulung, sabuk/kantong perkakas, celana longgar, sepatu bot). Lembar perbandingan 6×: `docs/production/revision01/NAMBO_PILOT_REVIEW.png`. Status: `NEEDS_REVIEW` (menunggu approval Game Director sebelum art pass cast lain di R5).
 
 ## Aset aktif Phase 10
 
