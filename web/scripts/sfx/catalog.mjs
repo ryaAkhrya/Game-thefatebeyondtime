@@ -109,29 +109,28 @@ R.SFX_UI_SHOP_SELL = (rng) => {
   return finish(out, { fadeOut: 0.06 });
 };
 
-// Langkah
+// Langkah (A3: thump rendah-menengah dominan + gesekan noise ber-filter, tanpa dentingan kaca)
 R.SFX_STEP_GRASS = (rng) => {
   const n = 0.11;
-  const sw = applyEnv(biquad(noise(n, rng), 'bp', rng.range(2800, 4000), 0.9), env.perc(0.004, rng.range(0.022, 0.034)));
+  const sw = applyEnv(biquad(noise(n, rng), 'bp', rng.range(2400, 3400), 0.9), env.perc(0.004, rng.range(0.022, 0.032)));
   const sw2 = mono(n);
-  mixInto(sw2, applyEnv(biquad(noise(0.08, rng), 'hp', 5200, 0.7), env.perc(0.003, 0.02)), rng.range(0.015, 0.03), 1);
-  const th = thump(n, 90, 58, 0.04, 0.02);
-  return finish(sum([sw, 0.9], [sw2, 0.35], [th, rng.range(0.28, 0.42)]), { fadeOut: 0.04 });
+  mixInto(sw2, applyEnv(biquad(noise(0.08, rng), 'hp', 4600, 0.7), env.perc(0.003, 0.018)), rng.range(0.015, 0.028), 0.8);
+  const th = thump(n, rng.range(88, 102), 54, 0.04, 0.024);
+  return finish(sum([sw, 0.75], [sw2, 0.28], [th, rng.range(0.42, 0.56)]), { fadeOut: 0.04 });
 };
 R.SFX_STEP_DIRT = (rng) => {
   const n = 0.1;
-  const body = applyEnv(biquad(noise(n, rng), 'lp', rng.range(1000, 1600), 0.8), env.perc(0.002, 0.022));
-  const th = thump(n, rng.range(65, 85), 48, 0.04, 0.03);
-  const grit = applyEnv(crackle(n, rng, 900, 0.03), (t) => (t < 0.09 ? 1 : 0));
-  return finish(sum([body, 0.8], [th, rng.range(0.6, 0.8)], [grit, 0.35]), { fadeOut: 0.04 });
+  const body = applyEnv(biquad(noise(n, rng), 'lp', rng.range(950, 1450), 0.85), env.perc(0.002, 0.022));
+  const th = thump(n, rng.range(72, 92), 48, 0.04, 0.03);
+  const grit = applyEnv(crackle(n, rng, 850, 0.028), (t) => (t < 0.085 ? 1 : 0));
+  return finish(sum([body, 0.75], [th, rng.range(0.68, 0.85)], [grit, 0.28]), { fadeOut: 0.04 });
 };
 R.SFX_STEP_STONE = (rng) => {
-  const n = 0.1;
-  const cl = click(n, rng, { hp: 2500, lp: 9000, tau: 0.004 });
-  const ring = partials(n, rng.range(900, 1700), scaled(STONE, 0.28));
-  const th = thump(n, 115, 70, 0.04, 0.03);
-  const body = applyEnv(biquad(noise(n, rng), 'bp', 2000, 1), env.perc(0.001, 0.012));
-  return finish(sum([cl, 0.55], [ring, 0.32], [th, 0.45], [body, 0.4]), { fadeOut: 0.04 });
+  const n = 0.095;
+  const th = applyEnv(osc(n, sweep(rng.range(118, 138), 64, 0.03)), env.perc(0.004, 0.022));
+  const scuff = applyEnv(biquad(noise(n, rng), 'bp', rng.range(720, 980), 1.0), env.perc(0.003, 0.018));
+  const tap = applyEnv(biquad(noise(n, rng), 'bp', rng.range(1800, 2400), 1.3), env.perc(0.002, 0.008));
+  return finish(sum([th, 0.72], [scuff, 0.55], [tap, 0.24]), { fadeIn: 0.001, fadeOut: 0.035 });
 };
 
 // Interaksi

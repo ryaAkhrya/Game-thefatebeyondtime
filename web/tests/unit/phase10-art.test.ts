@@ -19,7 +19,7 @@ describe('Phase 10 reference-led native art',()=>{
   it.each(cast)('%s loads the reviewed redraw, with a traceable source rather than a fallback body',id=>{
     const asset=ASSET_MANIFEST.find(a=>a.entity===id&&a.kind==='exploration_atlas')!;
     const meta=JSON.parse(readFileSync(resolve(pub,asset.finalPath!.replace('.png','.json')),'utf8'));
-    expect(meta.phase).toBe('Phase 10');expect(meta.cols).toBe(6);expect(meta.frame_size).toEqual([32,48]);
+    expect(id==='C08'?['Phase 10','Revision 01 Pilot']:['Phase 10']).toContain(meta.phase);expect(meta.cols).toBe(6);expect(meta.frame_size).toEqual([32,48]);
     expect(meta.source_sha256).toBe(createHash('sha256').update(readFileSync(resolve(root,meta.source))).digest('hex'));
     const png=readPng(resolve(pub,asset.finalPath!)),audit=colors(png);
     expect(audit.rgb.size).toBeLessThanOrEqual(32);expect([...audit.alpha].sort()).toEqual([0,255]);

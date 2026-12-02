@@ -44,7 +44,8 @@ export function computeDisplay(viewportWidth: number, viewportHeight: number, mo
     pixelWidth = Math.max(1, Math.round((pixelHeight * 16) / 9));
     worldZoom = Math.max(1, Math.round(pixelWidth / GAME_WIDTH));
   }
-  const battleZoom = Math.max(2, Math.round(pixelHeight / 250));
+  // C1: turunkan zoom battle satu tingkat (3x di 1080p) agar formasi & latar lebih lega.
+  const battleZoom = Math.max(2, Math.round(pixelHeight / 250) - 1);
   return {
     cssWidth: pixelWidth / dpr,
     cssHeight: pixelHeight / dpr,

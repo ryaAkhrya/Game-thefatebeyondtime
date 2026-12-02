@@ -68,6 +68,7 @@ export class InputManager {
   private shift = false;
   private readonly gestureListeners: Array<() => void> = [];
   private gestureFired = false;
+  private devHotkeyListeners: Array<() => void> = [];
 
   private readonly onKeyDown = (ev: Event): void => this.handleKeyDown(ev as unknown as KeyEventLike);
   private readonly onKeyUp = (ev: Event): void => this.handleKeyUp(ev as unknown as KeyEventLike);
@@ -84,6 +85,13 @@ export class InputManager {
     this.target.removeEventListener('keyup', this.onKeyUp);
     this.target.removeEventListener('blur', this.onBlur);
     this.layers.length = 0;
+    this.devHotkeyListeners.length = 0;
+  }
+
+  /** Pintasan F9 untuk Mode Developer (QA). Mengembalikan fungsi unsubscribe. */
+  onDevHotkey(cb: () => void): () => void {
+    this.devHotkeyListeners.push(cb);
+    return () => { this.devHotkeyListeners = this.devHotkeyListeners.filter(fn => fn !== cb); };
   }
 
   /** Dipanggil sekali pada interaksi pertama pemain (dipakai untuk membuka audio browser). */
@@ -160,6 +168,11 @@ export class InputManager {
 
   private handleKeyDown(ev: KeyEventLike): void {
     if (!this.enabled) return;
+    if (ev.code === 'F9' && !ev.repeat) {
+      ev.preventDefault();
+      for (const cb of [...this.devHotkeyListeners]) cb();
+      return;
+    }
     if (ev.code === 'ShiftLeft' || ev.code === 'ShiftRight') { this.shift = true; return; }
     if (ev.shiftKey !== undefined) this.shift = ev.shiftKey;
     if (ev.ctrlKey || ev.altKey || ev.metaKey) return; // jangan ganggu shortcut browser

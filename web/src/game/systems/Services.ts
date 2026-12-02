@@ -10,6 +10,7 @@ import type { SceneRouter } from './SceneRouter';
 import type { SettingsRepository } from './SettingsRepository';
 import type { StorageLike } from './StorageAdapter';
 import type { SaveCoordinator } from './SaveCoordinator';
+import type { DevModeService } from './DevMode';
 
 /** Semua sistem non-render, dibuat sekali di main.ts dan dibagikan lewat game registry. */
 export interface Services {
@@ -24,6 +25,7 @@ export interface Services {
   router: SceneRouter;
   effects: Effects;
   checkpoints: SaveCoordinator;
+  dev: DevModeService;
 }
 
 const KEY = 'services';

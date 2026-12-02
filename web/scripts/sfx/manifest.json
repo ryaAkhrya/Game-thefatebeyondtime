@@ -174,29 +174,29 @@
         "file": "SFX_STEP_GRASS_01.wav",
         "durationMs": 110,
         "peakDb": -3,
-        "rmsDb": -18.5,
-        "sha256": "327042d0f51ea2f131cf8b2e30ce114f20007ea1945ff6bd64b09755b2620da8"
+        "rmsDb": -17.9,
+        "sha256": "c51eb5431fc3678cae030bc737a1a8b6d56a95bda9deed405b51c740440b161a"
       },
       {
         "file": "SFX_STEP_GRASS_02.wav",
         "durationMs": 110,
         "peakDb": -3,
-        "rmsDb": -18.3,
-        "sha256": "b46c6a09f4969d059145148a1f272867ab68f33c97efc2cc2196705769493430"
+        "rmsDb": -17.9,
+        "sha256": "b3c3bb2442cd852853b595b6aaae0f76d9865728be8a6f40b358a0429eab254b"
       },
       {
         "file": "SFX_STEP_GRASS_03.wav",
         "durationMs": 110,
         "peakDb": -3,
-        "rmsDb": -18.5,
-        "sha256": "a15eca32cfbe256a7600b1bb9d9132c6e0bdc5c36cf5b8e085bfcab6ca4e81b7"
+        "rmsDb": -17.1,
+        "sha256": "f7888199c3a4bde41bc0adf5a8d36468c1ba6e43bb3539dbe8df0c80163cead9"
       },
       {
         "file": "SFX_STEP_GRASS_04.wav",
         "durationMs": 110,
         "peakDb": -3,
-        "rmsDb": -18,
-        "sha256": "a111f182fcfb5e95c4963589ea8a9651edfc713aae872f97d01de061af166971"
+        "rmsDb": -18.2,
+        "sha256": "0f4bd7bd38c6e5170b165b3d52a32a84ba0245be2f9817d1db99a9523ba9a393"
       }
     ]
   },
@@ -210,29 +210,29 @@
         "file": "SFX_STEP_DIRT_01.wav",
         "durationMs": 100,
         "peakDb": -3,
-        "rmsDb": -14.8,
-        "sha256": "2d66945491aed5af58714d968115d97a98af4eae4240b9ec07e793546e944472"
+        "rmsDb": -14.7,
+        "sha256": "f4e2c1f0d88b25ee081f597bea65a68d8849e04241cf422b62949328c8f26a1d"
       },
       {
         "file": "SFX_STEP_DIRT_02.wav",
         "durationMs": 100,
         "peakDb": -3,
-        "rmsDb": -15.7,
-        "sha256": "7de9ad723a2a3e474d09ec1f86451210d64d87434dd11d719c6e8ec679712d78"
+        "rmsDb": -15.4,
+        "sha256": "f0ca56fab24ab9797c9266d649e68fbfa5939502b4dfd8067602bf0457940958"
       },
       {
         "file": "SFX_STEP_DIRT_03.wav",
         "durationMs": 100,
         "peakDb": -3,
-        "rmsDb": -15.7,
-        "sha256": "9fddbb7f3230d2baae03c22f4ad20dfe629b499a4dc4a7eb43c9b15f1e3b6a52"
+        "rmsDb": -14.9,
+        "sha256": "ff408dd814fc74b214a9b7b5dec31504bf56802da833dfeae76cf5ebd8bf8451"
       },
       {
         "file": "SFX_STEP_DIRT_04.wav",
         "durationMs": 100,
         "peakDb": -3,
-        "rmsDb": -14.8,
-        "sha256": "3c0a025fca9a027ad10ea82bc6b522939516323beded6a1201357fec15e5bd9c"
+        "rmsDb": -13.9,
+        "sha256": "b581ab82b73d81444bddb4b60e9c4778c1e11a0e3d3d3e9af9b6aaffb2a9e7f7"
       }
     ]
   },
@@ -244,31 +244,31 @@
     "files": [
       {
         "file": "SFX_STEP_STONE_01.wav",
-        "durationMs": 100,
+        "durationMs": 95,
         "peakDb": -3,
-        "rmsDb": -18,
-        "sha256": "3c4e7b13eb0d4afc2f04d3d9f55c839bf19a5fdbb901fa7c955ee2ea4c4609ce"
+        "rmsDb": -15.8,
+        "sha256": "23c3ec7533a6c2fe3d7fb6d205874e9cea17a58d23d8f8a7626543973a8c2428"
       },
       {
         "file": "SFX_STEP_STONE_02.wav",
-        "durationMs": 100,
+        "durationMs": 95,
         "peakDb": -3,
-        "rmsDb": -17.3,
-        "sha256": "98e4a1d09728df7a163393e9208f52c1ffba7d031183671001865f3c0256359c"
+        "rmsDb": -15.2,
+        "sha256": "e49593774917076d2d62969575411f63497b41f34e66afd613a6b76340571ced"
       },
       {
         "file": "SFX_STEP_STONE_03.wav",
-        "durationMs": 100,
+        "durationMs": 95,
         "peakDb": -3,
-        "rmsDb": -17.8,
-        "sha256": "21784c155240048918c60217b1ceec30018895c70bdffae6d948982b81599759"
+        "rmsDb": -14.9,
+        "sha256": "80564a3f3928e119db95eb2d177874e30b681cddb50228197c8c2bfc85912dd0"
       },
       {
         "file": "SFX_STEP_STONE_04.wav",
-        "durationMs": 100,
+        "durationMs": 95,
         "peakDb": -3,
-        "rmsDb": -17.2,
-        "sha256": "17758fdd37a67e85bc86e238e7e7f48b471d7d0136e8dbc9b192c9624f2df893"
+        "rmsDb": -15.8,
+        "sha256": "0f79399201773bf08625a244c5fe2fbad133312446c45bb396e29897a37fbcd7"
       }
     ]
   },

@@ -1,7 +1,8 @@
 import Phaser from 'phaser';
-import { BattlePanel } from '../../ui/components/BattlePanel';
+import { BattlePanel, type VictoryMemberSummary } from '../../ui/components/BattlePanel';
 import { Ui, TYPE } from '../../ui/kit/ui';
-import { BATTLE_TEXTURE, actorAtlas, atlasHoverPx, bossAtlas, frameKeyFor, fullAtlas, specialFrameKey, type BattleAtlas } from '../combat/BattleAtlas';
+import { BATTLE_TEXTURE, actorAtlas, bossAtlas, frameKeyFor, fullAtlas, specialFrameKey, type BattleAtlas } from '../combat/BattleAtlas';
+import { LEVEL_THRESHOLDS } from '../rpg/definitions';
 import { aegisStatus, enemyAI, intentHint, type Command, type EffectResult, type ImpactResult, type PendingAction } from '../combat/BattleEngine';
 import { BattleSession } from '../combat/BattleSession';
 import { TIMELINES, actionClassFor, effectiveHitstop, fastTimeline, impactFxFor, presentationFor, type ActionClass, type PhaseName, type TimelineSpec } from '../combat/presentation';
@@ -67,7 +68,8 @@ export class BattleScene extends Phaser.Scene {
   private pendingCallout: string | null = null;
   /** Banner naskah yang benar-benar ditampilkan (QA). */
   private calloutLog: string[] = [];
-  private hover: Record<string, number> = {};
+  private groundY: Record<string, number> = {};
+  private footStats: Record<string, { bottomY: number; width: number }> = {};
   private fastMeteor = false;
   private impacts: { command: Command; turn: number; shake: boolean; flash: boolean }[] = [];
   private view = { w: 480, h: 270 };
@@ -86,20 +88,20 @@ export class BattleScene extends Phaser.Scene {
     this.services = getServices(this);
     this.ui = new Ui(this);
     this.services.checkpoints.setSafe(false);
-    this.session = new BattleSession(this.services.gameState, this.encounter);
+    this.session = new BattleSession(this.services.gameState, this.encounter, { godMode: this.services.dev.godMode });
     this.known = isNameKnown(this.services.gameState.snapshot()?.flags);
     this.selfName = this.known ? 'Yaric' : 'Kau';
     this.bossPlayback = this.encounter === 'mournfang' ? bossAtlas(this.cache.json.get(`${BATTLE_TEXTURE.B01}:meta`)) : undefined;
     this.draftPlayback = {};
-    this.hover = {};
+    this.groundY = {};
+    this.footStats = {};
     for (const id of ['C03', 'M02', 'M03', 'B02'] as const) {
       const meta = this.cache.json.get(`${BATTLE_TEXTURE[id]}:meta`);
       // Phase 10 supplies real timed poses; keep the original adapter for old art metadata.
       this.draftPlayback[id] = actorAtlas(meta);
-      this.hover[id] = atlasHoverPx(meta);
     }
     // Atlas penuh Phase 7 (Velthia, Oathguard, Chronolith): sudah memuat durasi, pivot, dan kunci frame khusus sendiri.
-    for (const id of ['C02', 'M05', 'B03', 'C04', 'M04', 'M06'] as const) { const meta = this.cache.json.get(`${BATTLE_TEXTURE[id]}:meta`); if (meta) { this.draftPlayback[id] = fullAtlas(meta); this.hover[id] = atlasHoverPx(meta); } }
+    for (const id of ['C02', 'M05', 'B03', 'C04', 'M04', 'M06'] as const) { const meta = this.cache.json.get(`${BATTLE_TEXTURE[id]}:meta`); if (meta) { this.draftPlayback[id] = fullAtlas(meta); } }
     this.skyHold = undefined; this.aegisHold = undefined; this.markHold = undefined; this.pendingCallout = null; this.calloutLog = []; this.fastMeteor = false;
     this.partner = this.services.gameState.snapshot()!.party.find((id): id is 'C02' | 'C03' => id === 'C02' || id === 'C03') ?? null;
     this.closing = false; this.locked = true; this.phase = 'idle'; this.history = []; this.impacts = []; this.traces = []; this.telegraphed = null; this.idle = {}; this.targetId = null; this.stageObjs = []; this.shadows = {};
@@ -126,16 +128,16 @@ export class BattleScene extends Phaser.Scene {
     this.panel = new BattlePanel(this, (command, targetId) => {
       if (this.locked || this.closing) return;
       if (command === 'continue') {
-        if (this.session.engine.snapshot().outcome === 'escaped' || this.session.commitVictory()) { this.closing = true; this.services.router.goto(this, SCENE_KEYS.World, undefined, { transition: 'return' }); }
+        if (this.session.engine.snapshot().outcome === 'escaped' || this.session.isCommitted || this.session.commitVictory()) { this.closing = true; this.services.router.goto(this, SCENE_KEYS.World, undefined, { transition: 'return' }); }
       } else if (command === 'title') { this.closing = true; this.services.router.goto(this, SCENE_KEYS.Title); }
       else if (command === 'retry' || command === 'retry_phase') {
         if (command === 'retry' ? this.session.retry() : this.session.retryFromPhase()) {
           this.panel.dismissResult();
-          for (const [id, sprite] of Object.entries(this.sprites)) { sprite.setAlpha(1).setPosition(this.homes[id]!.x, this.homes[id]!.y); this.setFrame(id, 'idle_a'); }
+          for (const [id, sprite] of Object.entries(this.sprites)) { sprite.setVisible(true).setAlpha(1).setPosition(this.homes[id]!.x, this.homes[id]!.y); this.setFrame(id, 'idle_a'); }
+          for (const [id, sh] of Object.entries(this.shadows)) sh.setVisible(true).setAlpha(0.4).setX(this.homes[id]!.x);
           this.vfx.setVisible(false); this.idle = {}; this.fx.clear();
           this.skyHold = undefined; this.aegisHold = undefined; this.markHold = undefined; this.pendingCallout = null; this.telegraphed = null;
           this.fastMeteor = command === 'retry_phase'; // ulang cepat: telegraf meteor dipercepat, tanpa transisi masuk
-          this.enemyShadow.setAlpha(0.4).setX(this.homes[this.session.enemyIds[0]!]!.x);
           this.services.audio.playBgm(presentationFor(this.encounter).bgm);
           this.panel.say(command === 'retry_phase' ? 'Mengulang dari awal fase meteor. Perlindungan siap.' : 'Pilih Serang untuk menyerang musuh.'); this.nextTurn();
         }
@@ -153,9 +155,12 @@ export class BattleScene extends Phaser.Scene {
     };
     this.events.on(Phaser.Scenes.Events.PRE_RENDER, filterCameras);
     const onDisplay = (): void => this.onDisplayChanged();
+    const onResume = (): void => this.syncDevGodMode();
     this.game.events.on(DISPLAY_EVENT, onDisplay);
+    this.events.on(Phaser.Scenes.Events.RESUME, onResume);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       this.events.off(Phaser.Scenes.Events.PRE_RENDER, filterCameras);
+      this.events.off(Phaser.Scenes.Events.RESUME, onResume);
       this.game.events.off(DISPLAY_EVENT, onDisplay);
     });
     this.releaseInput = this.services.input.pushLayer('battle', event => {
@@ -183,11 +188,42 @@ export class BattleScene extends Phaser.Scene {
     this.uiCamera.setSize(l.pixelWidth, l.pixelHeight);
   }
 
-  /** y sprite agar titik pijak bawah (footY) tepat di garis tanah, apa pun pivotnya. */
+  /** Ukur baris piksel kaki terbawah & lebar badan nyata dari atlas idle_a (B8). */
+  private measureIdleFoot(id: string): { bottomY: number; width: number } {
+    if (this.footStats[id]) return this.footStats[id]!;
+    const sprite = this.sprites[id];
+    const meta = this.meta(id);
+    const [fw, fh] = meta.frame_size;
+    const f = meta.frames.idle_a;
+    let bottomY = f ? f.pivot[1] : fh - 2;
+    let width = Math.round(fw * 0.5);
+    try {
+      const img = sprite?.texture?.getSourceImage() as HTMLImageElement | HTMLCanvasElement | undefined;
+      if (img && f && typeof document !== 'undefined') {
+        const c = document.createElement('canvas'); c.width = fw; c.height = fh;
+        const ctx = c.getContext('2d', { willReadFrequently: true });
+        if (ctx) {
+          ctx.drawImage(img, f.rect[0], f.rect[1], fw, fh, 0, 0, fw, fh);
+          const d = ctx.getImageData(0, 0, fw, fh).data;
+          let minX = fw, maxX = -1, maxY = -1;
+          for (let y = 0; y < fh; y++) for (let x = 0; x < fw; x++) {
+            if (d[(y * fw + x) * 4 + 3]! > 0) { minX = Math.min(minX, x); maxX = Math.max(maxX, x); maxY = Math.max(maxY, y); }
+          }
+          if (maxY >= 0) { bottomY = maxY; width = Math.max(20, maxX - minX + 1); }
+        }
+      }
+    } catch { /* fallback ke pivot JSON */ }
+    return (this.footStats[id] = { bottomY, width });
+  }
+
+  /** y sprite agar titik pijak bawah nyata tepat di garis tanah, apa pun pivot/ukuran selnya. */
   private yForFoot(id: string, foot: number): number {
     const sprite = this.sprites[id]!;
     const meta = this.meta(id);
-    return Math.round(foot - (1 - sprite.originY) * meta.frame_size[1] + 1) - (this.hover[id] ?? 0);
+    this.groundY[id] = Math.round(foot);
+    if (id === 'M03' || id === 'M06') return Math.round(foot);
+    const { bottomY } = this.measureIdleFoot(id);
+    return Math.round(foot - (bottomY - sprite.originY * meta.frame_size[1]));
   }
 
   private placeHomes(): void {
@@ -201,15 +237,16 @@ export class BattleScene extends Phaser.Scene {
     this.homes.C01 = { x: Math.round(HOME_X.C01 * w), y: this.yForFoot('C01', GROUND.C01 * h) };
     if (this.partner && this.sprites[this.partner]) this.homes[this.partner] = { x: Math.round(HOME_X.C03 * w), y: this.yForFoot(this.partner, GROUND.C03 * h) };
     for (const [id, sprite] of Object.entries(this.sprites)) if (!this.locked || this.phase === 'idle') sprite.setPosition(this.homes[id]!.x, this.homes[id]!.y);
-    // bayangan di garis tanah masing-masing
-    const first = this.session.enemyIds[0]!;
-    this.enemyShadow?.setPosition(this.homes[first]!.x, (enemyIds.length === 1 ? GROUND.enemySingle : GROUND.enemyTwo[0]) * h + 2);
-    if (this.session.enemyIds.includes('B01')) this.enemyShadow?.setSize(116, 7); // bayangan boss selebar tubuhnya
-    if (this.session.enemyIds.includes('B03')) this.enemyShadow?.setSize(150, 8);
-    if (this.session.enemyIds.includes('C04')) this.enemyShadow?.setSize(104, 7);
-    if (this.session.enemyIds.includes('M04')) this.enemyShadow?.setSize(86, 6);
-    this.shadows.C01?.setPosition(this.homes.C01!.x, GROUND.C01 * h + 2);
-    if (this.partner) this.shadows[this.partner]?.setPosition(this.homes[this.partner]?.x ?? 0, GROUND.C03 * h + 2);
+    // B8: bayangan per aktor di garis tanah masing-masing, lebar mengikuti sprite nyata
+    for (const id of Object.keys(this.sprites)) {
+      const sh = this.shadows[id];
+      const home = this.homes[id];
+      if (!sh || !home) continue;
+      const wSpan = Math.max(32, Math.round(this.measureIdleFoot(id).width * 0.78));
+      const shW = id === 'B01' ? 116 : id === 'B03' ? 150 : id === 'C04' ? 104 : id === 'M04' ? 86 : wSpan;
+      const shH = shW >= 100 ? 8 : 6;
+      sh.setSize(shW, shH).setPosition(home.x, (this.groundY[id] ?? home.y) + 2);
+    }
   }
 
   private drawForest(): void {
@@ -228,8 +265,9 @@ export class BattleScene extends Phaser.Scene {
     }
     }
 
-    this.enemyShadow = add(this.add.ellipse(0, 0, 55, 6, 0x1d1625, 0.4).setDepth(-1));
     this.shadows = { C01: add(this.add.ellipse(0, 0, 50, 6, 0x1d1625, 0.4).setDepth(-1)) };
+    for (const id of this.session.enemyIds) this.shadows[id] = add(this.add.ellipse(0, 0, 55, 6, 0x1d1625, 0.4).setDepth(-1));
+    this.enemyShadow = this.shadows[this.session.enemyIds[0]!]!;
     if (this.partner) this.shadows[this.partner] = add(this.add.ellipse(0, 0, 36, 5, 0x1d1625, 0.4).setDepth(-1));
   }
 
@@ -329,7 +367,7 @@ export class BattleScene extends Phaser.Scene {
   }
   private foot(id: string): { x: number; y: number } {
     const s = this.sprites[id]!;
-    return { x: Math.round(s.x), y: Math.round(s.y + (1 - s.originY) * this.meta(id).frame_size[1] - 1) };
+    return { x: Math.round(s.x), y: Math.round(this.groundY[id] ?? s.y) };
   }
 
   private statusText(pending: PendingAction): string {
@@ -534,7 +572,17 @@ export class BattleScene extends Phaser.Scene {
           }).then(async () => {
             if (epoch !== this.epoch) return;
             if (!dead) this.setFrame(e.targetId, 'idle_a');
-            else if (e.targetId === 'B01' || e.targetId === 'B02' || e.targetId === 'B03') await new Promise<void>(resolve => this.tweens.add({ targets: [target, this.enemyShadow], alpha: 0, x: target.x - 12, duration: 320, onComplete: () => resolve() }));
+            else if (!this.isPlayerSide(e.targetId)) {
+              // C4: setiap musuh yang mati melebur/memudar bersama bayangannya dan dikeluarkan dari panggung
+              const sh = this.shadows[e.targetId];
+              await new Promise<void>(resolve => this.tweens.add({
+                targets: sh ? [target, sh] : [target],
+                alpha: 0,
+                x: target.x - 10,
+                duration: 320,
+                onComplete: () => { target.setVisible(false); sh?.setVisible(false); resolve(); },
+              }));
+            }
           });
         });
         reaction = Promise.all(reactions).then(() => undefined);
@@ -741,6 +789,23 @@ export class BattleScene extends Phaser.Scene {
     return new Promise(resolve => this.tweens.add({ targets: this.sprites[id], x, duration, onComplete: () => resolve() }));
   }
 
+  /** Sinkronkan God Mode dari DevModeService (dipanggil saat overlay DevMenu ditutup). */
+  syncDevGodMode(): void {
+    this.session?.setGodMode(this.services.dev.godMode);
+    if (this.panel && this.session) this.panel.refresh(this.session.engine);
+  }
+
+  /** Mode Developer: akhiri battle saat ini dengan kemenangan instan. */
+  devInstantWin(): void {
+    if (!this.session || this.closing) return;
+    if (!this.session.engine.devWin()) return;
+    for (const id of this.session.enemyIds) {
+      this.sprites[id]?.setAlpha(0).setVisible(false);
+      this.shadows[id]?.setAlpha(0).setVisible(false);
+    }
+    this.nextTurn();
+  }
+
   private nextTurn(): void {
     const engine = this.session.engine, state = engine.snapshot();
     this.locked = false; this.phase = 'idle';
@@ -749,9 +814,27 @@ export class BattleScene extends Phaser.Scene {
       this.phase = state.outcome; this.services.audio.stopBgm();
       if (state.outcome !== 'escaped') this.services.audio.playSfx(state.outcome === 'victory' ? 'SFX_VICTORY' : 'SFX_DEFEAT');
       this.skyHold?.stop(); this.aegisHold?.stop(); this.markHold?.stop(); this.skyHold = this.aegisHold = this.markHold = undefined;
+      if (state.outcome === 'victory') {
+        // E1: commit hasil kemenangan di awal agar tombol "Ke Judul"/tutup tab tidak membuang EXP/emas/flag!
+        const beforeSnap = this.services.gameState.snapshot()!;
+        const beforeLevels = Object.fromEntries(beforeSnap.party.map(id => [id, beforeSnap.rpg.characters[id]?.level ?? 1]));
+        this.session.commitVictory();
+        const afterSnap = this.services.gameState.snapshot()!;
+        const receipt = this.session.lastReceipt ?? this.session.previewReward();
+        const partySummary: VictoryMemberSummary[] = afterSnap.party.map(id => {
+          const ch = afterSnap.rpg.characters[id]!;
+          const floor = LEVEL_THRESHOLDS[ch.level - 1] ?? 0;
+          const ceil = LEVEL_THRESHOLDS[ch.level] ?? floor;
+          const expRatio = ceil > floor ? Math.min(1, Math.max(0, (ch.exp - floor) / (ceil - floor))) : 1;
+          const name = id === 'C01' ? (this.known ? 'Yaric' : '???') : (id === 'C02' ? 'Velthia' : 'Torvan');
+          return { id, name, beforeLevel: beforeLevels[id] ?? ch.level, afterLevel: ch.level, expRatio };
+        });
+        this.panel.result('victory', receipt, { partySummary });
+        return;
+      }
       const defeatC4 = state.outcome === 'defeat' && this.encounter === 'varlgrim';
       const defeatHint = defeatC4 ? C4_BATTLE_CALLOUTS.defeat_hint?.text : undefined;
-      this.panel.result(state.outcome, state.outcome === 'victory' ? this.session.previewReward() : null,
+      this.panel.result(state.outcome, null,
         { phaseRetry: state.outcome === 'defeat' && this.session.canRetryFromPhase, ...(defeatHint ? { hint: defeatHint } : {}) }); return;
     }
     if (engine.current.side === 'enemy') { void this.act(enemyAI(engine.current)); return; }
@@ -779,8 +862,15 @@ export class BattleScene extends Phaser.Scene {
     };
     place(this.activeCaret, activeId && this.panel.mode !== 'target' ? activeId : null);
     place(this.targetCaret, this.panel.mode === 'target' ? this.targetId : this.telegraphed);
+    // B8: bayangan mengikuti posisi X sprite setiap frame (saat menyerang/mundur)
+    for (const [id, s] of Object.entries(this.sprites)) {
+      const sh = this.shadows[id];
+      if (sh && sh.visible) sh.setX(Math.round(s.x));
+    }
     if (this.locked || this.phase !== 'idle') return;
+    const deadIds = new Set(state?.actors.filter(a => a.hp <= 0).map(a => a.id) ?? []);
     for (const id of Object.keys(this.sprites)) {
+      if (deadIds.has(id)) continue; // C4: aktor yang mati/KO tidak memutar animasi idle
       if (id === 'C04' && this.skyHold) { const k = specialFrameKey(this.meta(id), 'raise'); if (this.sprites[id]!.frame.name !== String(this.meta(id).frames[k]?.index_0_based)) this.setFrame(id, k); continue; }
       const idle = this.idle[id] ??= { elapsed: 0, frame: 'idle_a' };
       idle.elapsed += delta;

@@ -44,9 +44,9 @@ Dihasilkan otomatis oleh generator.
 | `SFX_UI_DIALOGUE_CHOICE` | ui | 1 | 100 | -3 | -13.9 | 0.45 | -20.9 | 60 |
 | `SFX_UI_SHOP_BUY` | ui | 1 | 200 | -3 | -14.1 | 0.42 | -21.6 | 100 |
 | `SFX_UI_SHOP_SELL` | ui | 1 | 190 | -3 | -14 | 0.42 | -21.5 | 100 |
-| `SFX_STEP_GRASS` | step | 4 variasi | 110-110 | -3 | -18.5..-18 | 0.5 | -24.3 | 90 |
-| `SFX_STEP_DIRT` | step | 4 variasi | 100-100 | -3 | -15.7..-14.8 | 0.55 | -20.4 | 90 |
-| `SFX_STEP_STONE` | step | 4 variasi | 100-100 | -3 | -18..-17.2 | 0.5 | -23.6 | 90 |
+| `SFX_STEP_GRASS` | step | 4 variasi | 110-110 | -3 | -18.2..-17.1 | 0.5 | -23.8 | 90 |
+| `SFX_STEP_DIRT` | step | 4 variasi | 100-100 | -3 | -15.4..-13.9 | 0.55 | -19.9 | 90 |
+| `SFX_STEP_STONE` | step | 4 variasi | 95-95 | -3 | -15.8..-14.9 | 0.5 | -21.4 | 90 |
 | `SFX_INTERACT` | interact | 1 | 220 | -3 | -14.3 | 0.6 | -18.8 | 150 |
 | `SFX_CHEST_OPEN` | interact | 1 | 900 | -3 | -18.6 | 0.7 | -21.7 | 400 |
 | `SFX_ITEM_PICKUP` | interact | 1 | 320 | -3 | -13.7 | 0.6 | -18.1 | 150 |

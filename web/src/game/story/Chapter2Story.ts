@@ -6,8 +6,11 @@ import { IDENTITY_FLAG } from './identity';
 import { C2_AZIE, C2_DUO_INTRO, C2_DUO_OUTRO, C2_FAREWELL, C2_FRAGMENT_A, C2_FRAGMENT_B,
   C2_NAME_ECHO, C2_NAME_FOUND, C2_RECORDS, C2_RETURN, C2_SHADOW, C2_STONE, C2_TORVAN, C2_VEYRATH_INTRO, C2_VEYRATH_OUTRO, C2_ZIRA, c2Draft } from '../dialogue/chapter2';
 
-const say = (id: string, text: string, label?: string): StoryAction[] => [{ type: 'dialogue', script: {
-  id, nodes: [c2Draft(`${id}-X001`, text, 'SYSTEM', undefined, label)],
+import type { CharacterId } from '../data/ids';
+import type { ExpressionId } from '../dialogue/types';
+
+const say = (id: string, text: string, label?: string, speaker: CharacterId | 'SYSTEM' = 'SYSTEM', expression?: ExpressionId): StoryAction[] => [{ type: 'dialogue', script: {
+  id, nodes: [c2Draft(`${id}-X001`, text, speaker, expression, label)],
 } }];
 /** Pure decisions for the working Chapter II script. Outcomes are committed only after dialogues/battles finish. */
 export class Chapter2Story {
@@ -60,16 +63,16 @@ export class Chapter2Story {
   }
   private city(id: string): StoryAction[] {
     if (id === 'azie') {
-      if (this.has(C2.fragments)) return say('C2-09-AZIE', 'Ratu menunggu temuanmu di halaman. Aku akan membandingkan goresan kedua catatan.');
-      return this.has(C2.depart) ? say('C2-01-REPEAT', 'Dua salinan itu kusimpan. Liora punya yang lebih tua.')
+      if (this.has(C2.fragments)) return say('C2-09-AZIE', 'Ratu menunggu temuanmu di halaman. Aku akan membandingkan goresan kedua catatan.', undefined, 'C05', 'NEUTRAL');
+      return this.has(C2.depart) ? say('C2-01-REPEAT', 'Dua salinan itu kusimpan. Liora punya yang lebih tua.', undefined, 'C05', 'NEUTRAL')
         : [{ type: 'dialogue', script: C2_AZIE }, { type: 'setFlag', flag: C2.depart }];
     }
     if (id === 'reports' && this.has(C2.depart)) return [{ type: 'dialogue', script: C2_RECORDS }];
     if (id === 'velthia') {
       if (this.has(C2.complete)) return [{ type: 'chapter2End' }];
       if (this.has(C2.fragments)) return [{ type: 'dialogue', script: C2_RETURN }, { type: 'setFlag', flag: C2.complete }, { type: 'chapter2End' }];
-      if (!this.has(C2.depart)) return say('C2-WAIT', 'Azie masih memeriksa dua catatan. Temui dia dulu.');
-      return this.has(C2.farewell) ? say('C2-02-REPEAT', 'Surat pengantarmu sudah siap. Penjaga Liora akan mengenali stempelnya.')
+      if (!this.has(C2.depart)) return say('C2-WAIT', 'Azie masih memeriksa dua catatan. Temui dia dulu.', undefined, 'C02', 'NEUTRAL');
+      return this.has(C2.farewell) ? say('C2-02-REPEAT', 'Surat pengantarmu sudah siap. Penjaga Liora akan mengenali stempelnya.', undefined, 'C02', 'NEUTRAL')
         : [{ type: 'dialogue', script: C2_FAREWELL }, { type: 'setFlag', flag: C2.farewell }];
     }
     if (id === 'liora_exit') return this.has(C2.farewell) ? [{ type: 'changeArea', area: 'liora' }]

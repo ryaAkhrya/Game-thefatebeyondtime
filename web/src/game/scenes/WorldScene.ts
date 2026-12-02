@@ -14,7 +14,9 @@ import { BOSS_CHECKPOINT, FOREST_EDGE_FLAG, MOURNFANG_FLAG } from '../combat/enc
 import { restBeforeMournfang } from '../rpg/checkpoints';
 import { BATTLE_TEXTURE } from '../combat/BattleAtlas';
 import { presentationFor } from '../combat/presentation';
-import { FootstepTracker, STEP_SFX, surfaceFor } from '../world/footsteps';
+import { FootstepTracker, STEP_SFX, surfaceAt } from '../world/footsteps';
+import { journalNotes } from '../story/journal';
+import { CITY_FLAG } from '../story/aveloriaFlags';
 import { loadAveloria } from '../world/aveloria';
 import { AveloriaView } from '../world/AveloriaView';
 import { derrriaShop } from '../rpg/derrria';
@@ -71,6 +73,7 @@ export class WorldScene extends Phaser.Scene {
   private player!: Walker;
   private nambo?: Walker;
   private bossSprite?: Phaser.GameObjects.Sprite;
+  private bossShadow?: Phaser.GameObjects.Ellipse;
   private propSprites = new Map<string, Phaser.GameObjects.Image>();
   private interactables: Interactable[] = [];
   private insideTriggers = new Set<string>();
@@ -107,7 +110,7 @@ export class WorldScene extends Phaser.Scene {
     const chapter4 = gameState.snapshot()!.chapter === 'IV';
     this.loaded = area === 'fortress' ? loadFortress() : area === 'aveloria' && chapter4 ? loadAveloriaC4() : area === 'aveloria' ? loadAveloria() : area === 'liora' ? loadLiora() : area === 'forest_2' ? loadForest2() : area === 'forest_edge' ? loadForestEdge() : area === 'temple' ? loadTemple() : loadForest1();
     this.fx = undefined; this.city = undefined; this.view3 = undefined; this.chapter2 = undefined; this.cityLine = '';
-    this.nambo = undefined; this.bossSprite = undefined;
+    this.nambo = undefined; this.bossSprite = undefined; this.bossShadow = undefined;
     this.busy = false;
     this.started = false;
     this.leaving = false;
@@ -153,6 +156,7 @@ export class WorldScene extends Phaser.Scene {
     }
     if (map.id === 'forest_edge' && !gameState.hasFlag(MOURNFANG_FLAG)) {
       // Mournfang V4: 160x128, pivot [77,124], menghadap kanan -> flip agar menghadap barat (ke arah pemain)
+      this.bossShadow = this.add.ellipse(972, 402, 74, 14, 0x10161a, 0.42).setDepth(399);
       this.bossSprite = this.add.sprite(972, 400, BATTLE_TEXTURE.B01, 0).setOrigin(77 / 160, 124 / 128).setFlipX(true).setDepth(400);
     }
 
@@ -216,11 +220,16 @@ export class WorldScene extends Phaser.Scene {
         return;
       }
       this.hud.setObjective(this.story.objective());
+      const snap0 = this.services.gameState.snapshot()!;
       const actions = this.story.onStart();
       if (actions.length > 0) {
         // jeda singkat: kamera diam sebelum pemain bergerak (arahan C1-01)
         this.busy = true;
-        this.time.delayedCall(900, () => void this.runActions(actions));
+        this.time.delayedCall(900, () => void this.runActions(actions).then(() => {
+          if (!this.leaving) this.hud.showAreaBanner(snap0.area, snap0.chapter);
+        }));
+      } else {
+        this.hud.showAreaBanner(snap0.area, snap0.chapter);
       }
     }
     const dt = Math.min(delta, MAX_DT) / 1000;
@@ -246,8 +255,13 @@ export class WorldScene extends Phaser.Scene {
     }
     if (moved <= 0) this.sprinting = false;
     if (this.steps.update(moved, this.sprinting)) {
-      const surface = surfaceFor(this.loaded.map.id);
-      this.stepCount++; this.services.audio.playSfx(STEP_SFX[surface]);
+      const surface = surfaceAt(this.loaded.map.id, this.player.x, this.player.y);
+      this.stepCount++;
+      const lr = this.stepCount % 2 === 0 ? 0.96 : 1.04;
+      const jitter = 0.94 + Math.random() * 0.12;
+      const rate = lr * jitter * (this.sprinting ? 0.96 : 1);
+      const volume = Math.min(1, (0.85 + Math.random() * 0.30) * (this.sprinting ? 1.12 : 1));
+      this.services.audio.playSfx(STEP_SFX[surface], { rate, volume });
     }
     this.handleWrap();
     this.syncWalker(this.player, moved > 0 ? (this.sprinting ? 'sprint' : 'walk') : 'idle');
@@ -494,10 +508,21 @@ export class WorldScene extends Phaser.Scene {
         this.actionLog.push(`dialogue:${a.script.id}`);
         await this.hud.playDialogue(a.script);
         break;
-      case 'setFlag':
+      case 'setFlag': {
+        const beforeCount = journalNotes(gameState.snapshot()!.flags).length;
+        const fadeForTalric = a.flag === CITY_FLAG.gate && !!this.city;
+        if (fadeForTalric) await this.fadeCamera(true, 220);
         if (gameState.setFlag(a.flag)) this.actionLog.push(`flag:${a.flag}`);
         if (this.city || this.view3 || this.chapter2 || a.flag === FLAG.awake || a.flag === FLAG.victorySeen) this.applyFlagState();
+        if (fadeForTalric) await this.fadeCamera(false, 220);
+        const afterCount = journalNotes(gameState.snapshot()!.flags).length;
+        if (afterCount > beforeCount && !a.flag.startsWith('c1.intro')) this.hud.showJournalToast();
         if (a.flag === C4.complete) await this.runAction({ type: 'chapter4End' }); // handoff otomatis ke era modern
+        break;
+      }
+      case 'fadeCut':
+        await this.fadeCamera(true, a.ms ?? 240);
+        await this.fadeCamera(false, a.ms ?? 240);
         break;
       case 'objective':
         this.hud.setObjective(this.story.objective());
@@ -590,6 +615,17 @@ export class WorldScene extends Phaser.Scene {
     await this.view3?.handleAction('tower_fall');
     await this.panTo(this.player.x, this.player.y - 24, 600);
     cam.startFollow(this.player.sprite, true, 0.14, 0.14);
+  }
+
+  private fadeCamera(out: boolean, ms: number): Promise<void> {
+    const cam = this.cameras.main;
+    if (!cam?.fadeEffect) return Promise.resolve();
+    return new Promise(resolve => {
+      const ev = out ? 'camerafadeoutcomplete' : 'camerafadeincomplete';
+      cam.once(ev, () => resolve());
+      if (out) cam.fadeOut(ms, 29, 22, 37);
+      else cam.fadeIn(ms, 29, 22, 37);
+    });
   }
 
   private panTo(x: number, y: number, duration: number): Promise<void> {
@@ -724,6 +760,7 @@ export class WorldScene extends Phaser.Scene {
       player: { texture: this.player.sprite.texture.key, frame: this.player.sprite.frame.name, originX: this.player.sprite.originX, originY: this.player.sprite.originY, displayWidth: this.player.sprite.displayWidth, displayHeight: this.player.sprite.displayHeight, y: this.player.sprite.y, shadowY: this.player.shadow.y },
       nambo: this.nambo ? { x: Math.round(this.nambo.x), y: Math.round(this.nambo.y), facing: this.nambo.facing } : null,
       bossVisible: !!this.bossSprite?.visible,
+      bossShadowVisible: !!this.bossShadow?.visible,
       city: this.city?.debug() ?? null,
       view3: this.view3?.debug() ?? null,
       interactables: this.interactables.map(i => ({ id: i.id, x: Math.round(i.x), y: Math.round(i.y), w: Math.round(i.w), h: Math.round(i.h), enabled: i.enabled !== false })),
@@ -734,7 +771,7 @@ export class WorldScene extends Phaser.Scene {
       log: this.actionLog.slice(-60),
       moving: this.wasMoving,
       sprinting: this.sprinting,
-      footsteps: { count: this.stepCount, surface: surfaceFor(this.loaded.map.id) },
+      footsteps: { count: this.stepCount, surface: surfaceAt(this.loaded.map.id, this.player.x, this.player.y) },
       standable: this.loaded.collision.canStand(footBox(this.player.x, this.player.y)),
       moveState: this.player.state,
       anim: this.player.sprite.anims.currentAnim?.key ?? null,

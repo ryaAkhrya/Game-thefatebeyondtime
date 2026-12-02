@@ -112,6 +112,7 @@ export class TitleScene extends Phaser.Scene {
     this.status = ui.text(ui.dw / 2, items.length > 4 ? 472 : 436, '', { size: TYPE.small, originX: 0.5, color: COLORS.paperDim, depth: 20 });
     this.resetStatus();
     ui.text(24, ui.dh - 26, '↑ ↓  pilih        Enter  mulai', { size: TYPE.tiny, color: COLORS.plumMist, depth: 20 });
+    ui.text(ui.dw - 24, ui.dh - 26, 'F9  Mode Developer', { size: TYPE.tiny, originX: 1, color: COLORS.plumMist, depth: 20 });
 
     if (intro) {
       this.cameras.main.fadeEffect.reset();

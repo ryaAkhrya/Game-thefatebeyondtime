@@ -6,6 +6,7 @@ import { AEGIS_SKILL_INFO } from '../../game/combat/aegis';
 import { MenuList, type MenuItem } from './MenuList';
 import { bar } from './frame';
 import { TYPE, Ui } from '../kit/ui';
+import { uiSfx } from '../kit/sfx';
 import type { RewardReceipt } from '../../game/rpg/progression';
 import { UNKNOWN_LABEL } from '../../game/story/identity';
 import { VELTHIA_SKILLS } from '../../game/rpg/velthia';
@@ -48,6 +49,14 @@ type PanelMode = 'main' | 'skill' | 'item' | 'target' | 'result' | 'busy';
  * di tengah atas, dan satu pita bawah yang tipis (perintah | pesan | kartu party) sehingga panggung tetap didominasi
  * karakter dan animasi. Koordinat = satuan desain 960x540 pada resolusi perangkat.
  */
+export interface VictoryMemberSummary {
+  id: string;
+  name: string;
+  beforeLevel: number;
+  afterLevel: number;
+  expRatio: number;
+}
+
 export class BattlePanel {
   private readonly ui: Ui;
   private objs: Phaser.GameObjects.GameObject[] = [];
@@ -58,8 +67,10 @@ export class BattlePanel {
   private hintObj?: Phaser.GameObjects.Text;
   private sourceMode: 'main' | 'skill' | 'item' = 'main';
   private engineRef?: BattleEngine;
-  private resultState: { outcome: 'victory' | 'defeat' | 'escaped'; reward?: RewardReceipt | null; extra?: { phaseRetry?: boolean; hint?: string } } | null = null;
+  private resultState: { outcome: 'victory' | 'defeat' | 'escaped'; reward?: RewardReceipt | null; extra?: { phaseRetry?: boolean; hint?: string; partySummary?: VictoryMemberSummary[] } } | null = null;
   private duo = false;
+  private receiptTimers: Phaser.Time.TimerEvent[] = [];
+  private receiptTweens: Phaser.Tweens.Tween[] = [];
   mode: PanelMode = 'main';
 
   constructor(
@@ -141,7 +152,9 @@ export class BattlePanel {
       put(ui.text(300, y + 33, `${e.hp} / ${e.stats.HP}`, { size: TYPE.tiny, originX: 1, color: COLORS.paperDim, depth: DEPTH + 2 }));
     });
 
-    // lencana giliran + bahaya
+    if (engine.isGodMode()) {
+      put(ui.text(ui.dw - 40, 28, '[DEV · GOD MODE]', { size: TYPE.tiny, originX: 1, weight: '700', color: COLORS.bitterLime, depth: DEPTH + 2 }));
+    }
     const e0 = enemies.find(e => e.hp > 0) ?? enemies[0]!;
     const covered = aegisStatus(s).covered;
     const badge = e0.intent && METEOR_INTENTS.has(e0.intent) && covered && e0.intent !== 'meteor_call' ? { text: 'TERLINDUNGI', danger: false } : e0.intent ? DANGER[e0.intent] : undefined;
@@ -223,6 +236,14 @@ export class BattlePanel {
   }
 
   handle(event: IntentEvent, engine: BattleEngine): void {
+    if (this.mode === 'result' && this.resultState && this.resultState.outcome !== 'defeat') {
+      if (event.intent === 'confirm') {
+        uiSfx(this.scene, 'SFX_UI_CONFIRM');
+        this.clearReceiptAnims();
+        this.onAction('continue');
+      }
+      return;
+    }
     if (event.intent === 'back' && this.mode === 'target') { this.show(engine, this.sourceMode); return; }
     if (event.intent === 'back' && (this.mode === 'skill' || this.mode === 'item')) { this.show(engine); return; }
     this.menu?.handleIntent({ ...event, intent: event.intent === 'left' ? 'up' : event.intent === 'right' ? 'down' : event.intent });
@@ -233,41 +254,140 @@ export class BattlePanel {
     this.hint('');
   }
 
-  result(outcome: 'victory' | 'defeat' | 'escaped', reward?: RewardReceipt | null, extra: { phaseRetry?: boolean; hint?: string } = {}): void {
+  result(outcome: 'victory' | 'defeat' | 'escaped', reward?: RewardReceipt | null, extra: { phaseRetry?: boolean; hint?: string; partySummary?: VictoryMemberSummary[] } = {}): void {
     this.mode = 'result';
     this.resultState = { outcome, reward, extra };
     this.onTarget(null);
     this.menu?.destroy();
+    this.menu = undefined;
     const ui = this.ui;
     this.clearResult();
-    const w = 380, x = (ui.dw - w) / 2, y = 84;
-    const title = outcome === 'victory' ? 'KEMENANGAN' : outcome === 'escaped' ? 'LOLOS' : 'KALAH';
-    const sub = outcome === 'victory' ? `${this.enemyName} dikalahkan.` : outcome === 'escaped' ? 'Party kembali ke jalur hutan.' : 'Coba lagi dari sebelum pertarungan.';
-    const lines: string[] = [];
-    if (outcome === 'victory' && reward) {
-      lines.push(`+${reward.exp} EXP${this.duo ? ' tiap anggota' : ''}`, `+${reward.gold} emas`);
-      if (reward.items?.potion) lines.push(`+${reward.items.potion} Potion`);
-      if (reward.afterLevel > reward.beforeLevel) lines.push(`Naik ke Lv ${reward.afterLevel}`);
-      if (reward.skillPoints) lines.push(`+${reward.skillPoints} poin jurus`);
-    }
-    const menuRows = outcome === 'defeat' && extra.phaseRetry ? 3 : 2;
-    const h = 118 + lines.length * 24 + 38 * menuRows + 16;
-    this.result_ = [
-      ...ui.panel(x, y, w, h, { fill: COLORS.deepPlum, alpha: 0.97, line: outcome === 'defeat' ? COLORS.danger : COLORS.plumLine, depth: DEPTH + 3 }),
-      ui.text(ui.dw / 2, y + 26, title, { family: 'display', weight: '700', size: TYPE.display - 2, originX: 0.5, color: outcome === 'defeat' ? COLORS.danger : COLORS.bitterLime, depth: DEPTH + 4 }),
-      ui.text(ui.dw / 2, y + 64, sub, { size: TYPE.body, originX: 0.5, color: COLORS.paperDim, depth: DEPTH + 4 }),
-      ...ui.motif(ui.dw / 2, y + 96, 120, 10, DEPTH + 4),
-      ...lines.map((l, i) => ui.text(ui.dw / 2, y + 112 + i * 24, l, { size: TYPE.body + 1, originX: 0.5, weight: '600', depth: DEPTH + 4 })),
-    ];
     this.message = '';
     this.messageText?.setText('');
-    this.hint(outcome !== 'defeat' ? '' : extra.hint ?? 'Item dan MP kembali ke checkpoint.');
+    if (outcome !== 'defeat') {
+      const w = 440, x = (ui.dw - w) / 2, y = 64;
+      const title = outcome === 'victory' ? 'MENANG' : 'LOLOS';
+      const sub = outcome === 'victory' ? `${this.enemyName} dikalahkan.` : 'Party kembali ke jalur aman.';
+      const members = outcome === 'victory' ? (extra.partySummary ?? []) : [];
+      const dropLines: string[] = [];
+      if (outcome === 'victory' && reward?.items) {
+        for (const [k, n] of Object.entries(reward.items)) if (n > 0) dropLines.push(`+${n} ${k === 'potion' ? 'Potion' : k}`);
+      }
+      const memberH = members.length * 44;
+      const rewardH = outcome === 'victory' && reward ? 56 + dropLines.length * 22 : 0;
+      const h = 132 + memberH + rewardH;
+      this.result_ = [
+        ...ui.panel(x, y, w, h, { fill: COLORS.deepPlum, alpha: 0.97, line: COLORS.plumLine, depth: DEPTH + 3 }),
+        ui.text(ui.dw / 2, y + 26, title, { family: 'display', weight: '700', size: TYPE.display, originX: 0.5, color: COLORS.bitterLime, depth: DEPTH + 4 }),
+        ui.text(ui.dw / 2, y + 60, sub, { size: TYPE.body, originX: 0.5, color: COLORS.paperDim, depth: DEPTH + 4 }),
+        ...ui.motif(ui.dw / 2, y + 86, 140, 10, DEPTH + 4),
+      ];
+      let cy = y + 102;
+      if (outcome === 'victory' && reward) {
+        const expText = ui.text(x + 28, cy, `+0 EXP${members.length > 1 ? ' tiap anggota' : ''}`, { size: TYPE.body + 1, weight: '600', color: COLORS.paper, depth: DEPTH + 4 });
+        const goldText = ui.text(x + w - 28, cy, '+0 emas', { size: TYPE.body + 1, weight: '600', originX: 1, color: COLORS.bitterLime, depth: DEPTH + 4 });
+        this.result_.push(expText, goldText);
+        cy += 30;
+        const barFills: Phaser.GameObjects.Rectangle[] = [];
+        for (const m of members) {
+          const lvLabel = m.afterLevel > m.beforeLevel ? `Lv ${m.beforeLevel} → ${m.afterLevel} (NAIK LEVEL!)` : `Lv ${m.afterLevel}`;
+          const nameObj = ui.text(x + 28, cy, m.name, { size: TYPE.body, weight: '600', color: COLORS.paper, depth: DEPTH + 4 });
+          const lvObj = ui.text(x + w - 28, cy, lvLabel, { size: TYPE.small, originX: 1, weight: '600', color: m.afterLevel > m.beforeLevel ? COLORS.bitterLime : COLORS.paperDim, depth: DEPTH + 4 });
+          const barParts = bar(ui, x + 28, cy + 24, w - 56, 6, 0.01, COLORS.bitterLime, DEPTH + 4);
+          const fillRect = barParts[1] as Phaser.GameObjects.Rectangle;
+          fillRect.setDisplaySize(1, fillRect.height);
+          barFills.push(fillRect);
+          this.result_.push(nameObj, lvObj, ...barParts);
+          cy += 44;
+        }
+        const dropObjs: Phaser.GameObjects.Text[] = [];
+        for (const d of dropLines) {
+          const dt = ui.text(ui.dw / 2, cy + 4, d, { size: TYPE.body, originX: 0.5, weight: '600', color: COLORS.paper, depth: DEPTH + 4 }).setAlpha(0);
+          dropObjs.push(dt);
+          this.result_.push(dt);
+          cy += 22;
+        }
+        // Animasi urutan E1: EXP naik pelan-pelan -> emas -> drop -> naik level chime
+        const stateObj = { exp: 0, gold: 0, ratio: 0 };
+        let lastTick = 0;
+        this.receiptTweens.push(this.scene.tweens.add({
+          targets: stateObj,
+          exp: reward.exp,
+          ratio: 1,
+          duration: 520,
+          ease: 'Sine.easeOut',
+          onUpdate: () => {
+            const cur = Math.round(stateObj.exp);
+            expText.setText(`+${cur} EXP${members.length > 1 ? ' tiap anggota' : ''}`);
+            members.forEach((mm, i) => {
+              const fill = barFills[i];
+              const tgt = mm.afterLevel > mm.beforeLevel && mm.expRatio < 0.05 ? 1 : Math.max(0.06, mm.expRatio);
+              if (fill) fill.setDisplaySize(Math.max(1, Math.round(ui.u(w - 56) * Math.min(1, tgt * stateObj.ratio))), fill.height);
+            });
+            if (cur > lastTick + Math.max(2, Math.floor(reward.exp / 6))) {
+              lastTick = cur;
+              uiSfx(this.scene, 'SFX_UI_MOVE');
+            }
+          },
+          onComplete: () => {
+            expText.setText(`+${reward.exp} EXP${members.length > 1 ? ' tiap anggota' : ''}`);
+            members.forEach((mm, i) => {
+              const fill = barFills[i];
+              const tgt = mm.afterLevel > mm.beforeLevel && mm.expRatio < 0.05 ? 1 : Math.max(0.06, mm.expRatio);
+              if (fill) fill.setDisplaySize(Math.max(1, Math.round(ui.u(w - 56) * tgt)), fill.height);
+            });
+          },
+        }));
+        this.receiptTweens.push(this.scene.tweens.add({
+          targets: stateObj,
+          gold: reward.gold,
+          delay: 420,
+          duration: 360,
+          ease: 'Sine.easeOut',
+          onUpdate: () => goldText.setText(`+${Math.round(stateObj.gold)} emas`),
+          onComplete: () => {
+            goldText.setText(`+${reward.gold} emas`);
+            if (reward.gold > 0) uiSfx(this.scene, 'SFX_UI_SHOP_BUY');
+          },
+        }));
+        dropObjs.forEach((dt, idx) => {
+          this.receiptTimers.push(this.scene.time.delayedCall(760 + idx * 180, () => {
+            dt.setAlpha(1);
+            uiSfx(this.scene, 'SFX_ITEM_PICKUP');
+          }));
+        });
+        if (members.some(m => m.afterLevel > m.beforeLevel)) {
+          this.receiptTimers.push(this.scene.time.delayedCall(820 + dropObjs.length * 180, () => {
+            uiSfx(this.scene, 'SFX_UI_SAVE_OK');
+          }));
+        }
+      }
+      this.result_.push(ui.text(ui.dw / 2, y + h - 22, 'Tekan Enter / Spasi untuk lanjut', { size: TYPE.small, originX: 0.5, color: COLORS.paperDim, depth: DEPTH + 4 }));
+      this.hint('');
+      return;
+    }
+    const w = 380, x = (ui.dw - w) / 2, y = 84;
+    const menuRows = extra.phaseRetry ? 3 : 2;
+    const h = 118 + 38 * menuRows + 16;
+    this.result_ = [
+      ...ui.panel(x, y, w, h, { fill: COLORS.deepPlum, alpha: 0.97, line: COLORS.danger, depth: DEPTH + 3 }),
+      ui.text(ui.dw / 2, y + 26, 'KALAH', { family: 'display', weight: '700', size: TYPE.display - 2, originX: 0.5, color: COLORS.danger, depth: DEPTH + 4 }),
+      ui.text(ui.dw / 2, y + 64, 'Coba lagi dari sebelum pertarungan.', { size: TYPE.body, originX: 0.5, color: COLORS.paperDim, depth: DEPTH + 4 }),
+      ...ui.motif(ui.dw / 2, y + 96, 120, 10, DEPTH + 4),
+    ];
+    this.hint(extra.hint ?? 'Item dan MP kembali ke checkpoint.');
     this.menu = new MenuList(this.scene, { ui, x: ui.dw / 2, y: y + h - 86, width: 240, rowHeight: 38, align: 'center', depth: DEPTH + 5, size: TYPE.body + 1,
-      items: [...(outcome === 'defeat' && extra.phaseRetry ? [{ id: 'retry_phase', label: 'Ulang dari fase meteor' }] : []), { id: outcome === 'defeat' ? 'retry' : 'continue', label: outcome === 'defeat' ? 'Coba Lagi' : 'Lanjutkan' }, { id: 'title', label: 'Ke Judul' }],
+      items: [...(extra.phaseRetry ? [{ id: 'retry_phase', label: 'Ulang dari fase meteor' }] : []), { id: 'retry', label: 'Coba Lagi' }, { id: 'title', label: 'Ke Judul' }],
       onConfirm: item => this.onAction(item.id as 'continue' | 'retry' | 'retry_phase' | 'title') });
   }
   private result_: Phaser.GameObjects.GameObject[] = [];
-  private clearResult(): void { this.result_.forEach(o => o.destroy()); this.result_ = []; }
+  private clearReceiptAnims(): void {
+    this.receiptTimers.forEach(t => t.remove());
+    this.receiptTimers = [];
+    this.receiptTweens.forEach(tw => tw.stop());
+    this.receiptTweens = [];
+  }
+  private clearResult(): void { this.clearReceiptAnims(); this.result_.forEach(o => o.destroy()); this.result_ = []; }
   /** Dipanggil saat retry: hapus kartu hasil. */
   dismissResult(): void { this.clearResult(); this.resultState = null; }
 
@@ -293,7 +413,8 @@ export class BattlePanel {
 
   private makeMenu(items: MenuItem[], confirm: (item: MenuItem) => void, focus?: (item: MenuItem) => void, initialId?: string): void {
     this.menu?.destroy();
-    this.menu = new MenuList(this.scene, { ui: this.ui, ...(initialId ? { initialId } : {}), x: 40, y: BATTLE_BAND.y + 10, width: 204, rowHeight: 27, depth: DEPTH + 2, size: TYPE.body, items, onConfirm: confirm, onFocusChange: focus,
+    // C7: batasi baris terlihat (maxRows: 5) agar submenu jurus >= 6 item menggulir dengan ▲▼ tanpa menabrak tepi bawah.
+    this.menu = new MenuList(this.scene, { ui: this.ui, ...(initialId ? { initialId } : {}), x: 40, y: BATTLE_BAND.y + 14, width: 204, rowHeight: 24, maxRows: 5, depth: DEPTH + 2, size: TYPE.body, items, onConfirm: confirm, onFocusChange: focus,
       onDisabledConfirm: item => this.say(item.disabledHint ?? '') });
   }
 

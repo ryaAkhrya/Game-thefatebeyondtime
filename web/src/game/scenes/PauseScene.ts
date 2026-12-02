@@ -8,7 +8,7 @@ import { veil } from '../../ui/components/frame';
 import { Ui, TYPE, bindRelayout } from '../../ui/kit/ui';
 import { AREA_LABEL, formatPlaytime } from '../../ui/labels';
 
-type PauseAction = 'resume' | 'journal' | 'status' | 'inventory' | 'equipment' | 'skills' | 'save' | 'settings' | 'title';
+type PauseAction = 'resume' | 'journal' | 'status' | 'inventory' | 'equipment' | 'skills' | 'save' | 'load' | 'settings' | 'dev' | 'title';
 
 /**
  * Menu Jeda (overlay di atas dunia/battle). Laci sempit di kiri, dunia tetap terlihat di kanan; di kanan bawah
@@ -89,13 +89,15 @@ export class PauseScene extends Phaser.Scene {
       { id: 'inventory', label: 'Inventaris' },
       { id: 'equipment', label: 'Perlengkapan' },
       { id: 'skills', label: 'Jurus' },
-      { id: 'save', label: 'Simpan / Muat' },
+      { id: 'save', label: 'Simpan' },
+      { id: 'load', label: 'Muat' },
       { id: 'settings', label: 'Pengaturan' },
+      { id: 'dev', label: 'Mode Developer (F9)' },
       { id: 'title', label: 'Kembali ke Judul' },
     ];
     const inBattle = this.returnTo === SCENE_KEYS.Battle;
     this.menu = new MenuList(this, {
-      ui, x: 36, y: 124, width: 240, rowHeight: 38, depth: 4, initialId: this.focusId, size: 15,
+      ui, x: 36, y: 110, width: 240, rowHeight: 32, depth: 4, initialId: this.focusId, size: 14.5,
       items: items.map(item => ({ ...item, disabled: inBattle && ['journal', 'status', 'inventory', 'equipment', 'skills', 'save'].includes(item.id), disabledHint: 'Selesaikan pertarungan dahulu.' })),
       onFocusChange: item => this.setHint(item.disabled ? item.disabledHint ?? '' : ''),
       onDisabledConfirm: item => this.setHint(item.disabledHint ?? ''),
@@ -132,7 +134,9 @@ export class PauseScene extends Phaser.Scene {
     const { router } = getServices(this);
     if (a === 'resume') this.resume();
     else if (a === 'settings') router.openOverlay(this, SCENE_KEYS.Settings);
-    else if (a === 'save') router.openOverlay(this, SCENE_KEYS.SaveLoad);
+    else if (a === 'save') router.openOverlay(this, SCENE_KEYS.SaveLoad, { mode: 'save' });
+    else if (a === 'load') router.openOverlay(this, SCENE_KEYS.SaveLoad, { mode: 'load' });
+    else if (a === 'dev') router.openOverlay(this, SCENE_KEYS.DevMenu);
     else if (a === 'journal') router.openOverlay(this, SCENE_KEYS.Journal);
     else if (a === 'status' || a === 'inventory' || a === 'equipment' || a === 'skills') router.openOverlay(this, SCENE_KEYS.RpgMenu, { kind: a });
     else this.toggleConfirm();

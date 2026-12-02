@@ -21,6 +21,7 @@ import { registerServices, type Services } from './game/systems/Services';
 import { SettingsRepository } from './game/systems/SettingsRepository';
 import { probeStorage } from './game/systems/StorageAdapter';
 import { SaveCoordinator } from './game/systems/SaveCoordinator';
+import { DevModeService } from './game/systems/DevMode';
 import { effectiveStats, applyReward } from './game/rpg/progression';
 import { HOLLOWLING_REWARD } from './game/rpg/definitions';
 import { CHRONOLITH_REWARD, OATHGUARD_REWARD, TEMPLE_MIXED_REWARD, BOSS_CHECKPOINT, BOSS_CHECKPOINT_FLAG, DUO_REWARD, FIRST_HOLLOWLING_FLAG, FOREST_EDGE_FLAG, MOURNFANG_FLAG, MOURNFANG_REWARD, MOURNFANG_VICTORY_SEEN, VEYRATH_REWARD, type EncounterId } from './game/combat/encounters';
@@ -105,6 +106,7 @@ function boot(): void {
   input.onFirstGesture(() => audio.unlock());
 
   const gameState = new GameState();
+  const dev = new DevModeService();
   const services: Services = {
     storage,
     settings,
@@ -117,8 +119,26 @@ function boot(): void {
     fullscreen,
     router: new SceneRouter(),
     effects: new Effects(settings),
+    dev,
   };
   registerServices(game, services);
+
+  input.onDevHotkey(() => {
+    const overlays = services.router.debug().overlays;
+    if (overlays.at(-1) === SCENE_KEYS.DevMenu) {
+      const devScene = game.scene.getScene(SCENE_KEYS.DevMenu) as import('./game/scenes/DevMenuScene').DevMenuScene;
+      devScene.close();
+      return;
+    }
+    if (overlays.length > 0) {
+      const topOverlay = overlays.at(-1)!;
+      const s = game.scene.getScene(topOverlay);
+      if (s) services.router.openOverlay(s, SCENE_KEYS.DevMenu);
+      return;
+    }
+    const primary = [SCENE_KEYS.Battle, SCENE_KEYS.World, SCENE_KEYS.Ending, SCENE_KEYS.Title].find(k => game.scene.isActive(k));
+    if (primary) services.router.openOverlay(game.scene.getScene(primary), SCENE_KEYS.DevMenu);
+  });
 
   game.events.once(Phaser.Core.Events.READY, () => {
     new DisplayController(window, game, guard, settings, input);

@@ -16,6 +16,7 @@ import { ShopScene } from '../scenes/ShopScene';
 import { SliceEndScene } from '../scenes/SliceEndScene';
 import { TransitionScene } from '../scenes/TransitionScene';
 import { JournalScene } from '../scenes/JournalScene';
+import { DevMenuScene } from '../scenes/DevMenuScene';
 
 export function createGameConfig(parent: HTMLElement, layout: DisplayLayout): Phaser.Types.Core.GameConfig {
   return {
@@ -34,6 +35,6 @@ export function createGameConfig(parent: HTMLElement, layout: DisplayLayout): Ph
     input: { keyboard: false, mouse: false, touch: false, gamepad: false },
     audio: { noAudio: false },
     disableContextMenu: true,
-    scene: [BootScene, EndingScene, TitleScene, SettingsScene, ControlsScene, WorldScene, HudScene, PauseScene, BattleScene, RpgMenuScene, SaveLoadScene, ShopScene, SliceEndScene, JournalScene, TransitionScene],
+    scene: [BootScene, EndingScene, TitleScene, SettingsScene, ControlsScene, WorldScene, HudScene, PauseScene, BattleScene, RpgMenuScene, SaveLoadScene, ShopScene, SliceEndScene, JournalScene, TransitionScene, DevMenuScene],
   };
 }

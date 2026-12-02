@@ -6,6 +6,9 @@ import { claimHint } from '../systems/Hints';
 import { getServices, type Services } from '../systems/Services';
 import { DialogueBox } from '../../ui/components/DialogueBox';
 import { TYPE, Ui, bindRelayout } from '../../ui/kit/ui';
+import { uiSfx } from '../../ui/kit/sfx';
+import { AREA_LABEL } from '../../ui/labels';
+import type { AreaId, ChapterId } from '../data/ids';
 
 
 /**
@@ -21,8 +24,12 @@ export class HudScene extends Phaser.Scene {
   private promptHalf = 40;
   private toastObjs: Phaser.GameObjects.GameObject[] = [];
   private toastTimer?: Phaser.Time.TimerEvent;
+  private areaObjs: Phaser.GameObjects.GameObject[] = [];
+  private areaTimer?: Phaser.Time.TimerEvent;
+  private devBadge?: Phaser.GameObjects.Text;
   private promptWanted: { verb: string; x: number; y: number } | null = null;
   private promptDrawn = '';
+  private promptBob?: Phaser.Tweens.Tween;
   private objective: string | null = null;
   /** Teks toast yang sedang tampil (untuk smoke test). */
   currentToast = '';
@@ -40,16 +47,35 @@ export class HudScene extends Phaser.Scene {
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => (this.ready = false));
     this.dialogue = new DialogueBox(this, this.services);
     bindRelayout(this, () => {
-      this.promptBox = undefined; this.toastObjs = []; this.promptDrawn = '';
+      this.promptBox = undefined; this.promptBob = undefined; this.toastObjs = []; this.areaObjs = []; this.devBadge = undefined; this.promptDrawn = '';
       this.dialogue.build();
       if (this.currentToast) this.drawToast(this.currentToast);
+      this.syncDevBadge();
     });
+    this.syncDevBadge();
     this.ready = true;
   }
 
   override update(_time: number, delta: number): void {
     this.dialogue.update(delta);
     this.applyPrompt();
+    this.syncDevBadge();
+    if (this.areaObjs.length && this.services.router.hasOverlay) {
+      this.areaTimer?.remove();
+      this.areaObjs.forEach(o => o.destroy());
+      this.areaObjs = [];
+    }
+  }
+
+  private syncDevBadge(): void {
+    const on = !!this.services?.dev?.godMode;
+    if (!on) {
+      if (this.devBadge) { this.devBadge.destroy(); this.devBadge = undefined; }
+      return;
+    }
+    if (!this.devBadge) {
+      this.devBadge = this.ui.text(16, 14, '[DEV · GOD MODE]', { size: TYPE.tiny, weight: '700', color: COLORS.bitterLime, depth: 15 });
+    }
   }
 
   playDialogue(script: DialogueScript): Promise<void> {
@@ -81,10 +107,10 @@ export class HudScene extends Phaser.Scene {
     return true;
   }
 
-  toast(text: string, ms = 3200): void {
+  toast(text: string, ms = 3200, icon?: 'journal'): void {
     this.toastTimer?.remove();
     this.currentToast = text;
-    this.drawToast(text);
+    this.drawToast(text, icon);
     this.toastTimer = this.time.delayedCall(ms, () => {
       this.currentToast = '';
       this.toastObjs.forEach(o => o.destroy());
@@ -92,17 +118,66 @@ export class HudScene extends Phaser.Scene {
     });
   }
 
-  private drawToast(text: string): void {
+  /** G6: notifikasi saat entri Jurnal baru terbuka. */
+  showJournalToast(): void {
+    uiSfx(this, 'SFX_UI_SELECT_ITEM');
+    this.toast('Jurnal diperbarui', 2800, 'journal');
+  }
+
+  /** F1: banner nama area di kanan bawah saat memasuki area baru (±2.5 detik). */
+  showAreaBanner(area: AreaId, chapter: ChapterId): void {
+    const label = AREA_LABEL[area];
+    if (!label) return;
+    this.areaTimer?.remove();
+    this.areaObjs.forEach(o => o.destroy());
+    this.areaObjs = [];
+    const ui = this.ui;
+    const bx = ui.dw - 32;
+    const by = ui.dh - 34;
+    const title = ui.text(bx - 16, by - 28, label, { family: 'display', weight: '700', size: TYPE.heading + 3, originX: 1, originY: 0.5, color: COLORS.paper, depth: 9 });
+    const sub = ui.text(bx - 16, by - 8, `Bab ${chapter}`, { size: TYPE.tiny, originX: 1, originY: 0.5, color: COLORS.bitterLime, depth: 9 });
+    const w = Math.max(title.width, sub.width) / ui.s + 42;
+    const h = 52;
+    const panel = ui.panel(bx - w, by - h + 6, w, h, { fill: COLORS.night, alpha: 0.88, line: COLORS.plumLine, depth: 8 });
+    const accent = ui.rect(bx - 3, by - h + 6, 3, h, COLORS.bitterLime, 1, 9);
+    const objs = [...panel, accent, title, sub];
+    this.areaObjs = objs;
+    objs.forEach(o => (o as unknown as Phaser.GameObjects.Components.Alpha).setAlpha?.(0));
+    this.tweens.add({ targets: objs, alpha: 1, duration: 280, ease: 'Sine.easeOut' });
+    this.areaTimer = this.time.delayedCall(2200, () => {
+      this.tweens.add({
+        targets: objs,
+        alpha: 0,
+        duration: 420,
+        ease: 'Sine.easeIn',
+        onComplete: () => { objs.forEach(o => o.destroy()); if (this.areaObjs === objs) this.areaObjs = []; },
+      });
+    });
+  }
+
+  private drawToast(text: string, icon?: 'journal'): void {
     const ui = this.ui;
     this.toastObjs.forEach(o => o.destroy());
-    const t = ui.text(ui.dw / 2, 36, text, { size: TYPE.body, originX: 0.5, originY: 0.5, depth: 12, width: 560, align: 'center', color: COLORS.paper });
-    const w = t.width / ui.s + 36;
+    const iconW = icon === 'journal' ? 20 : 0;
+    const t = ui.text(ui.dw / 2 + iconW / 2, 36, text, { size: TYPE.body, originX: 0.5, originY: 0.5, depth: 12, width: 560, align: 'center', color: COLORS.paper });
+    const w = t.width / ui.s + 36 + iconW;
     const h = t.height / ui.s + 14;
     const x = (ui.dw - w) / 2;
     const y = 36 - h / 2;
     const panel = ui.panel(x, y, w, h, { fill: COLORS.night, alpha: 0.9, line: COLORS.plumLine, depth: 11 });
     const accent = ui.rect(x, y, 3, h, COLORS.bitterLime, 1, 12);
-    this.toastObjs = [...panel, accent, t];
+    const extras: Phaser.GameObjects.GameObject[] = [];
+    if (icon === 'journal') {
+      const ix = x + 16;
+      const iy = 36 - 6;
+      extras.push(
+        ui.rect(ix, iy, 11, 13, COLORS.bitterLime, 1, 12),
+        ui.rect(ix + 2, iy + 2, 7, 2, COLORS.ink, 1, 13),
+        ui.rect(ix + 2, iy + 6, 7, 1, COLORS.ink, 1, 13),
+        ui.rect(ix + 2, iy + 9, 5, 1, COLORS.ink, 1, 13),
+      );
+    }
+    this.toastObjs = [...panel, accent, ...extras, t];
   }
 
   private applyPrompt(): void {
@@ -110,23 +185,24 @@ export class HudScene extends Phaser.Scene {
     const sig = want ? want.verb : '';
     if (sig !== this.promptDrawn) {
       this.promptDrawn = sig;
+      this.promptBob?.stop();
+      this.promptBob = undefined;
       this.promptBox?.destroy();
       this.promptBox = undefined;
       this.currentPrompt = want?.verb ?? '';
       if (want) {
+        // A1: tampilkan kotak tombol "E" saja, melayang dan berdenyut halus di atas objek.
         const ui = this.ui;
-        const verb = ui.text(0, 0, want.verb, { size: TYPE.small + 1, weight: '600', originY: 0.5, depth: 11 });
-        const keyW = 20;
-        const w = keyW + 10 + verb.width / ui.s + 16;
-        const h = 26;
-        const x = -w / 2;
-        const y = -h;
-        const panel = ui.panel(x, y, w, h, { fill: COLORS.night, alpha: 0.88, line: COLORS.plumLine });
-        const key = ui.rect(x + 4, y + 4, keyW, h - 8, COLORS.bitterLime, 1);
-        const keyLabel = ui.text(x + 4 + keyW / 2, y + h / 2, 'E', { size: TYPE.small, weight: '700', color: COLORS.ink, originX: 0.5, originY: 0.5 });
-        verb.setPosition(ui.u(x + 4 + keyW + 10), ui.u(y + h / 2));
-        this.promptBox = this.add.container(0, 0, [...panel, key, keyLabel, verb]).setDepth(10);
-        this.promptHalf = w / 2;
+        const size = 24;
+        const x = -size / 2;
+        const y = -size;
+        const panel = ui.panel(x, y, size, size, { fill: COLORS.night, alpha: 0.92, line: COLORS.bitterLime });
+        const key = ui.rect(x + 3, y + 3, size - 6, size - 6, COLORS.bitterLime, 1);
+        const keyLabel = ui.text(0, y + size / 2, 'E', { size: TYPE.small, weight: '700', color: COLORS.ink, originX: 0.5, originY: 0.5 });
+        const inner = this.add.container(0, 0, [...panel, key, keyLabel]);
+        this.promptBob = this.tweens.add({ targets: inner, y: ui.u(-4), scaleX: 1.06, scaleY: 1.06, duration: 540, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+        this.promptBox = this.add.container(0, 0, [inner]).setDepth(10);
+        this.promptHalf = size / 2;
         this.hintOnce('interact', 'Enter atau Spasi juga dapat dipakai untuk memeriksa.');
       }
     }

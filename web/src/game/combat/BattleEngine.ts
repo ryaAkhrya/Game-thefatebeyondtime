@@ -248,14 +248,29 @@ function chronolithIntent(a: BattleActor): ChronolithIntent {
   return CHRONOLITH.phase1[step % CHRONOLITH.phase1.length]!;
 }
 
-export interface EngineOptions { revivePotion?: boolean }
+export interface EngineOptions { revivePotion?: boolean; godMode?: boolean; seed?: number }
+
+/** PRNG deterministik Mulberry32 untuk battle ber-seed (D1-seed). */
+export function createSeededRng(seed: number): () => number {
+  let t = seed >>> 0;
+  return () => {
+    t = (t + 0x6D2B79F5) | 0;
+    let r = Math.imul(t ^ (t >>> 15), 1 | t);
+    r = (r + Math.imul(r ^ (r >>> 7), 61 | r)) ^ r;
+    return ((r ^ (r >>> 14)) >>> 0) / 4294967296;
+  };
+}
 
 export class BattleEngine {
   private data: BattleState;
   /** Snapshot dalam memori di awal fase meteor (tidak pernah ke disk). */
   private phaseSnap: BattleState | null = null;
   private phaseEntered = false;
-  constructor(actors: BattleActor[], items: Record<string, number> = {}, allowRun = false, private readonly random: () => number = () => 0.5, options: EngineOptions = {}) {
+  private godMode = false;
+  private readonly random: () => number;
+  constructor(actors: BattleActor[], items: Record<string, number> = {}, allowRun = false, random?: () => number, options: EngineOptions = {}) {
+    this.random = random ?? (options.seed !== undefined ? createSeededRng(options.seed) : () => 0.5);
+    this.godMode = !!options.godMode;
     if (new Set(actors.map(a => a.id)).size !== actors.length || !actors.some(a => a.side === 'player') || !actors.some(a => a.side === 'enemy')) throw new Error('Invalid battle roster');
     for (const a of actors) {
       if (Object.values(a.stats).some(n => !Number.isFinite(n) || n < 0) || a.stats.HP < 1 || !Number.isFinite(a.hp) || !Number.isFinite(a.mp)) throw new Error('Invalid stats');
@@ -268,6 +283,16 @@ export class BattleEngine {
     if (options.revivePotion) this.data.revivePotion = true;
     this.checkOutcome();
     this.syncIntents();
+  }
+  setGodMode(on: boolean): void { this.godMode = on; }
+  isGodMode(): boolean { return this.godMode; }
+  /** Mode Developer: akhiri battle dengan kemenangan instan. */
+  devWin(): boolean {
+    if (this.data.outcome) return false;
+    this.data.pending = null;
+    for (const a of this.data.actors) if (a.side === 'enemy') a.hp = 0;
+    this.checkOutcome();
+    return this.data.outcome === 'victory';
   }
   snapshot(): BattleState { return structuredClone(this.data); }
   /** Pulihkan keadaan dari snapshot (retry dalam memori, diagnostik, tes). Snapshot fase tidak ikut berubah. */
@@ -408,6 +433,8 @@ export class BattleEngine {
     if (!p || p.token !== token || p.impacted) return null;
     p.impacted = true;
     const a = this.currentActor();
+    const prePlayer = this.godMode ? new Map(s.actors.filter(x => x.side === 'player').map(x => [x.id, { hp: x.hp, mp: x.mp }])) : null;
+    const preEnemyHp = this.godMode && a.side === 'player' ? new Map(s.actors.filter(x => x.side === 'enemy').map(x => [x.id, x.hp])) : null;
     let amount = 0, targetId = a.id, text = '';
     let frameKey: FrameKeyHint = 'idle_a';
     let effects: EffectResult[] = [];
@@ -703,6 +730,26 @@ export class BattleEngine {
         text = `Gravorn mengayunkan lengan batunya. ${dmgText(hit, t)}`; break;
       }
     }
+    if (this.godMode && prePlayer) {
+      for (const act of s.actors) {
+        if (act.side === 'player') {
+          const prev = prePlayer.get(act.id);
+          if (prev) { act.hp = Math.max(act.hp, prev.hp); act.mp = Math.max(act.mp, prev.mp); }
+        } else if (preEnemyHp && effects.some(e => e.targetId === act.id && e.kind === 'damage')) {
+          const before = preEnemyHp.get(act.id) ?? act.hp;
+          if (before > 0) {
+            act.hp = 0;
+            const e = effects.find(x => x.targetId === act.id && x.kind === 'damage');
+            if (e) e.amount = 9999;
+            amount = 9999;
+          }
+        }
+      }
+      if (a.side === 'enemy') {
+        for (const e of effects) if (e.targetId && prePlayer.has(e.targetId) && (e.kind === 'damage' || e.kind === 'meteor')) { e.amount = 0; delete e.lethal; }
+        amount = 0;
+      }
+    }
     s.log.push(text);
     this.checkOutcome();
     const skillId = ['ground_slam', 'ranting_nakal', 'bukan_aku', 'tunas_bandel'].includes(p.command) || isVelthiaCommand(p.command) || p.command === AEGIS_COMMAND || p.command.startsWith('chrono_') ? p.command : undefined;
@@ -723,7 +770,8 @@ export class BattleEngine {
       if (a.intent && p.command !== 'stunned') this.advanceIntent(a, p.command);
       const regen = regenTick(a);
       if (regen) { s.ticks.push({ actorId: a.id, kind: 'regen', amount: regen }); s.log.push(`${a.name} pulih ${regen} HP dari tunas.`); }
-      const loss = finishStatuses(this.currentActor());
+      const loss = this.godMode && a.side === 'player' ? 0 : finishStatuses(this.currentActor());
+      if (this.godMode && a.side === 'player') a.statuses = a.statuses.map(st => st.id === 'aegis' ? st : ({ ...st, turns: st.turns - 1 })).filter(st => st.turns > 0);
       if (loss) { s.ticks.push({ actorId: a.id, kind: 'poison', amount: loss }); s.log.push(`${this.currentActor().name} menerima ${loss} kerusakan racun.`); }
       this.checkOutcome();
     }

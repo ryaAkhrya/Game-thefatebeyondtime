@@ -49,6 +49,7 @@ export const ITEM_POTION = 'potion';
 export type StoryAction =
   | { type: 'dialogue'; script: DialogueScript }
   | { type: 'setFlag'; flag: string }
+  | { type: 'fadeCut'; ms?: number }
   | { type: 'objective' }
   | { type: 'toast'; text: string }
   /** `flag` = gerbang idempotensi (hadiah sekali); tanpa `flag` memakai flag peti Bab I. */

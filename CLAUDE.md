@@ -1,3 +1,25 @@
+## Handoff terbaru — Revisi 01: Phase R1 Selesai (2 Desember 2026)
+
+Game Director telah menetapkan keputusan atas `docs/production/revision01/REVISION01_ANALYSIS.md` (bagian **Keputusan Game Director**) dan menyetujui **6 Phase Revisi (R1–R6)** plus **Mode Developer**. **Status aktif: Phase R1 SELESAI (Pilot Nambo menunggu review/approval Game Director), siap lanjut Phase R2** (lihat `docs/production/revision01/PROGRESS.md` untuk status rinci tiap item, file yang diubah, dan hasil QA).
+
+Ringkasan keputusan dan aturan untuk semua sesi berikutnya:
+- **Aturan pelaporan wajib:** Sebelum/saat mengeksekusi apa pun, beri tahu user apa yang dieksekusi dan selalu catat progres di `docs/production/revision01/PROGRESS.md` agar mudah dilanjutkan lintas sesi/AI.
+- **6 Phase Disetujui:** R1 (Selesai — Fondasi, Bug Kritis, Mode Developer, Pilot Nambo) → R2 (Overhaul Battle) → R3 (Dunia, Peta, Naga Fast Travel) → R4 (Narasi & Dialog) → R5 (Art Pass Penuh & Main Menu) → R6 (Polish Bab IV, Ending & QA Menyeluruh).
+- **Mode Developer (sudah aktif di R1):** Tekan **`F9`** kapan saja (atau lewat menu Jeda `Mode Developer (F9)`) untuk membuka `DevMenuScene` (15 preset lompat chapter/area/boss, God Mode kebal + MP penuh + 9999 dmg, Menang Instan Battle, pulihkan/naik level/+emas & potion).
+- **K1 & K2:** Pixel pass resolusi asli berbasis rig Yaric; kerjakan **1 pilot dulu (Nambo)** untuk approval user sebelum art pass penuh.
+- **K3 & K4:** Bab IV dan Ending **ikut dipoles sekalian** dan wajib dicek bebas bug; target durasi eksplorasi Bab I–III boleh sampai ±2 jam.
+- **K5 (revisi aturan #4):** Campuran (C) — boleh menambah sedikit kroco baru + bandit manusia, serta varian warna/elit dengan moveset berbeda.
+- **K6:** 10 status battle disetujui (`Racun`, `Stun`, `SPD↓`, `ATK↓`, `DEF↓`, `Akurasi↓`, `ATK↑`, `DEF↑`, `Regen`, `Shield`).
+- **K7:** Limit Break per karakter (nama sementara: **Gema Takdir**); **Perlindungan Velthia** tetap mekanik terpisah.
+- **K8:** Jurus baru tiap 2–3 level ala Pokémon, **maksimal 3 jurus aktif** (wajib hapus jurus lama jika penuh). **Sistem poin jurus dihapus.**
+- **K9:** Liora semua rumah bisa dimasuki; Aveloria cukup 4–5 rumah warga + istana, sisanya diberi sign (*"Hmm, pemiliknya lagi nggak ada."*).
+- **K10:** Main menu dirombak agar menyatu (tidak terasa "tempelan").
+- **K11:** Fast travel dibuka lewat event bertemu/melawan naga yang kemudian jinak dan punya skill terbang (ala Pokémon).
+- **K12:** Adegan batu nama Yaric memakai baris Game Director, dengan efek suara gaib tetap ada sebagai bisikan samar.
+- **K13:** Label sebelum kenal pakai **"???"** (termasuk Velthia). Ejaan penjual baju: **Derria** (2 huruf `r`).
+
+---
+
 ## Handoff terbaru — Phase 10
 
 **Revisi user 14 November 2026 berlaku di atas catatan lama:** pasangan modern bernama Saffa; dialog modern/epilog diperpanjang dan bahasa lebih santai. C02–C09 serta pose duduk dirapikan lagi mengikuti Yaric. `SliceEndScene` kini hanya handoff otomatis, tanpa menu bab; `story/chapterFlow.ts` menangani checkpoint lama dan baru. Ending memakai pacing otomatis setelah dialog, teks penutup di kiri bawah. Detail dan QA terkini: `docs/production/phase10/REVISION_REPORT.md`. User mengotorisasi commit dan push ke origin/main; deployment tidak diminta. Pernyataan lama tentang dialog verbatim, kartu pilih bab, dan belum adanya nama pasangan merupakan riwayat yang telah digantikan.

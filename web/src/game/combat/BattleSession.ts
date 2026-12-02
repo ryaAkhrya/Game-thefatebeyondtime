@@ -28,9 +28,14 @@ export class BattleSession {
   private readonly checkpoint: GameStateData;
   engine: BattleEngine;
   private committed = false;
-  constructor(private readonly gameState: GameState, readonly encounter: EncounterId = 'hollowling') {
+  readonly seed: number;
+  private godMode = false;
+  lastReceipt: RewardReceipt | null = null;
+  constructor(private readonly gameState: GameState, readonly encounter: EncounterId = 'hollowling', options: { seed?: number; godMode?: boolean } = {}) {
     const checkpoint = gameState.snapshot();
     if (!checkpoint) throw new Error('Battle requires an active game');
+    this.seed = options.seed ?? ((Date.now() ^ Math.floor(Math.random() * 0xffffffff)) >>> 0);
+    this.godMode = !!options.godMode;
     if (encounter === 'mournfang' && !checkpoint.flags[FIRST_HOLLOWLING_FLAG]) throw new Error('Mournfang requires the completed Hollowling encounter');
     if (['duo_tutorial', 'forest2_patrol', 'veyrath'].includes(encounter) && (checkpoint.chapter !== 'II' || checkpoint.area !== 'forest_2' || !checkpoint.flags[C2.torvan] || checkpoint.party.join() !== 'C01,C03')) throw new Error('Chapter II battle requires joined party');
     if (encounter === 'veyrath' && (!checkpoint.flags[C2.tutorial] || !checkpoint.flags[C2.secondMarker])) throw new Error('Veyrath requires the old route');
@@ -68,7 +73,11 @@ export class BattleSession {
       if (this.encounter === 'fortress_aegis_trial' || this.encounter === 'varlgrim') velthia.aegis = AEGIS.fullCharge; // muatan penuh saat masuk
     }
     if (this.checkpoint.chapter === 'III' || this.checkpoint.chapter === 'IV') for (const p of players) if (p.hp <= 0) p.hp = Math.max(1, Math.ceil(p.stats.HP * REVIVE_FRACTION)); // pertahanan: save lama dengan 0 HP tidak menjebak
-    return new BattleEngine([...players, ...enemies], this.checkpoint.items, this.encounter === 'forest2_patrol' || this.encounter === 'temple_oathguard' || this.encounter === 'temple_mixed', undefined, { revivePotion: isChapter4Encounter(this.encounter) });
+    return new BattleEngine([...players, ...enemies], this.checkpoint.items, this.encounter === 'forest2_patrol' || this.encounter === 'temple_oathguard' || this.encounter === 'temple_mixed', undefined, { revivePotion: isChapter4Encounter(this.encounter), seed: this.seed, godMode: this.godMode });
+  }
+  setGodMode(on: boolean): void {
+    this.godMode = on;
+    this.engine.setGodMode(on);
   }
   get enemyIds(): EnemyId[] {
     return this.encounter === 'mournfang' ? ['B01'] : this.encounter === 'duo_tutorial' ? ['M01', 'M02']
@@ -90,6 +99,7 @@ export class BattleSession {
       : this.encounter === 'fortress_riftborn' ? FORTRESS_COURT_REWARD : this.encounter === 'fortress_gravorn' ? FORTRESS_HALL_REWARD : this.encounter === 'fortress_guardpost' ? FORTRESS_GUARD_REWARD
       : this.encounter === 'fortress_rift' ? FORTRESS_RIFT_REWARD : this.encounter === 'fortress_aegis_trial' ? AEGIS_TRIAL_REWARD : this.encounter === 'varlgrim' ? VARLGRIM_REWARD : HOLLOWLING_REWARD;
   }
+  get isCommitted(): boolean { return this.committed; }
   previewReward(): RewardReceipt | null { return applyReward(this.checkpoint, this.reward).receipt; }
   retry(): boolean {
     if (this.committed || this.engine.snapshot().outcome !== 'defeat') return false;
@@ -123,7 +133,9 @@ export class BattleSession {
     next.items = { ...result.items };
     next.flags[this.completionFlag] = true;
     if (this.encounter === 'duo_tutorial' || this.encounter === 'forest2_patrol') next.world.lastChapter2EncounterSec = next.playtimeSec;
-    this.gameState.load(applyReward(next, this.reward).data);
+    const applied = applyReward(next, this.reward);
+    this.lastReceipt = applied.receipt;
+    this.gameState.load(applied.data);
     this.committed = true;
     return true;
   }

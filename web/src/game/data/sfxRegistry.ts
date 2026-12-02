@@ -34,7 +34,7 @@ export const SFX_REGISTRY: readonly SfxCue[] = [
   { id: 'SFX_UI_SHOP_SELL', category: 'ui', files: ['SFX_UI_SHOP_SELL.wav'], minIntervalMs: 100, gain: 0.42, durationMs: 190, status: 'READY' },
   { id: 'SFX_STEP_GRASS', category: 'step', files: ['SFX_STEP_GRASS_01.wav', 'SFX_STEP_GRASS_02.wav', 'SFX_STEP_GRASS_03.wav', 'SFX_STEP_GRASS_04.wav'], minIntervalMs: 90, gain: 0.5, durationMs: 110, status: 'READY' },
   { id: 'SFX_STEP_DIRT', category: 'step', files: ['SFX_STEP_DIRT_01.wav', 'SFX_STEP_DIRT_02.wav', 'SFX_STEP_DIRT_03.wav', 'SFX_STEP_DIRT_04.wav'], minIntervalMs: 90, gain: 0.55, durationMs: 100, status: 'READY' },
-  { id: 'SFX_STEP_STONE', category: 'step', files: ['SFX_STEP_STONE_01.wav', 'SFX_STEP_STONE_02.wav', 'SFX_STEP_STONE_03.wav', 'SFX_STEP_STONE_04.wav'], minIntervalMs: 90, gain: 0.5, durationMs: 100, status: 'READY' },
+  { id: 'SFX_STEP_STONE', category: 'step', files: ['SFX_STEP_STONE_01.wav', 'SFX_STEP_STONE_02.wav', 'SFX_STEP_STONE_03.wav', 'SFX_STEP_STONE_04.wav'], minIntervalMs: 90, gain: 0.5, durationMs: 95, status: 'READY' },
   { id: 'SFX_INTERACT', category: 'interact', files: ['SFX_INTERACT.wav'], minIntervalMs: 150, gain: 0.6, durationMs: 220, status: 'READY' },
   { id: 'SFX_CHEST_OPEN', category: 'interact', files: ['SFX_CHEST_OPEN.wav'], minIntervalMs: 400, gain: 0.7, durationMs: 900, status: 'READY' },
   { id: 'SFX_ITEM_PICKUP', category: 'interact', files: ['SFX_ITEM_PICKUP.wav'], minIntervalMs: 150, gain: 0.6, durationMs: 320, status: 'READY' },

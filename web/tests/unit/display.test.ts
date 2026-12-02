@@ -4,9 +4,9 @@ import { visibleChars } from '../../src/game/utils/typewriter';
 import { TEXT_SPEED_MS_PER_CHAR } from '../../src/game/data/settingsSchema';
 
 describe('computeDisplay 16:9 (kanvas = piksel perangkat, zoom dunia bulat)', () => {
-  it('1920x1080 fit: kanvas 1920x1080, zoom dunia 3 (view 640x360), skala UI 2', () => {
+  it('1920x1080 fit: kanvas 1920x1080, zoom dunia 3 (view 640x360), zoom battle 3, skala UI 2', () => {
     const r = computeDisplay(1920, 1080, 'fit', 1);
-    expect(r).toMatchObject({ pixelWidth: 1920, pixelHeight: 1080, cssWidth: 1920, cssHeight: 1080, worldZoom: 3, battleZoom: 4, uiScale: 2 });
+    expect(r).toMatchObject({ pixelWidth: 1920, pixelHeight: 1080, cssWidth: 1920, cssHeight: 1080, worldZoom: 3, battleZoom: 3, uiScale: 2 });
   });
 
   it('1366x768 fit: kanvas penuh viewport 1:1, zoom dunia BULAT 2 (tanpa skala 2,13x), skala UI pecahan hanya untuk teks', () => {

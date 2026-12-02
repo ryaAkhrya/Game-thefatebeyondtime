@@ -1,3 +1,7 @@
+## Aset aktif Revisi 01 — Pilot K1 (2 Desember 2026)
+
+- **Pilot C08 Nambo** `web/public/assets/characters/final/C08_explore.{png,json}` (192×192, 6 col × 4 row, 32×48, 24 warna tertutup, alpha keras 0/255, kaki y=46): digambar di resolusi asli berbasis rig tubuh Yaric (`C01_explore.png`) oleh `web/scripts/author-nambo-pilot.py` dengan referensi desain `assets/phase10/sources/C08_turnaround.png`. Lembar perbandingan 6× untuk review manusia: `docs/production/revision01/NAMBO_PILOT_REVIEW.png`. Status: `NEEDS_REVIEW` (menunggu approval Game Director sebelum art pass cast lain di R5).
+
 ## Aset aktif Phase 10
 
 Warga krisis/penampungan: `town_crisis_atlas` memperbarui 162 frame warga dan `town_c4_atlas` tiga kelompok duduk. Delapan puluh frame properti dan seluruh geometri/pivot atlas tetap identik dengan baseline; audit: `web/scripts/phase10/audit_town.py`. Perbandingan di `docs/production/phase10/{citizens,camp}_comparison.png`.

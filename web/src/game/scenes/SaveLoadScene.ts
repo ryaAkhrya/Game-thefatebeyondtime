@@ -20,6 +20,7 @@ export class SaveLoadScene extends Phaser.Scene {
   private ui!: Ui;
   private returnTo: SceneKey = SCENE_KEYS.Pause;
   private mode: 'save' | 'load' = 'save';
+  private singleMode = false;
   private confirmation: SaveSlot | null = null;
   private menu?: MenuList;
   private messageText = '';
@@ -31,8 +32,11 @@ export class SaveLoadScene extends Phaser.Scene {
 
   constructor() { super(SCENE_KEYS.SaveLoad); }
 
-  init(data: { returnTo?: SceneKey }): void {
-    this.returnTo = data.returnTo ?? SCENE_KEYS.Pause; this.mode = 'save'; this.confirmation = null; this.menu = undefined;
+  init(data: { returnTo?: SceneKey; mode?: 'save' | 'load' }): void {
+    this.returnTo = data.returnTo ?? SCENE_KEYS.Pause;
+    this.singleMode = data.mode === 'save' || data.mode === 'load';
+    this.mode = data.mode ?? 'save';
+    this.confirmation = null; this.menu = undefined;
     this.closing = false; this.messageText = ''; this.focusId = undefined;
   }
 
@@ -45,7 +49,7 @@ export class SaveLoadScene extends Phaser.Scene {
     this.releaseInput = services.input.pushLayer('save-load', event => {
       if (this.closing) return;
       if (event.intent === 'back') { uiSfx(this, 'SFX_UI_CANCEL'); if (this.confirmation) { this.confirmation = null; this.redraw(); } else services.router.closeOverlay(this, this.returnTo); }
-      else if (!this.confirmation && (event.intent === 'left' || event.intent === 'right')) { uiSfx(this, 'SFX_UI_SELECT_ITEM'); this.mode = this.mode === 'save' ? 'load' : 'save'; this.messageText = ''; this.redraw(this.menu?.focusedItem.id); }
+      else if (!this.singleMode && !this.confirmation && (event.intent === 'left' || event.intent === 'right')) { uiSfx(this, 'SFX_UI_SELECT_ITEM'); this.mode = this.mode === 'save' ? 'load' : 'save'; this.messageText = ''; this.redraw(this.menu?.focusedItem.id); }
       else this.menu?.handleIntent(event);
     });
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.releaseInput?.());
@@ -101,9 +105,12 @@ export class SaveLoadScene extends Phaser.Scene {
     this.detailObjs = [];
     const { saves, checkpoints } = getServices(this);
     veil(ui, 0.97);
-    const body = menuWindow(ui, { ...WIN, aside: this.mode === 'save' ? '[ Simpan ]    Muat' : 'Simpan    [ Muat ]' });
-    this.message = ui.text(body.bodyX, WIN.y + WIN.h - 58, this.messageText, { size: TYPE.small, color: COLORS.bitterLime, depth: 3, width: body.bodyW });
-    windowHint(ui, WIN, '←  →  ganti Simpan / Muat        Esc  kembali        Data tersimpan di browser ini');
+    const win: WindowSpec = this.singleMode
+      ? { ...WIN, title: this.mode === 'save' ? 'Simpan' : 'Muat' }
+      : WIN;
+    const body = menuWindow(ui, { ...win, ...(this.singleMode ? {} : { aside: this.mode === 'save' ? '[ Simpan ]    Muat' : 'Simpan    [ Muat ]' }) });
+    this.message = ui.text(body.bodyX, win.y + win.h - 58, this.messageText, { size: TYPE.small, color: COLORS.bitterLime, depth: 3, width: body.bodyW });
+    windowHint(ui, win, this.singleMode ? 'Enter  pilih        Esc  kembali        Data tersimpan di browser ini' : '←  →  ganti Simpan / Muat        Esc  kembali        Data tersimpan di browser ini');
     const rows = SAVE_SLOTS.map(slot => {
       const result = saves.read(slot);
       const disabled = this.mode === 'save' ? slot === 'auto' || !checkpoints.isSafe || result.status === 'unsupported_version' || result.status === 'storage_unavailable' : result.status !== 'ok';
@@ -146,7 +153,7 @@ export class SaveLoadScene extends Phaser.Scene {
     if (result.status !== 'ok') { uiSfx(this, 'SFX_UI_SAVE_FAIL'); this.messageText = 'Data tidak dapat dimuat.'; this.redraw(slot); return; }
     uiSfx(this, 'SFX_UI_SAVE_OK');
     services.gameState.load(result.data); services.checkpoints.reset(); this.closing = true;
-    this.scene.stop(SCENE_KEYS.Pause); this.scene.stop(SCENE_KEYS.World); this.scene.stop(SCENE_KEYS.Hud);
+    this.scene.stop(SCENE_KEYS.Pause); this.scene.stop(SCENE_KEYS.World); this.scene.stop(SCENE_KEYS.Hud); this.scene.stop(SCENE_KEYS.Battle);
     this.scene.stop(SCENE_KEYS.SliceEnd); this.scene.stop(SCENE_KEYS.Ending);
     services.router.goto(this, continueIntoEnding(result.data) ? SCENE_KEYS.Ending : SCENE_KEYS.World);
   }
