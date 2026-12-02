@@ -1,6 +1,7 @@
 import { ITEMS } from '../rpg/definitions';
 import { changeItem, itemUseReason, useConsumable } from '../rpg/inventory';
 import { VELTHIA_SKILL_INFO, VELTHIA_TUNING, bloomAmount, isVelthiaCommand, mendAmount, pulseDamage, velthiaSkillsAtLevel, wardAmount, type VelthiaCommand } from '../rpg/velthia';
+import { PLAYER_MOVES } from '../rpg/moves';
 import { AEGIS_COMMAND, GRAVORN_COMMANDS, RIFTBORN_COMMANDS, VARLGRIM_COMMANDS, type VarlgrimCommand } from '../story/chapter4Flags';
 import { AEGIS, aegisStress, stressLevel } from './aegis';
 import { C4_POWER, gravornNext, riftbornNext, type GravornCommand, type RiftbornCommand } from './c4Enemies';
@@ -12,10 +13,19 @@ export interface Stats { HP: number; MP: number; ATK: number; DEF: number; MAG: 
  * concord: serangan berikutnya Yaric x1.5. chrono_guard: kerusakan masuk x0.5.
  * aegis (Chapter IV): perisai Perlindungan; tidak berkurang per giliran, tidak dapat di-dispel/diganti, hanya dihabiskan oleh ancaman besar.
  */
-export type StatusId = 'poison' | 'stun' | 'atk_up' | 'def_up' | 'shield' | 'regen' | 'concord' | 'chrono_guard' | 'aegis';
+export type StatusId = 'poison' | 'stun' | 'atk_up' | 'def_up' | 'shield' | 'regen' | 'concord' | 'chrono_guard' | 'aegis'
+  /** R2 (K6): debuff baru. */
+  | 'spd_down' | 'atk_down' | 'def_down' | 'acc_down';
+/** R2: jurus kroco (dipilih AI berbobot) dan jurus status tambahan boss/musuh Bab IV. Nama perintah = nama niat. */
+export const KROCO_COMMANDS = ['jerit_hampa', 'tarikan_bayang', 'spora', 'akar_jerat', 'kulit_kayu', 'kilat_wisp', 'silau', 'desis_dingin', 'hantam_sumpah'] as const;
+export const BOSS_EXTRA_COMMANDS = ['lolongan', 'sumpah_penjaga', 'getar_lantai', 'silau_retak'] as const;
+export type KrocoCommand = (typeof KROCO_COMMANDS)[number];
+export type BossExtraCommand = (typeof BOSS_EXTRA_COMMANDS)[number];
+/** R2: jurus pemain baru (Yaric/Torvan) dan Gema Takdir. */
+export type R2PlayerCommand = 'tebas_kembar' | 'tangkis_balik' | 'pecah_zirah' | 'getah_lengket' | 'gema_takdir';
 export interface StatusEffect { id: StatusId; turns: number; /** hanya shield (sisa serap) dan regen (HP per giliran) */ amount?: number }
 export type ChronolithIntent = 'chrono_sweep' | 'chrono_charge' | 'chrono_slam' | 'chrono_guard' | 'chrono_rewind';
-export type Intent = 'strike' | 'windup' | 'sweep' | 'recover' | 'knight_strike' | 'knight_guard' | 'knight_thrust' | 'knight_recover' | 'oath_strike' | 'oath_brace' | ChronolithIntent | VarlgrimCommand | RiftbornCommand | GravornCommand;
+export type Intent = 'strike' | 'windup' | 'sweep' | 'recover' | 'knight_strike' | 'knight_guard' | 'knight_thrust' | 'knight_recover' | 'oath_strike' | 'oath_brace' | ChronolithIntent | VarlgrimCommand | RiftbornCommand | GravornCommand | KrocoCommand | BossExtraCommand;
 export interface BattleActor {
   id: string; name: string; side: 'player' | 'enemy'; stats: Stats;
   hp: number; mp: number; defending: boolean; statuses: StatusEffect[];
@@ -38,9 +48,19 @@ export interface BattleActor {
   aegis?: number;
   /** Riftborn Penguji (fortress_aegis_trial): rift_surge mematikan tanpa Perlindungan. */
   lethalSurge?: boolean;
+  /** R2 (K7): gauge Gema Takdir 0..100 (pemain). Reset tiap battle (P4). */
+  gema?: number;
+  /** R2: Tangkis Balik aktif sampai aksi pemilik berikutnya (seperti `defending`). */
+  counter?: boolean;
+  /** R2: baru saja terkena Stun; kebal Stun sampai aksi normal berikutnya selesai. */
+  stunGuard?: boolean;
+  /** R2: aksi terakhir (AI kroco: tidak memakai jurus khusus dua kali berturut-turut). */
+  lastCmd?: string;
+  /** R2: jurus sekali-per-battle yang sudah dipakai (Lolongan, Sumpah Penjaga, Getar Lantai, Silau Retak). */
+  once?: string[];
 }
-export type EnemyCommand = 'boss_windup' | 'boss_sweep' | 'boss_recover' | 'knight_guard' | 'knight_thrust' | 'knight_recover' | 'oath_brace' | ChronolithIntent | VarlgrimCommand | RiftbornCommand | GravornCommand;
-export type Command = 'attack' | 'ground_slam' | 'ranting_nakal' | 'bukan_aku' | 'tunas_bandel' | 'potion' | 'defend' | 'run' | 'stunned' | VelthiaCommand | typeof AEGIS_COMMAND | EnemyCommand;
+export type EnemyCommand = 'boss_windup' | 'boss_sweep' | 'boss_recover' | 'knight_guard' | 'knight_thrust' | 'knight_recover' | 'oath_brace' | ChronolithIntent | VarlgrimCommand | RiftbornCommand | GravornCommand | KrocoCommand | BossExtraCommand;
+export type Command = 'attack' | 'ground_slam' | 'ranting_nakal' | 'bukan_aku' | 'tunas_bandel' | 'potion' | 'defend' | 'run' | 'stunned' | VelthiaCommand | typeof AEGIS_COMMAND | EnemyCommand | R2PlayerCommand;
 export type Outcome = 'victory' | 'defeat' | 'escaped' | null;
 export interface PendingAction { token: number; actorId: string; command: Command; targetId?: string; impacted: boolean }
 export interface BattleTick { actorId: string; kind: 'poison' | 'regen'; amount: number }
@@ -61,12 +81,24 @@ export interface BattleState {
   meteor?: MeteorWindow;
   /** Chapter IV: Potion boleh membangkitkan sekutu tumbang (jalur pemulihan Velthia; lihat ULTIMATE_SHIELD_MECHANIC.md). */
   revivePotion?: true;
+  /** R2: tanda SPD turun saat urutan terakhir dihitung; berubah = urutan dihitung ulang di awal ronde berikutnya. */
+  orderSig?: string;
+  /** R2: urutan baru saja digeser boss (rewind, time_bind); ronde berikutnya memakai urutan itu apa adanya. */
+  orderLocked?: boolean;
+  /** R2: battle Hollowling pertama (tutorial): Hollowling hanya Cakar + satu Jerit Hampa. */
+  tutorial?: true;
 }
 /** Satu efek pada satu target; presenter memutar sesuai `kind`. */
 export interface EffectResult {
   targetId: string;
-  kind: 'damage' | 'heal' | 'shield' | 'regen' | 'buff' | 'mp' | 'guard' | 'shift' | 'telegraph' | 'none' | 'meteor' | 'aegis' | 'revive';
+  kind: 'damage' | 'heal' | 'shield' | 'regen' | 'buff' | 'mp' | 'guard' | 'shift' | 'telegraph' | 'none' | 'meteor' | 'aegis' | 'revive'
+    /** R2 (D1): serangan meleset; `debuff` = status buruk terpasang. */
+    | 'miss' | 'debuff';
   amount: number; absorbed?: number; status?: StatusId;
+  /** R2 (D1): kerusakan kritis. */
+  crit?: boolean;
+  /** R2: balasan Tangkis Balik. */
+  counter?: boolean;
   /** kind 'meteor': tingkat tekanan pada perisai (0 = tidak ada perisai/tewas, 1..3 makin berat) */
   stress?: 0 | 1 | 2 | 3;
   /** kind 'meteor': anggota tewas karena tidak berperlindungan */
@@ -112,6 +144,45 @@ export const POTION_HEAL = ITEMS.potion!.healHP!;
 export const YARIC_STATS: Stats = { HP: 96, MP: 12, ATK: 20, DEF: 8, MAG: 5, MDEF: 7, SPD: 10 };
 export const HOLLOWLING_STATS: Stats = { HP: 112, MP: 0, ATK: 19, DEF: 6, MAG: 3, MDEF: 5, SPD: 7 };
 export const TORVAN_SKILL_COST = { ranting_nakal: 3, bukan_aku: 2, tunas_bandel: 4 } as const;
+/** R2 (D1, P5): kena/kritis untuk serangan fisik DAN sihir. Lihat R2_BATTLE_DESIGN.md par. 2. DRAFT, disetel lewat simulasi. */
+export const HIT = { base: 95, perSpd: 2, min: 75, max: 99, accDown: 20, floor: 55, crit: 0.06, critMult: 1.5 } as const;
+/** R2 (K6): pengali status. */
+export const STATUS_MULT = { spdDown: 0.7, atkDown: 0.75, defDown: 0.75, atkUp: 1.25, defUp: 1.25 } as const;
+/** R2: durasi standar debuff baru; pada boss debuff dipangkas ke `boss`. */
+export const STATUS_TURNS = { debuff: 3, boss: 2 } as const;
+/** R2 (K7, P4): pengisian Gema Takdir. Gauge reset tiap battle. */
+export const GEMA = { max: 100, takenScale: 80, hit: 6, crit: 12, support: 5, allyKo: 20 } as const;
+/** R2: angka jurus pemain baru. */
+export const R2_POWER = { tebasKembar: 0.8, tangkisCounter: 0.8, pecahZirah: 1.2, getahLengket: 0.6, tanpaNama: 2.0, keajaibanHeal: 0.4, keajaibanRegen: 0.06, titahFajar: 2.4 } as const;
+/** R2: angka jurus kroco baru. */
+export const KROCO_POWER = { tarikanBayang: 0.7, tarikanDrain: 0.5, kilatWisp: 1.0, hantamSumpah: 0.9, hantamStun: 0.35 } as const;
+/** Boss: kebal Stun (P6) dan debuff paling lama STATUS_TURNS.boss. */
+export const BOSS_IDS: ReadonlySet<string> = new Set(['B01', 'B02', 'B03', 'C04']);
+/** Musuh berpola tetap (boss + Bab IV): serangannya tidak bisa meleset/kritis agar telegraf tetap adil. */
+const PATTERNED_ENEMIES: ReadonlySet<string> = new Set(['B01', 'B02', 'B03', 'C04', 'M04', 'M06']);
+const DEBUFFS: ReadonlySet<StatusId> = new Set<StatusId>(['spd_down', 'atk_down', 'def_down', 'acc_down', 'poison', 'stun']);
+const OPPOSITE: Partial<Record<StatusId, StatusId>> = { atk_up: 'atk_down', atk_down: 'atk_up', def_up: 'def_down', def_down: 'def_up' };
+const has = (a: BattleActor, id: StatusId): boolean => a.statuses.some(s => s.id === id);
+/** SPD efektif (SPD turun). */
+export const effectiveSpd = (a: BattleActor): number => a.stats.SPD * (has(a, 'spd_down') ? STATUS_MULT.spdDown : 1);
+/** Peluang kena (persen) sebelum roll. */
+export function hitChance(attacker: BattleActor, target: BattleActor): number {
+  const raw = Math.max(HIT.min, Math.min(HIT.max, HIT.base + (effectiveSpd(attacker) - effectiveSpd(target)) * HIT.perSpd));
+  return has(attacker, 'acc_down') ? Math.max(HIT.floor, raw - HIT.accDown) : raw;
+}
+/** R2: kroco memilih jurus berbobot. Basic diletakkan di tengah agar RNG 0.5 (tes lama) selalu memilih serangan biasa. */
+export interface KrocoMove { cmd: Command; w: number; kind: 'basic' | 'debuff' | 'buff' | 'special'; status?: StatusId }
+export const KROCO_MOVES: Readonly<Record<'M01' | 'M02' | 'M03' | 'M05', readonly KrocoMove[]>> = {
+  M01: [{ cmd: 'jerit_hampa', w: 25, kind: 'debuff', status: 'spd_down' }, { cmd: 'attack', w: 50, kind: 'basic' }, { cmd: 'tarikan_bayang', w: 25, kind: 'special' }],
+  M02: [{ cmd: 'spora', w: 25, kind: 'debuff', status: 'poison' }, { cmd: 'akar_jerat', w: 20, kind: 'debuff', status: 'spd_down' }, { cmd: 'attack', w: 40, kind: 'basic' }, { cmd: 'kulit_kayu', w: 15, kind: 'buff', status: 'def_up' }],
+  M03: [{ cmd: 'silau', w: 30, kind: 'debuff', status: 'acc_down' }, { cmd: 'kilat_wisp', w: 50, kind: 'basic' }, { cmd: 'desis_dingin', w: 20, kind: 'debuff', status: 'atk_down' }],
+  M05: [{ cmd: 'hantam_sumpah', w: 30, kind: 'special' }, { cmd: 'attack', w: 45, kind: 'basic' }, { cmd: 'oath_brace', w: 25, kind: 'buff', status: 'def_up' }],
+};
+export const isKroco = (id: string): id is keyof typeof KROCO_MOVES => Object.hasOwn(KROCO_MOVES, id);
+/** Serangan fisik musuh yang memicu Tangkis Balik. */
+const PHYSICAL_ENEMY: ReadonlySet<string> = new Set(['attack', 'boss_sweep', 'knight_thrust', 'chrono_slam', 'chrono_sweep', 'keeper_strike', 'gravorn_heave', 'gravorn_crush', 'tarikan_bayang', 'hantam_sumpah']);
+/** Perintah pemain dengan tabel jurus R2 generik (MP + jurus aktif). Ground Slam/Torvan/Velthia memakai jalurnya sendiri. */
+const R2_MOVES: ReadonlySet<string> = new Set(['tebas_kembar', 'tangkis_balik', 'pecah_zirah', 'getah_lengket']);
 /** Pola Chronolith DRAFT: tiap `chrono_charge` selalu diikuti satu ronde pemain penuh sebelum `chrono_slam`. */
 export const CHRONOLITH = {
   phase1: ['chrono_sweep', 'chrono_charge', 'chrono_slam', 'chrono_guard', 'chrono_sweep', 'chrono_charge', 'chrono_slam', 'chrono_rewind'] as readonly ChronolithIntent[],
@@ -120,18 +191,19 @@ export const CHRONOLITH = {
   slamPower: { 1: 2.3, 2: 2.7 }, sweepPower: { 1: 0.9, 2: 1.1 },
   guardReduction: 0.5, guardTurns: 2,
 } as const;
-const OATHGUARD_PATTERN: readonly Intent[] = ['oath_strike', 'oath_brace', 'oath_strike'];
 const NAMES: Record<string, string> = { C01: 'Yaric', C02: 'Velthia', C03: 'Torvan', C04: 'Varlgrim', M01: 'Hollowling', M02: 'Briaroot', M03: 'Wisplet', M04: 'Gravorn', M05: 'Oathguard', M06: 'Riftborn', B01: 'Mournfang', B02: 'Veyrath', B03: 'Chronolith' };
 /** Semua perintah musuh Bab IV (nama sama dengan niat). */
 const C4_ENEMY_COMMANDS: ReadonlySet<string> = new Set<string>([...VARLGRIM_COMMANDS, ...RIFTBORN_COMMANDS, ...GRAVORN_COMMANDS]);
 export const isC4EnemyCommand = (c: string): boolean => C4_ENEMY_COMMANDS.has(c);
 /** Perintah yang HANYA boleh dijalankan musuh. */
-const isEnemyOnlyCommand = (c: string): boolean => c.startsWith('boss_') || c.startsWith('knight_') || c.startsWith('chrono_') || c.startsWith('oath_') || C4_ENEMY_COMMANDS.has(c);
+const isEnemyOnlyCommand = (c: string): boolean => c.startsWith('boss_') || c.startsWith('knight_') || c.startsWith('chrono_') || c.startsWith('oath_') || C4_ENEMY_COMMANDS.has(c)
+  || (KROCO_COMMANDS as readonly string[]).includes(c) || (BOSS_EXTRA_COMMANDS as readonly string[]).includes(c);
 
 export function actor(id: string, side: BattleActor['side'], stats: Stats): BattleActor {
   return { id, name: NAMES[id] ?? id, side, stats: { ...stats }, hp: stats.HP, mp: stats.MP, defending: false, statuses: [],
-    skills: id === 'C01' ? ['ground_slam'] : id === 'C03' ? ['ranting_nakal', 'bukan_aku'] : id === 'C02' ? velthiaSkillsAtLevel(5) : [],
-    ...(id === 'B01' ? { intent: 'strike' as const } : id === 'B02' ? { intent: 'knight_strike' as const } : id === 'M05' ? { intent: 'oath_strike' as const, aiStep: 0 }
+    skills: id === 'C01' ? ['ground_slam'] : id === 'C03' ? ['ranting_nakal', 'bukan_aku'] : id === 'C02' ? velthiaSkillsAtLevel(10) : [],
+    ...(side === 'player' ? { gema: 0 } : {}),
+    ...(id === 'B01' ? { intent: 'strike' as const } : id === 'B02' ? { intent: 'knight_strike' as const } 
       : id === 'B03' ? { intent: 'chrono_sweep' as const, aiStep: 0, phase: 1 as const, slams: 0 }
       : id === 'C04' ? { intent: 'keeper_stance' as const, aiStep: 1, phase: 1 as const, calm: 0, rot: 0 }
       : id === 'M06' ? { intent: 'rift_lash' as const, aiStep: 1, calm: 0, rot: 0 }
@@ -139,14 +211,15 @@ export function actor(id: string, side: BattleActor['side'], stats: Stats): Batt
 }
 
 /** SPD descending; equal speeds use stable lexical actor ID (no locale-dependent sorting). */
-export function turnOrder(actors: readonly BattleActor[]): string[] {
-  return [...actors].filter(a => a.hp > 0).sort((a, b) => b.stats.SPD - a.stats.SPD || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)).map(a => a.id);
+export function turnOrder(actors: readonly BattleActor[], includeDown = false): string[] {
+  return [...actors].filter(a => includeDown || a.hp > 0).sort((a, b) => effectiveSpd(b) - effectiveSpd(a) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)).map(a => a.id);
 }
 
 const guardMult = (target: BattleActor): number => target.statuses.some(s => s.id === 'chrono_guard') ? CHRONOLITH.guardReduction : 1;
 export function damage(attacker: BattleActor, target: BattleActor, power = 1): number {
-  const atk = attacker.stats.ATK * (attacker.statuses.some(s => s.id === 'concord') ? VELTHIA_TUNING.concordMult : attacker.statuses.some(s => s.id === 'atk_up') ? 1.25 : 1);
-  const def = target.stats.DEF * (target.statuses.some(s => s.id === 'def_up') ? 1.25 : 1);
+  const atk = attacker.stats.ATK * (attacker.statuses.some(s => s.id === 'concord') ? VELTHIA_TUNING.concordMult : attacker.statuses.some(s => s.id === 'atk_up') ? STATUS_MULT.atkUp : 1)
+    * (has(attacker, 'atk_down') ? STATUS_MULT.atkDown : 1);
+  const def = target.stats.DEF * (target.statuses.some(s => s.id === 'def_up') ? STATUS_MULT.defUp : 1) * (has(target, 'def_down') ? STATUS_MULT.defDown : 1);
   return Math.max(1, Math.floor(Math.max(1, atk * power - def * 0.5) * (target.defending ? 0.5 : 1) * guardMult(target)));
 }
 /** Serangan sihir musuh Bab IV (MAG vs MDEF). Defend tetap memotong separuh; Ward menyerap lewat applyDamage. */
@@ -180,7 +253,8 @@ export function enemyAI(enemy?: Pick<BattleActor, 'intent'>): Command {
   const i = enemy?.intent;
   return i === 'windup' ? 'boss_windup' : i === 'sweep' ? 'boss_sweep' : i === 'recover' ? 'boss_recover'
     : i === 'knight_guard' ? 'knight_guard' : i === 'knight_thrust' ? 'knight_thrust' : i === 'knight_recover' ? 'knight_recover'
-    : i === 'oath_brace' ? 'oath_brace' : i && C4_ENEMY_COMMANDS.has(i) ? i as EnemyCommand : i?.startsWith('chrono_') ? i as ChronolithIntent : 'attack';
+    : i === 'oath_brace' ? 'oath_brace' : i && C4_ENEMY_COMMANDS.has(i) ? i as EnemyCommand : i?.startsWith('chrono_') ? i as ChronolithIntent
+    : i && ((KROCO_COMMANDS as readonly string[]).includes(i) || (BOSS_EXTRA_COMMANDS as readonly string[]).includes(i)) ? i as EnemyCommand : 'attack';
 }
 
 export function intentHint(enemy: Pick<BattleActor, 'intent'> & { intentTargetName?: string }, ctx?: { aegisCovered?: boolean }): string {
@@ -215,6 +289,11 @@ export function intentHint(enemy: Pick<BattleActor, 'intent'> & { intentTargetNa
   if (enemy.intent === 'gravorn_heave') return 'Gravorn mengayunkan lengan batunya. Pertahanannya tinggi; sihir menembusnya.';
   if (enemy.intent === 'gravorn_brace') return 'Gravorn mengangkat lengan batunya dan mengeras. Crush berat menyusul. Gunakan sihir atau bersiaplah bertahan.';
   if (enemy.intent === 'gravorn_crush') return `Crush Gravorn mengarah ke ${who}! Bertahan atau pasang Selubung.`;
+  // ---- R2 ----
+  if (enemy.intent === 'lolongan') return 'Mournfang menarik napas panjang. Lolongannya akan melemahkan seranganmu.';
+  if (enemy.intent === 'sumpah_penjaga') return 'Veyrath mengucap sumpahnya lagi. Pertahanannya akan naik; sihir tetap menembus.';
+  if (enemy.intent === 'getar_lantai') return 'Gravorn menghentak lantai. Getarannya akan memperlambat seluruh barisan.';
+  if (enemy.intent === 'silau_retak') return 'Cincin Riftborn berkilat. Silaunya akan membuat seranganmu mudah meleset.';
   return '';
 }
 
@@ -248,7 +327,7 @@ function chronolithIntent(a: BattleActor): ChronolithIntent {
   return CHRONOLITH.phase1[step % CHRONOLITH.phase1.length]!;
 }
 
-export interface EngineOptions { revivePotion?: boolean; godMode?: boolean; seed?: number }
+export interface EngineOptions { revivePotion?: boolean; godMode?: boolean; seed?: number; /** R2: battle Hollowling pertama. */ tutorial?: boolean }
 
 /** PRNG deterministik Mulberry32 untuk battle ber-seed (D1-seed). */
 export function createSeededRng(seed: number): () => number {
@@ -281,6 +360,7 @@ export class BattleEngine {
     this.data = { actors: copy, order: turnOrder(copy), cursor: 0, turn: 1, items: { ...items }, allowRun, outcome: null, pending: null, log: [], ticks: [] };
     if (copy.some(a => a.side === 'enemy' && (a.id === 'C04' || a.lethalSurge))) this.data.meteor = { open: false, velthiaActed: false, calls: 0, holds: 0, falls: 0 };
     if (options.revivePotion) this.data.revivePotion = true;
+    if (options.tutorial) this.data.tutorial = true;
     this.checkOutcome();
     this.syncIntents();
   }
@@ -343,6 +423,15 @@ export class BattleEngine {
       if (a.mp < cost) return `MP tidak cukup. Perlu ${cost} MP.`;
       if (command === 'tunas_bandel') { const t = this.target(a, targetId, true); if (t.hp >= t.stats.HP) return 'HP target masih penuh.'; }
     }
+    if (R2_MOVES.has(command)) {
+      if (!a.skills?.includes(command)) return 'Jurus belum terbuka.';
+      const mp = PLAYER_MOVES[command]!.mp;
+      if (a.mp < mp) return `MP tidak cukup. Perlu ${mp} MP.`;
+    }
+    if (command === 'gema_takdir') {
+      if (a.side !== 'player' || !['C01', 'C02', 'C03'].includes(a.id)) return 'Gema Takdir tidak tersedia.';
+      if ((a.gema ?? 0) < GEMA.max) return 'Gema Takdir belum penuh.';
+    }
     if (isVelthiaCommand(command)) {
       const info = VELTHIA_SKILL_INFO[command];
       if (!a.skills?.includes(command)) return 'Jurus belum terbuka.';
@@ -377,7 +466,7 @@ export class BattleEngine {
     // Selama jendela ancaman besar Velthia kebal terhadap Stun: tidak ada status yang dapat menutup Perlindungan.
     const stunned = a.statuses.some(e => e.id === 'stun') && !(a.id === 'C02' && s.meteor?.open);
     if (!stunned && this.unavailable(command, targetId)) return null;
-    a.defending = false; // guard lasts until the owner's next accepted action
+    a.defending = false; a.counter = false; // guard/Tangkis Balik lasts until the owner's next accepted action
     s.pending = { token: turn, actorId: a.id, command: stunned ? 'stunned' : command, ...(targetId ? { targetId } : {}), impacted: false };
     return structuredClone(s.pending);
   }
@@ -444,6 +533,21 @@ export class BattleEngine {
     let meteor: MeteorReport | undefined;
     let revived: string[] | undefined;
     const players = () => this.players();
+    const preHp = new Map(s.actors.filter(x => x.side === 'player').map(x => [x.id, x.hp]));
+    /** R2 (D1): satu serangan dengan roll kena/kritis. `raw` dihitung hanya bila kena. Mengembalikan null bila meleset. */
+    const strike = (t: BattleActor, raw: () => number, force = false): { hp: number; absorbed: number; crit: boolean } | null => {
+      const r = this.roll(a, t, force);
+      if (!r.hit) { effects.push({ targetId: t.id, kind: 'miss', amount: 0 }); return null; }
+      const hit = applyDamage(t, Math.max(1, Math.floor(raw() * (r.crit ? HIT.critMult : 1))));
+      effects.push({ targetId: t.id, kind: 'damage', amount: hit.hp, ...(hit.absorbed ? { absorbed: hit.absorbed } : {}), ...(r.crit ? { crit: true } : {}) });
+      return { ...hit, crit: r.crit };
+    };
+    const critTag = (h: { crit: boolean } | null): string => h?.crit ? ' Kritis!' : '';
+    const debuff = (t: BattleActor, st: StatusId, turns: number = STATUS_TURNS.debuff): void => {
+      if (t.hp <= 0) return;
+      this.addStatus(t.id, st, turns);
+      effects.push({ targetId: t.id, kind: 'debuff', amount: 0, status: st });
+    };
     /** Satu serangan ke satu target; mengisi amount/targetId/effects. */
     const single = (t: BattleActor, raw: number) => {
       const hit = applyDamage(t, raw);
@@ -466,13 +570,14 @@ export class BattleEngine {
         const t = this.target(a, p.targetId);
         if (p.command === 'ground_slam') a.mp -= GROUND_SLAM.cost;
         if (p.command === 'ranting_nakal') a.mp -= TORVAN_SKILL_COST.ranting_nakal;
-        const raw = p.command === 'ranting_nakal'
+        frameKey = p.command === 'ranting_nakal' ? 'cast' : 'attack'; targetId = t.id;
+        const label = p.command === 'ground_slam' ? 'Ground Slam' : p.command === 'ranting_nakal' ? 'Ranting Nakal' : p.command === 'boss_sweep' ? 'sapuan berat' : p.command === 'knight_thrust' ? 'tusukan sumpah' : 'tebasan';
+        const hit = strike(t, () => p.command === 'ranting_nakal'
           ? Math.max(1, Math.floor(Math.floor(a.stats.MAG * 1.35 - t.stats.MDEF * 0.55) * guardMult(t)))
-          : damage(a, t, p.command === 'ground_slam' ? GROUND_SLAM.power : p.command === 'boss_sweep' ? 1.8 : p.command === 'knight_thrust' ? 1.65 : 1);
-        const hit = applyDamage(t, raw);
-        amount = hit.hp; targetId = t.id; effects = [{ targetId: t.id, kind: 'damage', amount, ...(hit.absorbed ? { absorbed: hit.absorbed } : {}) }];
-        frameKey = p.command === 'ranting_nakal' ? 'cast' : 'attack';
-        text = `${a.name}: ${p.command === 'ground_slam' ? 'Ground Slam' : p.command === 'ranting_nakal' ? 'Ranting Nakal' : p.command === 'boss_sweep' ? 'sapuan berat' : p.command === 'knight_thrust' ? 'tusukan sumpah' : 'tebasan'}. ${t.name} menerima ${amount} kerusakan${hit.absorbed ? ` (${hit.absorbed} terserap selubung)` : ''}.`;
+          : damage(a, t, p.command === 'ground_slam' ? GROUND_SLAM.power : p.command === 'boss_sweep' ? 1.8 : p.command === 'knight_thrust' ? 1.65 : 1));
+        if (!hit) { text = `${a.name}: ${label}. Meleset!`; break; }
+        amount = hit.hp;
+        text = `${a.name}: ${label}.${critTag(hit)} ${t.name} menerima ${amount} kerusakan${hit.absorbed ? ` (${hit.absorbed} terserap selubung)` : ''}.`;
         if (p.command === 'ground_slam' && t.intent === 'sweep' && t.hp > 0) {
           t.intent = 'recover'; text = `Ground Slam: ${amount}. Sapuan Mournfang gagal!`;
         }
@@ -481,8 +586,123 @@ export class BattleEngine {
           text = `Ranting Nakal: ${amount}. Kuda-kuda Veyrath terputus!`;
         }
         if (p.command === 'knight_thrust' && t.hp > 0 && !t.defending && !t.statuses.some(s => s.id === 'def_up')) this.addStatus(t.id, 'stun', 1);
-        if (a.id === 'M02' && t.hp > 0 && this.random() < 0.25) this.addStatus(t.id, 'poison', 2);
         break;
+      }
+      // ---- R2: jurus baru Yaric/Torvan ----
+      case 'tebas_kembar': {
+        const t = this.target(a, p.targetId); a.mp -= PLAYER_MOVES.tebas_kembar!.mp; frameKey = 'attack'; targetId = t.id;
+        const parts: string[] = [];
+        for (let i = 0; i < 2 && t.hp > 0; i++) {
+          const hit = strike(t, () => damage(a, t, R2_POWER.tebasKembar));
+          parts.push(hit ? `${hit.hp}${hit.crit ? ' kritis' : ''}` : 'meleset');
+        }
+        amount = effects.reduce((n, e) => n + e.amount, 0);
+        text = `${a.name}: Tebas Kembar ke ${t.name} (${parts.join(', ')}).`; break;
+      }
+      case 'tangkis_balik': {
+        a.mp -= PLAYER_MOVES.tangkis_balik!.mp; a.defending = true; a.counter = true; frameKey = 'guard'; targetId = a.id;
+        effects = [{ targetId: a.id, kind: 'buff', amount: 0 }];
+        text = `${a.name} memasang kuda-kuda Tangkis Balik. Serangan fisik berikutnya akan dibalas.`; break;
+      }
+      case 'pecah_zirah': {
+        const t = this.target(a, p.targetId); a.mp -= PLAYER_MOVES.pecah_zirah!.mp; frameKey = 'attack'; targetId = t.id;
+        const hit = strike(t, () => damage(a, t, R2_POWER.pecahZirah));
+        if (!hit) { text = `${a.name}: Pecah Zirah. Meleset!`; break; }
+        amount = hit.hp; debuff(t, 'def_down');
+        text = `${a.name}: Pecah Zirah.${critTag(hit)} ${t.name} menerima ${amount} kerusakan${t.hp > 0 ? ' dan zirahnya retak (DEF turun)' : ''}.`; break;
+      }
+      case 'getah_lengket': {
+        const t = this.target(a, p.targetId); a.mp -= PLAYER_MOVES.getah_lengket!.mp; frameKey = 'cast'; targetId = t.id;
+        const hit = strike(t, () => Math.max(1, Math.floor(Math.floor(a.stats.MAG * 1.35 - t.stats.MDEF * 0.55) * R2_POWER.getahLengket * guardMult(t))));
+        if (!hit) { text = `${a.name}: Getah Lengket. Meleset!`; break; }
+        amount = hit.hp; debuff(t, 'spd_down');
+        text = `${a.name}: Getah Lengket.${critTag(hit)} ${t.name} menerima ${amount} kerusakan${t.hp > 0 ? ' dan melambat' : ''}.`; break;
+      }
+      case 'gema_takdir': {
+        a.gema = 0; frameKey = 'special';
+        if (a.id === 'C01') {
+          const t = this.target(a, p.targetId); targetId = t.id;
+          // Tebasan Tanpa Nama: selalu kena dan selalu kritis.
+          const hit = applyDamage(t, Math.max(1, Math.floor(damage(a, t, R2_POWER.tanpaNama) * HIT.critMult)));
+          effects.push({ targetId: t.id, kind: 'damage', amount: hit.hp, ...(hit.absorbed ? { absorbed: hit.absorbed } : {}), crit: true });
+          amount = hit.hp;
+          text = `${a.name}: Gema Takdir, Tebasan Tanpa Nama! ${t.name} menerima ${amount} kerusakan.`;
+        } else if (a.id === 'C03') {
+          const allies = s.actors.filter(t => t.side === a.side && t.hp > 0);
+          for (const t of allies) {
+            const heal = Math.min(Math.ceil(t.stats.HP * R2_POWER.keajaibanHeal), t.stats.HP - t.hp); t.hp += heal;
+            t.statuses = t.statuses.filter(e => !DEBUFFS.has(e.id));
+            const per = Math.max(1, Math.ceil(t.stats.HP * R2_POWER.keajaibanRegen));
+            const existing = t.statuses.find(e => e.id === 'regen');
+            if (existing) { existing.amount = Math.max(existing.amount ?? 0, per); existing.turns = Math.max(existing.turns, 3); } else t.statuses.push({ id: 'regen', turns: 3, amount: per });
+            effects.push({ targetId: t.id, kind: 'heal', amount: heal });
+          }
+          amount = effects[0]?.amount ?? 0; targetId = allies[0]?.id ?? a.id;
+          text = `${a.name}: Gema Takdir, Keajaiban Kecil! Seluruh barisan pulih dan bersih dari pengaruh buruk.`;
+        } else {
+          const foes = s.actors.filter(t => t.side !== a.side && t.hp > 0);
+          for (const t of foes) {
+            const hit = applyDamage(t, Math.max(1, Math.floor((a.stats.MAG * R2_POWER.titahFajar - t.stats.MDEF * 0.5) * guardMult(t))));
+            effects.push({ targetId: t.id, kind: 'damage', amount: hit.hp, ...(hit.absorbed ? { absorbed: hit.absorbed } : {}) });
+          }
+          for (const t of s.actors.filter(x => x.side === a.side && x.hp > 0)) { this.addStatus(t.id, 'atk_up', 3); effects.push({ targetId: t.id, kind: 'buff', amount: 0, status: 'atk_up' }); }
+          amount = effects.filter(e => e.kind === 'damage').reduce((n, e) => n + e.amount, 0); targetId = foes[0]?.id ?? a.id;
+          text = `${a.name}: Gema Takdir, Titah Fajar! Cahaya pagi menghantam seluruh musuh dan menguatkan barisan.`;
+        }
+        break;
+      }
+      // ---- R2: jurus kroco ----
+      case 'jerit_hampa': case 'akar_jerat': case 'spora': case 'silau': case 'desis_dingin': {
+        const t = this.target(a, p.targetId); frameKey = 'cast'; targetId = t.id;
+        const st: StatusId = p.command === 'spora' ? 'poison' : p.command === 'silau' ? 'acc_down' : p.command === 'desis_dingin' ? 'atk_down' : 'spd_down';
+        const label = ({ jerit_hampa: 'Jerit Hampa', akar_jerat: 'Akar Jerat', spora: 'Spora', silau: 'Silau', desis_dingin: 'Desis Dingin' } as const)[p.command];
+        const r = this.roll(a, t);
+        if (!r.hit) { effects = [{ targetId: t.id, kind: 'miss', amount: 0 }]; text = `${a.name}: ${label}. Meleset!`; break; }
+        debuff(t, st);
+        text = `${a.name}: ${label}. ${t.name} ${st === 'poison' ? 'teracuni' : st === 'acc_down' ? 'silau (akurasi turun)' : st === 'atk_down' ? 'melemah (ATK turun)' : 'melambat (SPD turun)'}.`; break;
+      }
+      case 'kulit_kayu': frameKey = 'guard'; this.addStatus(a.id, 'def_up', 2); targetId = a.id; effects = [{ targetId: a.id, kind: 'buff', amount: 0, status: 'def_up' }];
+        text = 'Briaroot mengeraskan kulit kayunya. Pertahanannya naik sebentar.'; break;
+      case 'tarikan_bayang': {
+        const t = this.target(a, p.targetId); frameKey = 'attack'; targetId = t.id;
+        const hit = strike(t, () => damage(a, t, KROCO_POWER.tarikanBayang));
+        if (!hit) { text = `${a.name}: Tarikan Bayang. Meleset!`; break; }
+        amount = hit.hp;
+        const drain = Math.min(a.stats.HP - a.hp, Math.floor(hit.hp * KROCO_POWER.tarikanDrain)); a.hp += drain;
+        if (drain) effects.push({ targetId: a.id, kind: 'heal', amount: drain });
+        text = `${a.name}: Tarikan Bayang.${critTag(hit)} ${t.name} menerima ${amount} kerusakan${drain ? ` dan ${a.name} menyerap ${drain} HP` : ''}.`; break;
+      }
+      case 'kilat_wisp': {
+        const t = this.target(a, p.targetId); frameKey = 'attack'; targetId = t.id;
+        const hit = strike(t, () => magicDamage(a, t, KROCO_POWER.kilatWisp));
+        if (!hit) { text = `${a.name}: Kilat Wisp. Meleset!`; break; }
+        amount = hit.hp; text = `${a.name}: Kilat Wisp.${critTag(hit)} ${t.name} menerima ${amount} kerusakan sihir.`; break;
+      }
+      case 'hantam_sumpah': {
+        const t = this.target(a, p.targetId); frameKey = 'attack'; targetId = t.id;
+        const hit = strike(t, () => damage(a, t, KROCO_POWER.hantamSumpah));
+        if (!hit) { text = `${a.name}: Hantam Sumpah. Meleset!`; break; }
+        amount = hit.hp;
+        const stun = t.hp > 0 && !t.defending && this.random() < KROCO_POWER.hantamStun;
+        if (stun) { this.addStatus(t.id, 'stun', 1); if (has(t, 'stun')) effects.push({ targetId: t.id, kind: 'debuff', amount: 0, status: 'stun' }); }
+        text = `${a.name}: Hantam Sumpah.${critTag(hit)} ${t.name} menerima ${amount} kerusakan${stun && has(t, 'stun') ? ' dan terhuyung' : ''}.`; break;
+      }
+      // ---- R2: jurus status boss / musuh Bab IV ----
+      case 'lolongan': {
+        frameKey = 'special'; for (const t of players()) debuff(t, 'atk_down', STATUS_TURNS.boss);
+        amount = 0; targetId = players()[0]?.id ?? a.id;
+        text = 'Mournfang melolong panjang. Lutut kalian gemetar: serangan melemah.'; break;
+      }
+      case 'sumpah_penjaga': frameKey = 'guard'; this.addStatus(a.id, 'def_up', 2); targetId = a.id; effects = [{ targetId: a.id, kind: 'buff', amount: 0, status: 'def_up' }];
+        text = 'Veyrath menggumamkan sumpah penjaga. Zirahnya mengeras.'; break;
+      case 'getar_lantai': {
+        frameKey = 'attack'; for (const t of players()) debuff(t, 'spd_down');
+        amount = 0; targetId = players()[0]?.id ?? a.id;
+        text = 'Gravorn menghentak lantai. Getarannya memperlambat seluruh barisan.'; break;
+      }
+      case 'silau_retak': {
+        const t = this.rotPick(a); frameKey = 'cast'; targetId = t.id; debuff(t, 'acc_down');
+        text = `Cincin Riftborn berkilat menyilaukan ${t.name}. Serangannya akan mudah meleset.`; break;
       }
       case 'boss_windup': frameKey = 'anticipation'; text = 'Mournfang merendahkan tanduk. Sapuan berat pada giliran berikutnya!'; break;
       case 'boss_recover': text = 'Mournfang menarik napas, berusaha menegakkan tubuhnya.'; break;
@@ -518,13 +738,14 @@ export class BattleEngine {
         if (this.random() < 0.75) { s.outcome = 'escaped'; text = 'Berhasil melarikan diri.'; }
         else text = 'Belum bisa lolos. Giliran berakhir.';
         break;
-      case 'stunned': text = `${a.name} terhenti dan kehilangan giliran.`; break;
+      case 'stunned': a.stunGuard = true; text = `${a.name} terhenti dan kehilangan giliran.`; break;
       // ---- Velthia (C02) ----
       case 'velthia_pulse': {
-        const t = this.target(a, p.targetId); a.mp -= VELTHIA_SKILL_INFO.velthia_pulse.mp;
-        const hit = applyDamage(t, Math.max(1, Math.floor(pulseDamage(a.stats.MAG, t.stats.MDEF) * guardMult(t))));
-        amount = hit.hp; targetId = t.id; frameKey = 'cast'; effects = [{ targetId: t.id, kind: 'damage', amount, ...(hit.absorbed ? { absorbed: hit.absorbed } : {}) }];
-        text = `${a.name}: Denyut Telapak. ${t.name} menerima ${amount} kerusakan sihir.`; break;
+        const t = this.target(a, p.targetId); a.mp -= VELTHIA_SKILL_INFO.velthia_pulse.mp; targetId = t.id; frameKey = 'cast';
+        const hit = strike(t, () => Math.max(1, Math.floor(pulseDamage(a.stats.MAG, t.stats.MDEF) * guardMult(t))));
+        if (!hit) { text = `${a.name}: Denyut Telapak. Meleset!`; break; }
+        amount = hit.hp;
+        text = `${a.name}: Denyut Telapak.${critTag(hit)} ${t.name} menerima ${amount} kerusakan sihir.`; break;
       }
       case 'velthia_mend': {
         const t = this.healTarget(a, p.targetId); a.mp -= VELTHIA_SKILL_INFO.velthia_mend.mp;
@@ -609,11 +830,12 @@ export class BattleEngine {
         if (idx.length >= 2) {
           const first = idx[0]!, second = idx[1]!;
           seq[first.i] = second.id; seq[second.i] = first.id;
-          s.order = seq; s.cursor = seq.length - 1; order = [...seq];
+          s.order = seq; s.cursor = seq.length - 1; order = [...seq]; s.orderLocked = true;
           const delayed = s.actors.find(t => t.id === first.id)!;
           delayed.statuses = delayed.statuses.filter(e => e.id !== 'atk_up' && e.id !== 'concord');
           targetId = delayed.id; effects = [{ targetId: delayed.id, kind: 'shift', amount: 1 }];
-          text = `Chronolith memutar waktu. Giliran ${delayed.name} tertunda satu langkah dan penguatnya terhapus.`;
+          debuff(delayed, 'spd_down', STATUS_TURNS.boss); // R2: Putar Waktu juga memperlambat
+          text = `Chronolith memutar waktu. Giliran ${delayed.name} tertunda satu langkah, penguatnya terhapus, dan geraknya melambat.`;
         } else { text = 'Chronolith memutar waktu, tetapi tidak ada yang bisa ditunda.'; }
         break;
       }
@@ -653,7 +875,7 @@ export class BattleEngine {
         let shifted = false;
         if (idx.length >= 2 && idx[0]!.id === t.id) {
           const first = idx[0]!, second = idx[1]!;
-          seq[first.i] = second.id; seq[second.i] = first.id; s.order = seq; s.cursor = seq.length - 1; order = [...seq]; shifted = true;
+          seq[first.i] = second.id; seq[second.i] = first.id; s.order = seq; s.cursor = seq.length - 1; order = [...seq]; shifted = true; s.orderLocked = true;
         }
         if (t.hp > 0) { t.statuses = t.statuses.filter(e => e.id !== 'atk_up' && e.id !== 'concord'); effects.push({ targetId: t.id, kind: 'shift', amount: shifted ? 1 : 0 }); }
         text = `Varlgrim menanam tongkatnya. Waktu ${t.name} terikat: ${dmgText(hit, t)} ${shifted ? 'Gilirannya tertunda satu langkah' : 'Gilirannya sudah di belakang'} dan penguatnya terhapus.`;
@@ -730,6 +952,18 @@ export class BattleEngine {
         text = `Gravorn mengayunkan lengan batunya. ${dmgText(hit, t)}`; break;
       }
     }
+    // R2: Tangkis Balik membalas serangan fisik musuh.
+    if (a.side === 'enemy' && PHYSICAL_ENEMY.has(p.command)) {
+      for (const e of [...effects]) {
+        if (e.kind !== 'damage' || e.counter || a.hp <= 0) continue;
+        const t = s.actors.find(x => x.id === e.targetId);
+        if (!t || t.side !== 'player' || !t.counter || t.hp <= 0) continue;
+        const back = applyDamage(a, damage(t, a, R2_POWER.tangkisCounter));
+        effects.push({ targetId: a.id, kind: 'damage', amount: back.hp, counter: true });
+        text += ` ${t.name} membalas! ${a.name} menerima ${back.hp} kerusakan.`;
+      }
+    }
+    if (p.command !== 'gema_takdir') this.chargeGema(a, effects, preHp);
     if (this.godMode && prePlayer) {
       for (const act of s.actors) {
         if (act.side === 'player') {
@@ -752,7 +986,7 @@ export class BattleEngine {
     }
     s.log.push(text);
     this.checkOutcome();
-    const skillId = ['ground_slam', 'ranting_nakal', 'bukan_aku', 'tunas_bandel'].includes(p.command) || isVelthiaCommand(p.command) || p.command === AEGIS_COMMAND || p.command.startsWith('chrono_') ? p.command : undefined;
+    const skillId = ['ground_slam', 'ranting_nakal', 'bukan_aku', 'tunas_bandel', 'tebas_kembar', 'tangkis_balik', 'pecah_zirah', 'getah_lengket', 'gema_takdir'].includes(p.command) || isVelthiaCommand(p.command) || p.command === AEGIS_COMMAND || p.command.startsWith('chrono_') ? p.command : undefined;
     return { amount, targetId, text, actorId: a.id, command: p.command, ...(skillId ? { skillId } : {}), frameKey,
       targetIds: effects.length ? [...new Set(effects.map(e => e.targetId))] : [targetId], effects,
       absorbed: effects.reduce((n, e) => n + (e.absorbed ?? 0), 0), ...(telegraph ? { telegraph } : {}), ...(order ? { order } : {}),
@@ -768,6 +1002,7 @@ export class BattleEngine {
       const a = this.currentActor();
       if (s.meteor?.open && a.id === 'C02' && a.side === 'player' && p.command !== 'stunned') s.meteor.velthiaActed = true;
       if (a.intent && p.command !== 'stunned') this.advanceIntent(a, p.command);
+      if (p.command !== 'stunned') a.stunGuard = false;
       const regen = regenTick(a);
       if (regen) { s.ticks.push({ actorId: a.id, kind: 'regen', amount: regen }); s.log.push(`${a.name} pulih ${regen} HP dari tunas.`); }
       const loss = this.godMode && a.side === 'player' ? 0 : finishStatuses(this.currentActor());
@@ -777,7 +1012,7 @@ export class BattleEngine {
     }
     s.pending = null;
     if (!s.outcome) {
-      do { s.cursor = (s.cursor + 1) % s.order.length; } while (this.currentActor().hp <= 0);
+      this.advanceCursor();
       s.turn++;
       this.syncIntents();
       if (this.phaseEntered) { this.phaseSnap = structuredClone(this.data); }
@@ -790,7 +1025,76 @@ export class BattleEngine {
    * berlaku bila Velthia tumbang; (2) pada giliran boss, meteor_fall menjadi meteor_hold bila Velthia belum bertindak sejak telegraf
    * (rift_surge menjadi rift_gather); (3) meteor_hold kembali ke meteor_fall begitu syaratnya terpenuhi.
    */
+  /** R2: maju ke aktor hidup berikutnya; di awal ronde urutan dihitung ulang bila SPD turun berubah (D2). */
+  private advanceCursor(): void {
+    const s = this.data;
+    for (let guard = 0; guard <= s.order.length * 2 + 1; guard++) {
+      s.cursor++;
+      if (s.cursor >= s.order.length) { s.cursor = 0; this.newRound(); }
+      if (this.currentActor().hp > 0) return;
+    }
+  }
+  private spdSig(): string { return this.data.actors.filter(a => has(a, 'spd_down')).map(a => a.id).join(','); }
+  private newRound(): void {
+    const s = this.data;
+    if (s.orderLocked) { s.orderLocked = false; return; } // urutan hasil rewind/time_bind dipakai satu ronde; tanda SPD dibandingkan ronde depan
+    const sig = this.spdSig();
+    if (sig !== (s.orderSig ?? '')) s.order = turnOrder(s.actors, true);
+    s.orderSig = sig;
+  }
+  /** R2 (D1): roll kena/kritis. Musuh berpola (boss, Bab IV) tidak pernah meleset/kritis; God Mode pemain selalu kena. */
+  private roll(a: BattleActor, t: BattleActor, force = false): { hit: boolean; crit: boolean } {
+    if (force || (a.side === 'enemy' && PATTERNED_ENEMIES.has(a.id)) || (this.godMode && a.side === 'player')) return { hit: true, crit: false };
+    const hit = this.random() * 100 < hitChance(a, t);
+    return { hit, crit: hit && this.random() < HIT.crit };
+  }
+  /** R2 (K7): isi Gema Takdir dari memberi/menerima kerusakan, support, dan sekutu tumbang. Meteor tidak mengisi. */
+  private chargeGema(a: BattleActor, effects: EffectResult[], preHp: Map<string, number>): void {
+    const s = this.data;
+    const add = (t: BattleActor | undefined, n: number): void => { if (t && t.side === 'player' && t.gema !== undefined && t.hp > 0 && n > 0) t.gema = Math.min(GEMA.max, t.gema + n); };
+    const actorOf = (id: string): BattleActor | undefined => s.actors.find(x => x.id === id);
+    if (a.side === 'player') {
+      let gain = 0;
+      for (const e of effects) if (e.kind === 'damage' && !e.counter && actorOf(e.targetId)?.side === 'enemy') gain = Math.max(gain, e.crit ? GEMA.crit : GEMA.hit);
+      if (!gain && effects.some(e => ['heal', 'shield', 'regen', 'buff', 'mp', 'revive'].includes(e.kind))) gain = GEMA.support;
+      add(a, gain);
+    }
+    for (const e of effects) {
+      const t = actorOf(e.targetId);
+      if (e.kind === 'damage' && t?.side === 'player' && e.amount > 0) add(t, Math.round(e.amount / t.stats.HP * GEMA.takenScale));
+    }
+    for (const [id, hp] of preHp) {
+      if (hp > 0 && (actorOf(id)?.hp ?? 0) <= 0) for (const o of s.actors) if (o.side === 'player' && o.id !== id) add(o, GEMA.allyKo);
+    }
+  }
+  /** R2 (D3): kroco memilih jurus dan target secara berbobot (deterministik dengan RNG tes 0.5: serangan biasa ke anggota pertama). */
+  private planKroco(a: BattleActor): void {
+    if (!isKroco(a.id)) return;
+    const list = this.players();
+    if (!list.length) return;
+    const table = KROCO_MOVES[a.id];
+    let pick: KrocoMove;
+    if (this.data.tutorial && a.id === 'M01') {
+      const step = a.aiStep ?? 0; a.aiStep = step + 1;
+      pick = table.find(m => m.cmd === (step === 1 ? 'jerit_hampa' : 'attack'))!;
+    } else {
+      const lastSpecial = a.lastCmd !== undefined && table.find(m => m.cmd === a.lastCmd)?.kind !== 'basic';
+      const options = table.filter(m => m.kind === 'basic' || (!lastSpecial && (m.kind === 'debuff' ? list.some(t => !has(t, m.status!)) : m.kind === 'buff' ? !has(a, m.status!) : true)));
+      const total = options.reduce((n, m) => n + m.w, 0);
+      let r = this.random() * total; pick = options[options.length - 1]!;
+      for (const m of options) { if (r < m.w) { pick = m; break; } r -= m.w; }
+    }
+    a.intent = (pick.cmd === 'attack' ? 'strike' : pick.cmd) as Intent;
+    delete a.intentTargetId; delete a.intentTargetName;
+    if (pick.kind === 'buff') return;
+    const pool = pick.kind === 'debuff' ? list.filter(t => !has(t, pick.status!)) : list;
+    const lowest = pool.reduce((b, t) => t.hp / t.stats.HP < b.hp / b.stats.HP ? t : b, pool[0]!);
+    const t = pool.length > 1 && this.random() < 0.25 ? lowest : pool[pool.length - 1 - Math.min(pool.length - 1, Math.floor(this.random() * pool.length))]!;
+    a.intentTargetId = t.id; a.intentTargetName = t.name;
+  }
   private syncIntents(): void {
+    const cur0 = this.data.outcome ? null : this.currentActor();
+    if (cur0 && cur0.side === 'enemy' && cur0.hp > 0 && isKroco(cur0.id) && !cur0.intent) this.planKroco(cur0);
     const s = this.data, w = s.meteor;
     if (!w || s.outcome) return;
     const v = s.actors.find(t => t.id === 'C02' && t.side === 'player');
@@ -812,14 +1116,22 @@ export class BattleEngine {
     }
   }
   private advanceIntent(a: BattleActor, command: Command): void {
+    if (isKroco(a.id)) { a.lastCmd = command; delete a.intent; delete a.intentTargetId; delete a.intentTargetName; return; }
+    this.advanceIntentCore(a, command);
+    // R2: jurus status sekali-per-battle disisipkan ke pola boss/musuh Bab IV.
+    const once = (id: string, when: boolean): void => { if (when && !(a.once ?? []).includes(id)) { a.intent = id as Intent; a.once = [...(a.once ?? []), id]; } };
+    if (a.id === 'B01') once('lolongan', a.intent === 'recover' && a.hp > 0 && a.hp <= a.stats.HP * 0.5); // menggantikan jeda goyah, bukan serangan
+    else if (a.id === 'B02') once('sumpah_penjaga', a.intent === 'knight_strike' && command === 'knight_recover' && a.hp > 0 && a.hp <= a.stats.HP * 0.6);
+    else if (a.id === 'M04') once('getar_lantai', a.intent === 'gravorn_heave' && (a.aiStep ?? 0) >= 2);
+    else if (a.id === 'M06' && !a.lethalSurge) once('silau_retak', a.intent === 'rift_lash' && (a.aiStep ?? 0) >= 2);
+  }
+  private advanceIntentCore(a: BattleActor, command: Command): void {
     if (a.id === 'B03') {
       a.aiStep = (a.aiStep ?? 0) + 1;
       if (command === 'chrono_slam') { delete a.intentTargetId; delete a.intentTargetName; }
       // Transisi fase hanya di luar jeda telegraf (tidak pernah di antara charge dan slam); fase 2 dibuka dengan jeda guard.
       if ((a.phase ?? 1) === 1 && a.hp > 0 && a.hp <= a.stats.HP * CHRONOLITH.phaseThreshold && command !== 'chrono_charge') { a.phase = 2; a.aiStep = -1; }
       a.intent = chronolithIntent(a);
-    } else if (a.id === 'M05') {
-      a.aiStep = (a.aiStep ?? 0) + 1; a.intent = OATHGUARD_PATTERN[a.aiStep % OATHGUARD_PATTERN.length]!;
     } else if (a.id === 'C04') {
       this.advanceVarlgrim(a, command as VarlgrimCommand);
     } else if (a.id === 'M06') {
@@ -858,6 +1170,10 @@ export class BattleEngine {
     const a = this.data.actors.find(t => t.id === actorId);
     if (!a || a.hp <= 0) return;
     if (id === 'stun' && a.id === 'C02' && this.data.meteor?.open) return; // Velthia kebal Stun selama jendela ancaman besar
+    if (id === 'stun' && (BOSS_IDS.has(a.id) || a.stunGuard)) return; // R2 (P6): boss kebal Stun; tidak bisa Stun dua giliran berturut-turut
+    if (BOSS_IDS.has(a.id) && DEBUFFS.has(id)) turns = Math.min(turns, STATUS_TURNS.boss);
+    const opposite = OPPOSITE[id];
+    if (opposite && a.statuses.some(s => s.id === opposite)) { a.statuses = a.statuses.filter(s => s.id !== opposite); return; } // naik dan turun saling meniadakan
     const existing = a.statuses.find(s => s.id === id);
     if (existing) existing.turns = Math.max(existing.turns, turns); // refresh, never stack multipliers
     else a.statuses.push({ id, turns });

@@ -1,9 +1,10 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { equip, skillUnlockReason, trade, unlockSkill } from '../../src/game/rpg/actions';
+import { equip, relearnMove, resolvePendingMove, trade } from '../../src/game/rpg/actions';
 import { CHAPTER4_REWARDS } from '../../src/game/rpg/chapter4Rewards';
-import { EXP_CAP, ITEMS, LEVEL_THRESHOLDS, MAX_LEVEL, SKILLS, TORVAN_PROFILE, VELTHIA_PROFILE, YARIC_PROFILE, type ProgressionProfile } from '../../src/game/rpg/definitions';
+import { EXP_CAP, ITEMS, LEVEL_THRESHOLDS, MAX_LEVEL, TORVAN_PROFILE, VELTHIA_PROFILE, YARIC_PROFILE, type ProgressionProfile } from '../../src/game/rpg/definitions';
+import { LEARNSETS, MAX_ACTIVE_MOVES } from '../../src/game/rpg/moves';
 import { applyReward, baseStatsAt, createCharacter, effectiveStats, gainExp, levelForExp, STAT_KEYS } from '../../src/game/rpg/progression';
 import { REWARD_LEDGER } from '../../src/game/rpg/rewardLedger';
 import { createNewGameData, validateGameStateData, type GameStateData } from '../../src/game/systems/GameState';
@@ -24,40 +25,51 @@ describe('Kurva EXP dan level cap 10', () => {
     LEVEL_THRESHOLDS.forEach((t, i) => { expect(levelForExp(t)).toBe(i + 1); if (i > 0) expect(levelForExp(t - 1)).toBe(i); });
     expect(levelForExp(EXP_CAP + 500)).toBe(10);
   });
-  it.each(profiles.map(p => [p.id, p] as const))('%s: EXP besar terpotong di cap, level 10, 9 poin jurus; EXP berikutnya tidak menambah apa pun', (_id, p) => {
+  it.each(profiles.map(p => [p.id, p] as const))('%s: EXP besar terpotong di cap, level 10, maks 3 jurus aktif; EXP berikutnya tidak menambah apa pun', (_id, p) => {
     const c = gainExp(createCharacter(p), 100000, p);
-    expect(c.level).toBe(10); expect(c.exp).toBe(800); expect(c.skillPoints).toBe(9);
+    expect(c.level).toBe(10); expect(c.exp).toBe(800); expect(c.moves.length).toBeLessThanOrEqual(MAX_ACTIVE_MOVES);
     expect(gainExp(c, 1, p)).toEqual(c); expect(c.baseStats).toEqual(baseStatsAt(10, p));
   });
-  it('EXP clamp: 790 + 100 = 800; hadiah di cap memberi receipt EXP 0 tanpa galat dan tanpa poin ekstra', () => {
+  it('EXP clamp: 790 + 100 = 800; hadiah di cap memberi receipt EXP 0 tanpa galat dan tanpa jurus baru', () => {
     const c = gainExp(createCharacter(YARIC_PROFILE, 790), 100); expect(c.exp).toBe(800); expect(c.level).toBe(10);
     const d = yaricAt(800); const r = applyReward(d, { id: 'reward.test.cap', exp: 50, gold: 0 });
-    expect(r.receipt).toMatchObject({ exp: 0, beforeLevel: 10, afterLevel: 10, skillPoints: 0 }); expect(r.data.rpg.characters.C01!.skillPoints).toBe(9);
+    expect(r.receipt).toMatchObject({ exp: 0, beforeLevel: 10, afterLevel: 10 }); expect(r.receipt!.learned).toBeUndefined(); expect(r.receipt!.pending).toBeUndefined();
   });
-  it('gainExp melewati beberapa level sekaligus memberi satu poin per level dan konsisten dengan validasi', () => {
+  it('gainExp melewati beberapa level sekaligus mempelajari semua jurus di antaranya dan konsisten dengan validasi', () => {
     const d = yaricAt(0); d.rpg.characters.C01 = gainExp(d.rpg.characters.C01!, 500); const s = effectiveStats(d); d.vitals = { hp: s.HP, mp: s.MP };
-    expect(d.rpg.characters.C01!.level).toBe(8); expect(d.rpg.characters.C01!.skillPoints).toBe(7); expect(validateGameStateData(d)).not.toBeNull();
+    const c = d.rpg.characters.C01!;
+    expect(c.level).toBe(8); expect(c.moves).toEqual(['ground_slam', 'tebas_kembar', 'tangkis_balik']); expect(c.pendingMoves).toEqual(['pecah_zirah']);
+    expect(validateGameStateData(d)).not.toBeNull();
   });
 });
 
 describe('Pertumbuhan stat', () => {
-  it('stat L1-L5 TIDAK berubah (save lama sah) dan sama dengan rumus lama linear', () => {
-    for (const p of profiles) for (let l = 1; l <= 5; l++) for (const k of STAT_KEYS) expect(baseStatsAt(l, p)[k], `${p.id} L${l} ${k}`).toBe(p.base[k] + p.growth[k] * (l - 1));
-    expect(baseStatsAt(5, YARIC_PROFILE)).toEqual(OLD_L5.C01); expect(baseStatsAt(5, TORVAN_PROFILE)).toEqual(OLD_L5.C03); expect(baseStatsAt(5, VELTHIA_PROFILE)).toEqual(OLD_L5.C02);
+  const folded = (p: ProgressionProfile, l: number, k: (typeof STAT_KEYS)[number]): number => (p.levelBonuses ?? []).filter(b => b.level <= l).reduce((n, b) => n + (b.bonus[k] ?? 0), 0);
+  it('stat L1-L5 = rumus lama linear + pasif lama yang dilebur (R2 P3); Torvan tanpa pasif', () => {
+    for (const p of profiles) for (let l = 1; l <= 5; l++) for (const k of STAT_KEYS) expect(baseStatsAt(l, p)[k], `${p.id} L${l} ${k}`).toBe(p.base[k] + p.growth[k] * (l - 1) + folded(p, l, k));
+    expect(baseStatsAt(5, YARIC_PROFILE)).toEqual({ ...OLD_L5.C01, ATK: OLD_L5.C01.ATK + 4, DEF: OLD_L5.C01.DEF + 2 });
+    expect(baseStatsAt(5, TORVAN_PROFILE)).toEqual(OLD_L5.C03);
+    expect(baseStatsAt(5, VELTHIA_PROFILE)).toEqual({ ...OLD_L5.C02, MAG: OLD_L5.C02.MAG + 2, DEF: OLD_L5.C02.DEF + 1, MDEF: OLD_L5.C02.MDEF + 2, MP: OLD_L5.C02.MP + 6 });
+  });
+  it('pasif yang dilebur = tepat lima pasif lama per pendekar/penyihir kerajaan, sekali saja, pada level 2-9', () => {
+    expect(YARIC_PROFILE.levelBonuses!.map(b => b.from)).toEqual(['heavy_grip', 'firm_stance', 'keen_edge', 'deep_breath', 'veteran_poise']);
+    expect(VELTHIA_PROFILE.levelBonuses!.map(b => b.from)).toEqual(['gentle_light', 'royal_poise', 'clear_mind', 'calm_veil', 'echo_focus']);
+    expect(TORVAN_PROFILE.levelBonuses).toBeUndefined();
+    for (const p of [YARIC_PROFILE, VELTHIA_PROFILE]) for (const b of p.levelBonuses!) { expect(b.level).toBeGreaterThanOrEqual(2); expect(b.level).toBeLessThanOrEqual(9); }
   });
   it.each(profiles.map(p => [p.id, p] as const))('%s: setiap stat monoton tidak turun; HP dan MP selalu naik ketat; stat bertumbuh pelan sesudah L5', (_id, p) => {
     for (let l = 2; l <= 10; l++) {
       const a = baseStatsAt(l - 1, p), b = baseStatsAt(l, p);
       for (const k of STAT_KEYS) expect(b[k], `${p.id} ${k} L${l}`).toBeGreaterThanOrEqual(a[k]);
       expect(b.HP).toBeGreaterThan(a.HP); expect(b.MP).toBeGreaterThan(a.MP);
-      if (l > 5) for (const k of STAT_KEYS) expect(b[k] - a[k]).toBeLessThanOrEqual(p.growth[k]); // tidak pernah lebih cepat dari L1-5
+      if (l > 5) for (const k of STAT_KEYS) expect(b[k] - a[k] - (folded(p, l, k) - folded(p, l - 1, k))).toBeLessThanOrEqual(p.growth[k]); // di luar pasif yang dilebur, tidak lebih cepat dari L1-5
     }
   });
-  it('tidak ada ledakan: HP dan ATK/MAG utama L10 <= 1,4x L5; semua stat <= 1,6x', () => {
+  it('tidak ada ledakan: ATK/MAG utama L10 <= 1,4x L5; HP <= 1,5x (Napas Panjang dilebur di L6); semua stat <= 1,6x', () => {
     for (const [p, key] of [[YARIC_PROFILE, 'ATK'], [VELTHIA_PROFILE, 'MAG'], [TORVAN_PROFILE, 'MAG']] as const) {
       expect(baseStatsAt(10, p)[key] / baseStatsAt(5, p)[key]).toBeLessThanOrEqual(1.4);
-      expect(baseStatsAt(10, p).HP / baseStatsAt(5, p).HP).toBeLessThanOrEqual(1.4);
-      for (const k of STAT_KEYS) expect(baseStatsAt(10, p)[k] / baseStatsAt(5, p)[k], `${p.id} ${k}`).toBeLessThanOrEqual(1.6);
+      expect(baseStatsAt(10, p).HP / baseStatsAt(5, p).HP).toBeLessThanOrEqual(1.5);
+      for (const k of STAT_KEYS) expect(baseStatsAt(10, p)[k] / baseStatsAt(5, p)[k], `${p.id} ${k}`).toBeLessThanOrEqual(k === 'MP' || k === 'MDEF' ? 1.7 : 1.6); // MP/MDEF Yaric: Napas Panjang (L6) dan Kewaspadaan Veteran (L8) dilebur
     }
   });
   it('identitas kelas dipertahankan di setiap level 1-10', () => {
@@ -71,59 +83,52 @@ describe('Pertumbuhan stat', () => {
     }
   });
   it('stat akhir (L10) jujur dan dalam rentang yang dimaksudkan (angka rujukan balancing Varlgrim)', () => {
-    expect(baseStatsAt(10, YARIC_PROFILE)).toEqual({ HP: 199, MP: 30, ATK: 38, DEF: 15, MAG: 14, MDEF: 16, SPD: 19 });
-    expect(baseStatsAt(10, VELTHIA_PROFILE)).toEqual({ HP: 137, MP: 57, ATK: 10, DEF: 14, MAG: 29, MDEF: 30, SPD: 18 });
+    // R2 (P3): sama dengan stat L10 lama + semua pasif lama (pemain yang dulu membuka semua pasif tidak kehilangan apa pun).
+    expect(baseStatsAt(10, YARIC_PROFILE)).toEqual({ HP: 213, MP: 33, ATK: 42, DEF: 18, MAG: 14, MDEF: 18, SPD: 20 });
+    expect(baseStatsAt(10, VELTHIA_PROFILE)).toEqual({ HP: 147, MP: 63, ATK: 10, DEF: 15, MAG: 33, MDEF: 34, SPD: 18 });
     expect(baseStatsAt(10, TORVAN_PROFILE)).toEqual({ HP: 120, MP: 51, ATK: 16, DEF: 14, MAG: 28, MDEF: 29, SPD: 22 });
   });
 });
 
-describe('Jurus, poin jurus, dan pasif baru', () => {
-  const NEW_PASSIVES = ['keen_edge', 'deep_breath', 'veteran_poise', 'clear_mind', 'calm_veil', 'echo_focus'];
-  it('pasif baru DRAF: cost 1, level 5-9, prasyarat ada dan sekelas, bonus kecil, deskripsi Indonesia ditandai DRAF', () => {
-    for (const id of NEW_PASSIVES) {
-      const s = SKILLS.find(k => k.id === id)!; expect(s, id).toBeDefined();
-      expect(s.cost).toBe(1); expect(s.level).toBeGreaterThanOrEqual(5); expect(s.level).toBeLessThanOrEqual(9); expect(s.description).toContain('DRAF');
-      const pre = SKILLS.find(k => k.id === s.prerequisite)!; expect(pre.classId).toBe(s.classId); expect(pre.level).toBeLessThan(s.level);
-      for (const v of Object.values(s.bonus!)) expect(v).toBeLessThanOrEqual(14);
-      expect(Object.entries(s.bonus!).every(([k, v]) => (k === 'HP' ? v <= 14 : k === 'MP' ? v <= 6 : v <= 2))).toBe(true);
-    }
-    expect(new Set(SKILLS.map(s => s.id)).size).toBe(SKILLS.length);
-    expect(SKILLS.filter(s => s.classId === 'mage' && NEW_PASSIVES.includes(s.id))).toHaveLength(0); // Torvan tidak mencapai level ini
+describe('Jurus per level, maks 3 aktif (R2 K8)', () => {
+  it('urutan belajar sesuai desain: Yaric 1/3/5/7, Torvan 1/1/1/2, Velthia 1/1/2/6/8', () => {
+    expect(LEARNSETS.C01).toEqual([{ id: 'ground_slam', level: 1 }, { id: 'tebas_kembar', level: 3 }, { id: 'tangkis_balik', level: 5 }, { id: 'pecah_zirah', level: 7 }]);
+    expect(LEARNSETS.C03.map(m => m.level)).toEqual([1, 1, 1, 2]);
+    expect(LEARNSETS.C02.map(m => m.level)).toEqual([1, 1, 2, 6, 8]);
   });
-  it('jurus awal dan pembukaan otomatis tidak berubah (Ground Slam L1; Velthia 5 perintah menurut level)', () => {
-    expect(createCharacter().unlockedSkills).toEqual(['ground_slam']);
-    const v = (exp: number) => createCharacter(VELTHIA_PROFILE, exp).unlockedSkills;
-    expect(v(0)).toEqual(['velthia_pulse', 'velthia_mend']); expect(v(25)).toContain('velthia_ward'); expect(v(70)).toContain('velthia_bloom'); expect(v(140)).toContain('velthia_concord');
-    expect(v(800).sort()).toEqual(['velthia_bloom', 'velthia_concord', 'velthia_mend', 'velthia_pulse', 'velthia_ward']); // pasif tidak pernah terbuka otomatis
+  it('karakter baru: maks 3 jurus aktif, sisanya menunggu; tidak ada poin jurus', () => {
+    expect(createCharacter()).toMatchObject({ moves: ['ground_slam'], knownMoves: ['ground_slam'], pendingMoves: [] });
+    expect(createCharacter()).not.toHaveProperty('skillPoints');
+    const v = createCharacter(VELTHIA_PROFILE, 800);
+    expect(v.moves).toEqual(['velthia_pulse', 'velthia_mend', 'velthia_ward']); expect(v.pendingMoves).toEqual(['velthia_bloom', 'velthia_concord']);
   });
-  it('poin jurus = level - 1 - dibelanjakan; syarat level, prasyarat, dan poin ditegakkan', () => {
-    const d = yaricAt(235); // L5: 4 poin
-    expect(skillUnlockReason(d, 'keen_edge')).toBe('Buka jurus sebelumnya dulu.'); // belum ada heavy_grip
-    let n = unlockSkill(d, 'heavy_grip'); expect(n.ok).toBe(true); if (!n.ok) return;
-    expect(skillUnlockReason(n.data, 'deep_breath')).toBe('Perlu level 6.'); // level dicek lebih dulu; juga butuh firm_stance
-    n = unlockSkill(n.data, 'firm_stance'); if (!n.ok) return;
-    expect(skillUnlockReason(n.data, 'deep_breath')).toBe('Perlu level 6.');
-    n = unlockSkill(n.data, 'keen_edge'); expect(n.ok).toBe(true); if (!n.ok) return;
-    expect(n.data.rpg.characters.C01!.skillPoints).toBe(4 - 3); expect(validateGameStateData(n.data)).not.toBeNull();
-    expect(skillUnlockReason(n.data, 'veteran_poise')).toBe('Perlu level 8.');
+  it('layar Jurus Baru: lupakan satu jurus atau tolak; yang dilupakan bisa diingat lagi (NPC Pengingat Jurus)', () => {
+    const d = yaricAt(395); // L7: Pecah Zirah menunggu
+    expect(d.rpg.characters.C01!.pendingMoves).toEqual(['pecah_zirah']);
+    const swap = resolvePendingMove(d, 'C01', 'ground_slam'); expect(swap.ok).toBe(true); if (!swap.ok) return;
+    expect(swap.data.rpg.characters.C01!.moves).toEqual(['pecah_zirah', 'tebas_kembar', 'tangkis_balik']);
+    expect(swap.data.rpg.characters.C01!.knownMoves).toContain('ground_slam'); expect(validateGameStateData(swap.data)).not.toBeNull();
+    const back = relearnMove(swap.data, 'C01', 'ground_slam', 'tangkis_balik'); expect(back.ok).toBe(true); if (!back.ok) return;
+    expect(back.data.rpg.characters.C01!.moves).toEqual(['pecah_zirah', 'tebas_kembar', 'ground_slam']);
+    expect(relearnMove(swap.data, 'C01', 'ground_slam', null).ok).toBe(false); // slot penuh: wajib pilih yang dilupakan
+    const no = resolvePendingMove(d, 'C01', null); expect(no.ok).toBe(true); if (!no.ok) return;
+    expect(no.data.rpg.characters.C01!.moves).toEqual(['ground_slam', 'tebas_kembar', 'tangkis_balik']); expect(no.data.rpg.characters.C01!.knownMoves).toContain('pecah_zirah');
+    expect(resolvePendingMove(no.data, 'C01', null).ok).toBe(false); // antrean kosong
   });
-  it('Yaric L10 dapat membuka semua pasifnya (9 poin >= 5 pasif) dan Velthia semua pasifnya; stat efektif dan validasi konsisten', () => {
-    const y = yaricAt(800); let cur: GameStateData = y;
-    for (const id of ['heavy_grip', 'firm_stance', 'keen_edge', 'deep_breath', 'veteran_poise']) { const r = unlockSkill(cur, id); expect(r.ok, id).toBe(true); if (r.ok) cur = r.data; }
-    expect(cur.rpg.characters.C01!.skillPoints).toBe(9 - 5);
-    expect(effectiveStats(cur).ATK).toBe(38 + 4 + 2 + 2); expect(effectiveStats(cur).DEF).toBe(15 + 2 + 2 + 1); expect(effectiveStats(cur).HP).toBe(199 + 14);
-    cur.vitals = { hp: 1, mp: 1 }; expect(validateGameStateData(cur)).not.toBeNull();
-    // Velthia
-    const v = chapter3End(); v.rpg.characters.C02 = createCharacter(VELTHIA_PROFILE, 800); v.rpg.characters.C01 = createCharacter(YARIC_PROFILE, 800);
-    let w = v; for (const id of ['gentle_light', 'royal_poise', 'clear_mind', 'calm_veil', 'echo_focus']) { const r = unlockSkill(w, id, 'C02'); expect(r.ok, id).toBe(true); if (r.ok) w = r.data; }
-    expect(w.rpg.characters.C02!.skillPoints).toBe(9 - 5); expect(effectiveStats(w, 'C02').MAG).toBe(29 + 2 + 2 + 0);
-    w.vitals = { hp: 1, mp: 1 }; w.partyVitals = { ...w.partyVitals!, C03: { hp: 1, mp: 1 }, C02: { hp: 1, mp: 1 } }; expect(validateGameStateData(w)).not.toBeNull();
+  it('validasi menolak jurus di atas levelnya, lebih dari 3 aktif, atau aktif yang tidak dikenal', () => {
+    const d = yaricAt(235); d.rpg.characters.C01!.moves.push('pecah_zirah'); d.rpg.characters.C01!.knownMoves.push('pecah_zirah');
+    expect(validateGameStateData(d)).toBeNull();
+    const e = yaricAt(800); e.rpg.characters.C01!.moves.push('pecah_zirah'); e.rpg.characters.C01!.pendingMoves = []; e.rpg.characters.C01!.knownMoves.push('pecah_zirah');
+    expect(validateGameStateData(e)).toBeNull(); // 4 aktif
+    const f = yaricAt(235); f.rpg.characters.C01!.knownMoves = ['ground_slam']; expect(validateGameStateData(f)).toBeNull();
   });
-  it('validasi menolak pasif di bawah level syaratnya, tanpa prasyarat, atau poin tidak cocok', () => {
-    const d = yaricAt(235); d.rpg.characters.C01!.unlockedSkills.push('heavy_grip', 'deep_breath'); d.rpg.characters.C01!.skillPoints = 2;
-    expect(validateGameStateData(d)).toBeNull(); // deep_breath level 6, firm_stance belum ada
-    const e = yaricAt(235); e.rpg.characters.C01!.unlockedSkills.push('keen_edge'); e.rpg.characters.C01!.skillPoints = 3; expect(validateGameStateData(e)).toBeNull(); // tanpa heavy_grip
-    const f = yaricAt(235); f.rpg.characters.C01!.skillPoints = 3; expect(validateGameStateData(f)).toBeNull();
+  it('save lama (unlockedSkills/skillPoints) dimigrasi: 3 jurus pertama aktif, pasif hilang (sudah dilebur ke stat)', () => {
+    const d = yaricAt(395) as unknown as { rpg: { characters: { C01: Record<string, unknown> } } };
+    const c = d.rpg.characters.C01; delete c.moves; delete c.knownMoves; delete c.pendingMoves; c.unlockedSkills = ['ground_slam', 'heavy_grip', 'firm_stance']; c.skillPoints = 4;
+    c.baseStats = { HP: 166, MP: 24, ATK: 32, DEF: 12, MAG: 11, MDEF: 13, SPD: 16 }; // stat L7 lama
+    const v = validateGameStateData(d); expect(v).not.toBeNull();
+    expect(v!.rpg.characters.C01).toMatchObject({ moves: ['ground_slam', 'tebas_kembar', 'tangkis_balik'], pendingMoves: ['pecah_zirah'], baseStats: baseStatsAt(7, YARIC_PROFILE) });
+    expect(v!.rpg.characters.C01).not.toHaveProperty('unlockedSkills');
   });
 });
 
@@ -132,16 +137,15 @@ describe('Persistensi dan validasi level 6-10', () => {
     const d = yaricAt(t), back = validateGameStateData(JSON.parse(JSON.stringify(d)));
     expect(back).not.toBeNull(); expect(back!.rpg.characters.C01).toEqual(d.rpg.characters.C01);
   });
-  it('menolak: EXP > 800, level tidak cocok EXP, stat memakai rumus lama sesudah L5, poin berlebih', () => {
+  it('menolak: EXP > 800, level tidak cocok EXP, stat dasar yang tidak sesuai level (format baru)', () => {
     const over = yaricAt(800); over.rpg.characters.C01!.exp = 801; expect(validateGameStateData(over)).toBeNull();
     const lvl = yaricAt(800); lvl.rpg.characters.C01!.level = 9; expect(validateGameStateData(lvl)).toBeNull();
     const old = yaricAt(300); old.rpg.characters.C01!.baseStats.ATK = 31; expect(validateGameStateData(old)).toBeNull(); // rumus lama (3/level) pada L6
-    const pts = yaricAt(300); pts.rpg.characters.C01!.skillPoints = 6; expect(validateGameStateData(pts)).toBeNull();
   });
   it('vitals divalidasi terhadap stat level 10; save level 5 lama tetap sah', () => {
-    const d = yaricAt(800); d.vitals = { hp: 199, mp: 30 }; expect(validateGameStateData(d)).not.toBeNull();
-    d.vitals = { hp: 200, mp: 30 }; expect(validateGameStateData(d)).toBeNull();
-    const old = yaricAt(235); expect(effectiveStats(old)).toEqual({ HP: 144 + 0, MP: 20, ATK: 28 + 4, DEF: 10 + 2, MAG: 9, MDEF: 11, SPD: 14 }); expect(validateGameStateData(old)).not.toBeNull();
+    const d = yaricAt(800); d.vitals = { hp: 213, mp: 33 }; expect(validateGameStateData(d)).not.toBeNull();
+    d.vitals = { hp: 214, mp: 33 }; expect(validateGameStateData(d)).toBeNull();
+    const old = yaricAt(235); expect(effectiveStats(old)).toEqual({ HP: 144, MP: 20, ATK: 28 + 4 + 4, DEF: 10 + 2 + 2, MAG: 9, MDEF: 11, SPD: 14 }); expect(validateGameStateData(old)).not.toBeNull();
   });
   it('level dan EXP naik sepanjang alur hadiah lewat applyReward dan tidak pernah turun', () => {
     let d = createNewGameData(), last = 0; let lastLevel = 1;

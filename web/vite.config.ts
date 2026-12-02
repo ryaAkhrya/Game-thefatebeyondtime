@@ -28,5 +28,6 @@ export default defineConfig(({ mode }) => ({
     // Pixel-by-pixel audits and atlas generation are CPU-heavy; keep process contention bounded on Windows.
     maxWorkers: 2,
     include: ['tests/unit/**/*.test.ts'],
+    setupFiles: ['tests/unit/setup.ts'],
   },
 }));

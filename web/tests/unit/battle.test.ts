@@ -13,6 +13,7 @@ function duel(options: { hp?: number; mp?: number; enemyHp?: number; allowRun?: 
   return new BattleEngine([p, e], { potion: options.potions ?? 1 }, options.allowRun, options.random);
 }
 function act(e: BattleEngine, c: Command = 'attack') {
+  if (e.current.side === 'enemy') c = enemyAI(e.current); // R2: musuh memilih jurusnya sendiri
   const p = e.prepare(c, e.snapshot().turn);
   expect(p).not.toBeNull();
   const result = e.impact(p!.token);

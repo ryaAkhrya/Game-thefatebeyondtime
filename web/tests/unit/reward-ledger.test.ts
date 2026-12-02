@@ -64,7 +64,7 @@ describe('normalizeLedger: migrasi save lama dengan EXP terpotong cap 235', () =
     const n = valid(normalizeLedger(old));
     for (const id of ['C01', 'C02']) {
       expect(exp(n, id), id).toBe(want); expect(n.rpg.characters[id]!.level, id).toBe(levelForExp(want));
-      expect(n.rpg.characters[id]!.skillPoints).toBe(n.rpg.characters[id]!.level - 1);
+      expect(n.rpg.characters[id]!.moves.length).toBeLessThanOrEqual(3);
     }
     expect(n.rpg.characters.C03).toEqual(old.rpg.characters.C03); // Torvan cadangan tidak tersentuh
     expect(n.partyVitals!.C03).toEqual(old.partyVitals!.C03);
@@ -97,15 +97,13 @@ describe('normalizeLedger: migrasi save lama dengan EXP terpotong cap 235', () =
     const n = valid(normalizeLedger(old));
     expect(memberVitals(n, 'C02')!.hp).toBe(0); expect(n.vitals.hp).toBe(effectiveStats(n, 'C01').HP);
   });
-  it('poin jurus dihitung ulang dengan jurus yang sudah dibelanjakan; jurus otomatis Velthia konsisten', () => {
+  it('jurus mengikuti level hasil normalisasi (R2 K8): Yaric L6 tiga jurus, Velthia L6 Mekar Rimba menunggu keputusan', () => {
     const old = legacyClamp(chapter3End());
-    const y = old.rpg.characters.C01!; y.unlockedSkills.push('heavy_grip', 'firm_stance'); y.skillPoints = 2;
-    const v = old.rpg.characters.C02!; v.unlockedSkills.push('gentle_light'); v.skillPoints = 3;
     valid(old);
     const n = valid(normalizeLedger(old));
-    expect(n.rpg.characters.C01!.skillPoints).toBe(5 - 2); expect(n.rpg.characters.C01!.unlockedSkills).toEqual(old.rpg.characters.C01!.unlockedSkills);
-    expect(n.rpg.characters.C02!.skillPoints).toBe(5 - 1);
-    for (const s of ['velthia_pulse', 'velthia_mend', 'velthia_ward', 'velthia_bloom', 'velthia_concord']) expect(n.rpg.characters.C02!.unlockedSkills).toContain(s);
+    expect(n.rpg.characters.C01!.moves).toEqual(['ground_slam', 'tebas_kembar', 'tangkis_balik']);
+    expect(n.rpg.characters.C02!.moves).toEqual(['velthia_pulse', 'velthia_mend', 'velthia_ward']);
+    expect(n.rpg.characters.C02!.pendingMoves).toEqual(['velthia_bloom']);
   });
   it('level dan EXP tidak pernah turun, hasil sah, idempoten, input tidak dimutasi (semua kombinasi opsional x legacy x vitals)', () => {
     let count = 0;
@@ -162,7 +160,7 @@ describe('normalizeLedger: fixture QA dan kasus tepi', () => {
   });
   it('save legacy v1 dengan flag hadiah tetapi EXP 0 (migrasi v1 menyetel flag tanpa memberi EXP) dipulihkan ke 25 EXP (dasar: flag) - dicatat sebagai perilaku sengaja', () => {
     const d = chapter1End(); d.flags['reward.mournfang.rpg'] = false;
-    const y = d.rpg.characters.C01!; Object.assign(y, { exp: 0, level: 1, skillPoints: 0 }); y.baseStats = { HP: 96, MP: 12, ATK: 16, DEF: 6, MAG: 5, MDEF: 7, SPD: 10 };
+    const y = d.rpg.characters.C01!; Object.assign(y, { exp: 0, level: 1, moves: ['ground_slam'], knownMoves: ['ground_slam'], pendingMoves: [] }); y.baseStats = { HP: 96, MP: 12, ATK: 16, DEF: 6, MAG: 5, MDEF: 7, SPD: 10 };
     d.vitals = { hp: 96, mp: 12 }; valid(d);
     const n = valid(normalizeLedger(d)); expect(exp(n, 'C01')).toBe(25); expect(n.rpg.characters.C01!.level).toBe(2);
   });

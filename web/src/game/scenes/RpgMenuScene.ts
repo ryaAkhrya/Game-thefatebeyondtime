@@ -6,8 +6,9 @@ import { TYPE, Ui, bindRelayout } from '../../ui/kit/ui';
 import { nameKnownIn, partyName } from '../../ui/labels';
 import { COLORS } from '../config/palette';
 import { SCENE_KEYS, type SceneKey } from '../data/ids';
-import { equip, unlockSkill, useItem } from '../rpg/actions';
-import { ITEMS, PROFILES, SKILLS, type EquipmentSlot } from '../rpg/definitions';
+import { equip, resolvePendingMove, useItem, type RpgResult } from '../rpg/actions';
+import { ITEMS, PROFILES, type EquipmentSlot } from '../rpg/definitions';
+import { MAX_ACTIVE_MOVES, PLAYER_MOVES } from '../rpg/moves';
 import { itemUseReason } from '../rpg/inventory';
 import { memberVitals } from '../rpg/vitals';
 import { effectiveStats, STAT_KEYS } from '../rpg/progression';
@@ -106,12 +107,17 @@ export class RpgMenuScene extends Phaser.Scene {
         }
       }
     } else {
-      items = SKILLS.filter(skill => skill.classId === c.classId).map(skill => ({
-        id: skill.id, label: skill.name, right: c.unlockedSkills.includes(skill.id) ? 'terbuka' : skill.cost ? `${skill.cost} poin` : '',
-        tone: c.unlockedSkills.includes(skill.id) ? COLORS.bitterLime : COLORS.plumMist,
-        disabled: c.unlockedSkills.includes(skill.id) || c.level < skill.level || c.skillPoints < skill.cost,
-        disabledHint: c.unlockedSkills.includes(skill.id) ? 'Sudah terbuka.' : `Perlu level ${skill.level} dan ${skill.cost} poin.`,
-      }));
+      // R2 (K8): maks 3 jurus aktif. Bila ada jurus baru menunggu, pilih jurus aktif yang dilupakan (atau tolak jurus baru).
+      const pending = c.pendingMoves[0];
+      const full = c.moves.length >= MAX_ACTIVE_MOVES;
+      items = [
+        ...(pending ? [{ id: `pending:${pending}`, label: `✦ ${PLAYER_MOVES[pending]?.name ?? pending}`, right: 'baru', tone: COLORS.bitterLime, disabled: full, disabledHint: 'Jurus sudah 3. Pilih jurus aktif yang mau dilupakan, atau tolak jurus baru.' }] : []),
+        ...c.moves.map(id => ({ id: `move:${id}`, label: PLAYER_MOVES[id]?.name ?? id, right: pending ? 'lupakan' : 'aktif', tone: pending ? COLORS.warn : COLORS.bitterLime,
+          disabled: !pending, disabledHint: 'Jurus aktif. Dipakai lewat menu Jurus saat battle.' })),
+        ...(pending ? [{ id: 'decline', label: 'Jangan pelajari', tone: COLORS.plumMist }] : []),
+        ...c.knownMoves.filter(id => !c.moves.includes(id)).map(id => ({ id: `known:${id}`, label: PLAYER_MOVES[id]?.name ?? id, right: 'dilupakan', tone: COLORS.plumMist, soft: true,
+          disabled: true, disabledHint: 'Bisa diingat lagi lewat Pengingat Jurus.' })),
+      ];
     }
     if (!items.length) items = [{ id: 'empty', label: 'Kosong', disabled: true, disabledHint: 'Belum ada barang.' }];
 
@@ -137,12 +143,15 @@ export class RpgMenuScene extends Phaser.Scene {
           for (const [k, v] of Object.entries(def.bonus ?? {})) { t(detailX, y, STAT_LABEL[k] ?? k, { color: COLORS.paperDim }); t(detailX + 140, y, `+${v}`, { weight: '600' }); y += 24; }
         }
       } else if (this.kind === 'skills') {
-        const skill = SKILLS.find(s => s.id === item.id)!;
-        const open = c.unlockedSkills.includes(item.id);
-        t(detailX, top, skill.name, { family: 'display', weight: '700', size: TYPE.heading + 3 });
-        t(detailX, top + 34, open ? 'TERBUKA' : 'TERKUNCI', { family: 'display', weight: '600', size: TYPE.small, color: open ? COLORS.bitterLime : COLORS.warn });
-        t(detailX, top + 66, skill.description, { width: detailW, size: TYPE.body + 0.5, leading: 7 });
-        t(detailX, top + 176, `Poin jurus tersisa  ${c.skillPoints}`, { size: TYPE.small, color: COLORS.paperDim });
+        const [kind, id] = item.id.split(':') as [string, string | undefined];
+        const pending = c.pendingMoves[0];
+        const move = PLAYER_MOVES[id ?? (kind === 'decline' ? pending ?? '' : '')];
+        if (!move) return;
+        const status = kind === 'pending' ? 'JURUS BARU' : kind === 'move' ? (pending ? 'LUPAKAN INI?' : 'AKTIF') : kind === 'decline' ? 'TOLAK JURUS BARU?' : 'DILUPAKAN';
+        t(detailX, top, move.name, { family: 'display', weight: '700', size: TYPE.heading + 3 });
+        t(detailX, top + 34, status, { family: 'display', weight: '600', size: TYPE.small, color: kind === 'move' && !pending ? COLORS.bitterLime : COLORS.warn });
+        t(detailX, top + 66, move.description, { width: detailW, size: TYPE.body + 0.5, leading: 7 });
+        t(detailX, top + 176, `Jurus aktif  ${c.moves.length} / ${MAX_ACTIVE_MOVES}`, { size: TYPE.small, color: COLORS.paperDim });
       } else {
         const [slot, value] = item.id.split(':') as [EquipmentSlot, string];
         const preview = equip(state, slot, value === 'none' ? null : value, this.characterId);
@@ -168,7 +177,9 @@ export class RpgMenuScene extends Phaser.Scene {
       onConfirm: item => {
         const current = services.gameState.snapshot()!;
         const [slot, value] = item.id.split(':') as [EquipmentSlot, string];
-        const result = this.kind === 'inventory' ? useItem(current, item.id, this.characterId) : this.kind === 'skills' ? unlockSkill(current, item.id, this.characterId) : equip(current, slot, value === 'none' ? null : value, this.characterId);
+        const moveChoice = (): RpgResult => item.id === 'decline' || item.id.startsWith('pending:') ? resolvePendingMove(current, this.characterId, null)
+          : resolvePendingMove(current, this.characterId, item.id.split(':')[1] ?? null);
+        const result = this.kind === 'inventory' ? useItem(current, item.id, this.characterId) : this.kind === 'skills' ? moveChoice() : equip(current, slot, value === 'none' ? null : value, this.characterId);
         this.messageText = services.gameState.apply(result);
         uiSfx(this, !result.ok ? 'SFX_UI_CANCEL' : this.kind === 'equipment' ? 'SFX_UI_SELECT_ITEM' : 'SFX_UI_ITEM_USE');
         this.redraw(item.id);
@@ -189,7 +200,7 @@ export class RpgMenuScene extends Phaser.Scene {
     this.message?.setText(text);
   }
 
-  private renderStatus(body: { bodyX: number; bodyW: number }, top: number, stats: ReturnType<typeof effectiveStats>, vitals: { hp: number; mp: number }, c: { level: number; exp: number; classId: string; skillPoints: number; equipment: Record<EquipmentSlot, string | null> }, who: string): void {
+  private renderStatus(body: { bodyX: number; bodyW: number }, top: number, stats: ReturnType<typeof effectiveStats>, vitals: { hp: number; mp: number }, c: { level: number; exp: number; classId: string; moves: string[]; pendingMoves: string[]; equipment: Record<EquipmentSlot, string | null> }, who: string): void {
     const ui = this.ui;
     const key = `${this.characterId}_NEUTRAL`;
     if (this.textures.exists(key)) {
@@ -214,7 +225,7 @@ export class RpgMenuScene extends Phaser.Scene {
     y += 8;
     const next = PROFILES[this.characterId]!.thresholds[c.level];
     row('EXP', next ? `${c.exp} / ${next}` : `${c.exp}  (maks)`, next ? c.exp / next : 1, COLORS.rose);
-    ui.text(x, y, `Poin jurus  ${c.skillPoints}`, { size: TYPE.small, color: COLORS.paperDim, depth: 3 });
+    ui.text(x, y, `Jurus aktif  ${c.moves.length} / ${MAX_ACTIVE_MOVES}${c.pendingMoves.length ? '  ·  ada jurus baru!' : ''}`, { size: TYPE.small, color: c.pendingMoves.length ? COLORS.bitterLime : COLORS.paperDim, depth: 3 });
     this.menu = new MenuList(this, { ui, x: body.bodyX, y: this.win.y + this.win.h - 104, width: 180, rowHeight: 34, depth: 4, size: TYPE.body, items: [{ id: 'back', label: 'Kembali' }], sfx: { confirm: 'SFX_UI_CANCEL' },
       onConfirm: () => getServices(this).router.closeOverlay(this, this.returnTo) });
   }

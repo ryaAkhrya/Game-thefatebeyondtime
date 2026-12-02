@@ -1,5 +1,6 @@
 import type { Stats } from '../combat/BattleEngine';
-import { ITEMS, MAX_GOLD, MAX_ITEMS, PROFILES, SKILLS, STARTING_EQUIPMENT, YARIC_PROFILE, type CharacterProgress, type ProgressionProfile, type RpgState } from './definitions';
+import { ITEMS, MAX_GOLD, MAX_ITEMS, PROFILES, STARTING_EQUIPMENT, YARIC_PROFILE, type CharacterProgress, type ProgressionProfile, type RpgState } from './definitions';
+import { initialMoveState, isPartyId, learnMoves, movesBetween } from './moves';
 import type { GameStateData } from '../systems/GameState';
 import { changeItem } from './inventory';
 import { memberVitals, setMemberVitals } from './vitals';
@@ -18,18 +19,17 @@ export const expCapOf = (profile: ProgressionProfile): number => profile.thresho
 export function baseStatsAt(level: number, profile: ProgressionProfile = YARIC_PROFILE): Stats {
   const from = profile.lateGrowth ? profile.lateFromLevel ?? level : level;
   const early = Math.max(0, Math.min(level, from) - 1), late = Math.max(0, level - from);
-  return Object.fromEntries(STAT_KEYS.map(key => [key, profile.base[key] + profile.growth[key] * early + (profile.lateGrowth?.[key] ?? profile.growth[key]) * late])) as unknown as Stats;
+  const stats = Object.fromEntries(STAT_KEYS.map(key => [key, profile.base[key] + profile.growth[key] * early + (profile.lateGrowth?.[key] ?? profile.growth[key]) * late])) as unknown as Stats;
+  // R2 (P3): bonus pasif lama dilebur ke pertumbuhan.
+  for (const b of profile.levelBonuses ?? []) if (level >= b.level) for (const key of STAT_KEYS) stats[key] += b.bonus[key] ?? 0;
+  return stats;
 }
-/** Jurus cost-0 tanpa prasyarat terbuka otomatis menurut level (tidak mengubah Yaric/Torvan: semuanya level 1). */
-function autoSkills(profile: ProgressionProfile, level: number, known: readonly string[] = []): string[] {
-  return SKILLS.filter(s => s.classId === profile.classId && s.cost === 0 && s.level <= level && (!s.prerequisite || known.includes(s.prerequisite))).map(s => s.id);
-}
-/** `startExp` memungkinkan bergabung pada level tertentu (Velthia). Poin jurus = level - 1 (belum dibelanjakan). */
+/** `startExp` memungkinkan bergabung pada level tertentu (Velthia). Jurus: tiga pertama aktif, sisanya menunggu keputusan pemain. */
 export function createCharacter(profile: ProgressionProfile = YARIC_PROFILE, startExp = 0): CharacterProgress {
   const exp = Math.max(0, Math.min(expCapOf(profile), startExp)), level = levelForExp(exp, profile);
   const eq = STARTING_EQUIPMENT[profile.id] ?? { weapon: null, armor: null };
-  return { classId: profile.classId, level, exp, baseStats: baseStatsAt(level, profile), skillPoints: level - 1,
-    unlockedSkills: autoSkills(profile, level), equipment: { weapon: eq.weapon, armor: eq.armor } };
+  const moves = isPartyId(profile.id) ? initialMoveState(profile.id, level) : { moves: [], knownMoves: [], pendingMoves: [] };
+  return { classId: profile.classId, level, exp, baseStats: baseStatsAt(level, profile), ...moves, equipment: { weapon: eq.weapon, armor: eq.armor } };
 }
 export function createRpgState(): RpgState { return { gold: 0, characters: { C01: createCharacter() } }; }
 export function effectiveStats(data: Pick<GameStateData, 'rpg'>, id = 'C01'): Stats {
@@ -40,21 +40,21 @@ export function effectiveStats(data: Pick<GameStateData, 'rpg'>, id = 'C01'): St
     const bonus = itemId ? ITEMS[itemId]?.bonus : undefined;
     for (const key of STAT_KEYS) stats[key] += bonus?.[key] ?? 0;
   }
-  for (const skillId of c.unlockedSkills) {
-    const skill = SKILLS.find(s => s.id === skillId);
-    for (const key of STAT_KEYS) stats[key] += skill?.bonus?.[key] ?? 0;
-  }
   return stats;
 }
 export function gainExp(character: CharacterProgress, amount: number, profile: ProgressionProfile = YARIC_PROFILE): CharacterProgress {
   if (!Number.isSafeInteger(amount) || amount < 0) throw new Error('Invalid EXP');
   const next = structuredClone(character), cap = expCapOf(profile);
   next.exp = Math.min(cap, next.exp + amount); next.level = levelForExp(next.exp, profile);
-  next.baseStats = baseStatsAt(next.level, profile); next.skillPoints += next.level - character.level;
-  for (const id of autoSkills(profile, next.level, next.unlockedSkills)) if (!next.unlockedSkills.includes(id)) next.unlockedSkills.push(id);
+  next.baseStats = baseStatsAt(next.level, profile);
+  if (next.level > character.level && isPartyId(profile.id)) Object.assign(next, learnMoves(next, movesBetween(profile.id, character.level, next.level)));
   return next;
 }
-export interface RewardReceipt { exp: number; gold: number; beforeLevel: number; afterLevel: number; skillPoints: number; items?: Record<string, number> }
+/** `learned`: jurus yang langsung aktif per anggota; `pending`: jurus baru yang menunggu layar "Jurus Baru" (R2 K8). */
+export interface RewardReceipt {
+  exp: number; gold: number; beforeLevel: number; afterLevel: number; items?: Record<string, number>;
+  learned?: Record<string, string[]>; pending?: Record<string, string[]>;
+}
 /** Pure, idempotent transaction. The encounter caller checks victory before invoking this. */
 export function applyReward(data: GameStateData, reward: { id: string; exp: number; gold: number; items?: Readonly<Record<string, number>> }): { data: GameStateData; receipt: RewardReceipt | null } {
   if (!Number.isSafeInteger(reward.exp) || reward.exp < 0 || !Number.isSafeInteger(reward.gold) || reward.gold < 0) throw new Error('Invalid reward');
@@ -80,5 +80,14 @@ export function applyReward(data: GameStateData, reward: { id: string; exp: numb
   next.vitals = { hp: Math.min(after.HP, (data.vitals?.hp ?? before.HP) + after.HP - before.HP), mp: Math.min(after.MP, (data.vitals?.mp ?? before.MP) + after.MP - before.MP) };
   next.rpg.gold = Math.min(MAX_GOLD, next.rpg.gold + reward.gold); next.flags[reward.id] = true;
   const upgraded = next.rpg.characters.C01!;
-  return { data: next, receipt: { exp: upgraded.exp - c.exp, gold: next.rpg.gold - data.rpg.gold, beforeLevel: c.level, afterLevel: upgraded.level, skillPoints: upgraded.skillPoints - c.skillPoints, ...(Object.keys(loot).length ? { items: loot } : {}) } };
+  const learned: Record<string, string[]> = {}, pending: Record<string, string[]> = {};
+  for (const id of data.party) {
+    const was = data.rpg.characters[id]!, now = next.rpg.characters[id]!;
+    const fresh = now.moves.filter(m => !was.moves.includes(m) && !was.knownMoves.includes(m));
+    const waiting = now.pendingMoves.filter(m => !was.pendingMoves.includes(m));
+    if (fresh.length) learned[id] = fresh;
+    if (waiting.length) pending[id] = waiting;
+  }
+  return { data: next, receipt: { exp: upgraded.exp - c.exp, gold: next.rpg.gold - data.rpg.gold, beforeLevel: c.level, afterLevel: upgraded.level,
+    ...(Object.keys(loot).length ? { items: loot } : {}), ...(Object.keys(learned).length ? { learned } : {}), ...(Object.keys(pending).length ? { pending } : {}) } };
 }

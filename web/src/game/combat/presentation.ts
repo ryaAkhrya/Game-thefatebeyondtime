@@ -134,10 +134,10 @@ export type PhaseName = (typeof PHASE_ORDER)[number];
 export function actionClassFor(command: string): ActionClass {
   switch (command) {
     case 'attack': return 'basic';
-    case 'ground_slam': return 'heavy';
-    case 'ranting_nakal': case 'velthia_pulse': return 'magic';
+    case 'ground_slam': case 'tebas_kembar': case 'pecah_zirah': case 'gema_takdir': return 'heavy';
+    case 'ranting_nakal': case 'velthia_pulse': case 'getah_lengket': return 'magic';
     case 'bukan_aku': case 'tunas_bandel': case 'velthia_mend': case 'velthia_ward': case 'velthia_bloom': case 'velthia_concord': return 'support';
-    case 'defend': return 'defend';
+    case 'defend': case 'tangkis_balik': return 'defend';
     case 'potion': return 'item';
     case 'boss_windup': case 'knight_guard': case 'chrono_charge': case 'chrono_guard': case 'rift_gather': case 'gravorn_brace': return 'boss_telegraph';
     case 'boss_sweep': case 'knight_thrust': case 'chrono_slam': case 'chrono_sweep': case 'chrono_rewind': case 'rift_surge': case 'gravorn_crush': return 'boss_special';
@@ -149,6 +149,11 @@ export function actionClassFor(command: string): ActionClass {
     case 'rift_lash': return 'riftborn';
     case 'gravorn_heave': return 'gravorn';
     case 'boss_recover': case 'knight_recover': case 'chrono_recover': return 'enemy_basic';
+    // R2: jurus kroco dan jurus status boss
+    case 'jerit_hampa': case 'tarikan_bayang': case 'spora': case 'akar_jerat': case 'kulit_kayu': case 'kilat_wisp': case 'silau': case 'desis_dingin': case 'hantam_sumpah': return 'enemy_basic';
+    case 'lolongan': case 'sumpah_penjaga': return 'boss_telegraph';
+    case 'getar_lantai': return 'gravorn';
+    case 'silau_retak': return 'riftborn';
     default: return 'basic';
   }
 }

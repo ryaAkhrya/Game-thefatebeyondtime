@@ -77,7 +77,7 @@ describe('meteor: fuzz invarian (ratusan pertarungan acak)', () => {
     const e = c4Engine('varlgrim', { level, potions: Math.floor(rng() * 4), passives: rng() < 0.7, hpFrac: 0.3 + rng() * 0.7, mpFrac: pick([0, 0.1, 0.5, 1]) }, a => {
       a[0]!.stats.SPD = 6 + Math.floor(rng() * 19); a[1]!.stats.SPD = 6 + Math.floor(rng() * 19); a[2]!.stats.SPD = 3 + Math.floor(rng() * 24);
       const b = a[2]!; b.hp = Math.ceil(b.stats.HP * pick([1, 0.7, 0.5, 0.3, 0.2]));
-    }, undefined, () => { throw new Error('RNG'); });
+    }, undefined, mulberry32(seed * 104729 + 7)); // R2: serangan biasa memakai kena/kritis ber-seed; Meteor dan Perlindungan tetap tanpa RNG (invarian di bawah)
     stats.fights++;
     let lastBoss = '', calmSinceFall = -1, sinceShift = 0, firstCall = true, phase = 1, inWindowBossCmds: string[] = [];
     for (let step = 0; step < 500 && !e.snapshot().outcome; step++) {

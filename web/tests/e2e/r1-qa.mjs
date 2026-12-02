@@ -131,7 +131,7 @@ try {
     await press(page, 'ArrowDown', 6, 60);
     await page.screenshot({ path: resolve(outDir, 'r1_battle_velthia_skills_c7.png') });
     const skillTexts = await page.evaluate(() => window.__tfbt.sceneTexts('BattleScene'));
-    check('C7: Submenu Jurus Velthia menampilkan Kembali tanpa terpotong', skillTexts.includes('Kembali') && skillTexts.includes('▲'), JSON.stringify(skillTexts));
+    check('C7: Submenu Jurus Velthia menampilkan Kembali tanpa terpotong', skillTexts.includes('Kembali') && !skillTexts.includes('Selaras Langkah'), JSON.stringify(skillTexts)); // R2 (K8): maks 3 jurus aktif, jadi daftar muat tanpa gulir
     check('Zero console/page errors during browser QA', errors.length === 0, errors.join('; '));
   } finally {
     await browser.close();

@@ -31,6 +31,7 @@ function win(e: BattleEngine, strategy: 'interrupt' | 'guard' | 'reckless' = 'in
     if (e.current.side === 'enemy') act(e, enemyAI(e.current));
     else {
       const boss = e.snapshot().actors.find(a => a.id === 'B01')!;
+      if (strategy !== 'reckless' && (e.current.gema ?? 0) >= 100) { act(e, 'gema_takdir'); continue; } // R2 (K7): Gema Takdir bagian dari kit standar
       act(e, strategy !== 'reckless' && boss.intent === 'sweep' ? strategy === 'interrupt' && e.current.mp >= 4 ? 'ground_slam' : 'defend' : 'attack');
     }
   }
@@ -38,8 +39,8 @@ function win(e: BattleEngine, strategy: 'interrupt' | 'guard' | 'reckless' = 'in
 }
 
 describe('Mournfang pattern, response window and difficulty', () => {
-  it('has twice the tutorial HP, slower SPD, and begins with a normal strike', () => {
-    const { battle } = session(); expect(MOURNFANG_STATS.HP).toBe(224); expect(battle.engine.current.id).toBe('C01');
+  it('has more than twice the tutorial HP, slower SPD, and begins with a normal strike', () => {
+    const { battle } = session(); expect(MOURNFANG_STATS.HP).toBe(255); expect(battle.engine.current.id).toBe('C01'); // R2: HP disetel ulang lewat simulasi (dulu 224 = 2x Hollowling)
     expect(enemyAI(battle.engine.snapshot().actors[1])).toBe('attack');
   });
   it('normal -> windup -> sweep -> recover repeats with a full player action between each', () => {
@@ -51,7 +52,7 @@ describe('Mournfang pattern, response window and difficulty', () => {
     const e = session().battle.engine; act(e, 'attack'); act(e, 'attack'); act(e, 'attack');
     const hp = e.snapshot().actors[0]!.hp; act(e, 'boss_windup'); expect(e.current.hp).toBe(hp);
     expect(intentHint(e.snapshot().actors[1]!)).toContain('Bertahan'); const turn = e.snapshot().turn;
-    act(e, 'defend'); expect(act(e, 'boss_sweep').amount).toBe(13); expect(e.snapshot().turn).toBe(turn + 2);
+    act(e, 'defend'); expect(act(e, 'boss_sweep').amount).toBe(16); /* R2: Mournfang ATK 21 */ expect(e.snapshot().turn).toBe(turn + 2);
   });
   it('engine rejects skipping telegraph, boss moves from the player and stale contacts', () => {
     const e = session().battle.engine; expect(e.prepare('boss_sweep', 1)).toBeNull(); act(e, 'attack');

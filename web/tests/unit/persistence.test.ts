@@ -6,7 +6,7 @@ import { MemoryStorage } from '../../src/game/systems/StorageAdapter';
 import { SAVE_STORAGE_PREFIX } from '../../src/game/config/constants';
 import { applyReward } from '../../src/game/rpg/progression';
 import { HOLLOWLING_REWARD } from '../../src/game/rpg/definitions';
-import { equip, unlockSkill, useItem } from '../../src/game/rpg/actions';
+import { equip, useItem } from '../../src/game/rpg/actions';
 
 const key = `${SAVE_STORAGE_PREFIX}slot1`;
 function legacy(extra: Record<string, unknown> = {}) {
@@ -75,7 +75,7 @@ describe('Versioned saves, migration, backups and failures', () => {
   });
   it('all progression, skills, equipment, vitals, flags, chest, NPC, position and currency round trip', () => {
     let d = applyReward(createNewGameData(), HOLLOWLING_REWARD).data; d.items.potion = 1; d.vitals!.hp = 20;
-    const used = useItem(d, 'potion'); if (!used.ok) throw new Error(); const skill = unlockSkill(used.data, 'heavy_grip'); if (!skill.ok) throw new Error(); const gear = equip(skill.data, 'armor', null); if (!gear.ok) throw new Error(); d = gear.data;
+    const used = useItem(d, 'potion'); if (!used.ok) throw new Error(); const skill = used; /* R2 (K8): poin jurus dihapus */ const gear = equip(skill.data, 'armor', null); if (!gear.ok) throw new Error(); d = gear.data;
     d.flags['story.c1_awake'] = true; d.flags['story.c1_nambo'] = true; d.flags['c1.loop_noticed'] = true; d.flags['story.c1_loop'] = true; d.flags['reward.c1_chest_potion.claimed'] = true; d.flags['battle.first_hollowling'] = true; d.flags['c1.hollowling_victory_seen'] = true; d.storyBeat = 'C1-04-DONE'; d.world.forestWrapCount = 2; d.position = { x: 832, y: 100, facing: 'down' };
     const repo = new SaveRepository(new MemoryStorage()); expect(repo.write('slot3', d).ok).toBe(true); const loaded = repo.read('slot3'); if (loaded.status !== 'ok') throw new Error(); expect(loaded.data).toEqual(d); expect(validateGameStateData(loaded.data)).toEqual(d);
   });

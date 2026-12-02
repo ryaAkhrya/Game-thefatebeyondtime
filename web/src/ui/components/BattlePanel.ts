@@ -1,7 +1,8 @@
 import type Phaser from 'phaser';
 import type { IntentEvent } from '../../game/core/InputManager';
 import { COLORS } from '../../game/config/palette';
-import { aegisStatus, type BattleActor, type BattleEngine, type Command } from '../../game/combat/BattleEngine';
+import { GEMA, aegisStatus, type BattleActor, type BattleEngine, type Command } from '../../game/combat/BattleEngine';
+import { PLAYER_MOVES } from '../../game/rpg/moves';
 import { AEGIS_SKILL_INFO } from '../../game/combat/aegis';
 import { MenuList, type MenuItem } from './MenuList';
 import { bar } from './frame';
@@ -9,25 +10,28 @@ import { TYPE, Ui } from '../kit/ui';
 import { uiSfx } from '../kit/sfx';
 import type { RewardReceipt } from '../../game/rpg/progression';
 import { UNKNOWN_LABEL } from '../../game/story/identity';
-import { VELTHIA_SKILLS } from '../../game/rpg/velthia';
 
 export const BATTLE_BAND = { y: 388, h: 152 } as const;
-const STATUS_LABEL: Record<string, string> = { poison: 'Racun', stun: 'Pingsan', atk_up: 'Serang+', def_up: 'Tahan+', shield: 'Selubung', regen: 'Pulih', concord: 'Selaras', chrono_guard: 'Tertutup', aegis: 'Perlindungan' };
+const STATUS_LABEL: Record<string, string> = { poison: 'Racun', stun: 'Pingsan', atk_up: 'Serang+', def_up: 'Tahan+', shield: 'Selubung', regen: 'Pulih', concord: 'Selaras', chrono_guard: 'Tertutup', aegis: 'Perlindungan',
+  spd_down: 'Lambat', atk_down: 'Serang−', def_down: 'Tahan−', acc_down: 'Silau' };
 /** Label status; Perlindungan tidak berkurang per giliran sehingga tanpa hitungan. */
 const chip = (st: { id: string; turns: number }): string => st.id === 'aegis' ? (STATUS_LABEL.aegis ?? 'Perlindungan') : `${STATUS_LABEL[st.id] ?? st.id} ${st.turns}`;
-type SkillTarget = 'enemy' | 'ally' | 'allies' | 'yaric';
+type SkillTarget = 'enemy' | 'ally' | 'allies' | 'yaric' | 'self';
 /** Tabel jurus untuk menu: label, MP, deskripsi, jenis target. Jurus Velthia diambil dari rpg/velthia.ts (satu sumber). */
 const SKILL_UI: Record<string, { label: string; mp: number; desc: string; target: SkillTarget }> = {
-  ground_slam: { label: 'Ground Slam', mp: 4, desc: '4 MP. Hantaman tanah, kerusakan fisik lebih besar.', target: 'enemy' },
-  ranting_nakal: { label: 'Ranting Nakal', mp: 3, desc: '3 MP. Sihir daun; dapat memutus kuda-kuda Veyrath.', target: 'enemy' },
-  bukan_aku: { label: 'Bukan Aku!', mp: 2, desc: '2 MP. Lindungi satu anggota party.', target: 'ally' },
-  tunas_bandel: { label: 'Tunas Bandel', mp: 4, desc: '4 MP. Pulihkan 24 HP satu anggota.', target: 'ally' },
-  ...Object.fromEntries(VELTHIA_SKILLS.map(v => [v.id, { label: v.name, mp: v.mp, desc: v.description, target: v.target }])),
+  // R2 (K8): satu sumber jurus pemain (rpg/moves.ts).
+  ...Object.fromEntries(Object.values(PLAYER_MOVES).map(m => [m.id, { label: m.name, mp: m.mp, desc: m.description, target: m.target }])),
   // Phase 8: Ultimate Velthia. Tanpa MP (sumber daya aegis), menaungi seluruh sekutu: tanpa pilih target.
   velthia_aegis: { label: AEGIS_SKILL_INFO.name, mp: 0, desc: AEGIS_SKILL_INFO.description, target: 'allies' },
 };
 /** Perintah yang menargetkan sekutu (Potion + jurus bertarget ally). */
-const targetKind = (command: string): SkillTarget => command === 'potion' ? 'ally' : SKILL_UI[command]?.target ?? 'enemy';
+const targetKind = (command: string, actorId?: string): SkillTarget => command === 'potion' ? 'ally' : command === 'gema_takdir' ? (actorId === 'C01' ? 'enemy' : 'allies') : SKILL_UI[command]?.target ?? 'enemy';
+/** R2 (K7): Gema Takdir per karakter. */
+const GEMA_UI: Record<string, { name: string; desc: string }> = {
+  C01: { name: 'Tebasan Tanpa Nama', desc: 'Gema Takdir. Tebasan penuh ke satu musuh: pasti kena, pasti kritis.' },
+  C03: { name: 'Keajaiban Kecil', desc: 'Gema Takdir. Pulihkan 40% HP seluruh sekutu, hapus pengaruh buruk, dan beri Pulih 3 giliran.' },
+  C02: { name: 'Titah Fajar', desc: 'Gema Takdir. Sihir cahaya ke semua musuh dan Serang+ untuk seluruh sekutu selama 3 giliran.' },
+};
 const DANGER: Record<string, { text: string; danger: boolean }> = {
   sweep: { text: 'SAPUAN!', danger: true }, knight_thrust: { text: 'TUSUKAN!', danger: true }, chrono_slam: { text: 'HANTAMAN!', danger: true },
   chrono_sweep: { text: 'SAPUAN!', danger: true }, chrono_charge: { text: 'MENGUMPULKAN', danger: false }, chrono_guard: { text: 'BERTAHAN', danger: false },
@@ -188,8 +192,13 @@ export class BattlePanel {
         bar(ui, x0 + 26, ry + 6, 168, 5, v / Math.max(1, max), color, DEPTH + 2).forEach(o => put(o));
         put(ui.text(x0 + cardW, ry, `${v} / ${max}`, { size: TYPE.small, originX: 1, weight: '600', depth: DEPTH + 2 }));
       };
-      row('HP', a.hp, a.stats.HP, a.hp / a.stats.HP < 0.3 ? COLORS.danger : COLORS.bitterLime, y + 24);
-      row('MP', a.mp, a.stats.MP, COLORS.mp, y + 42);
+      row('HP', a.hp, a.stats.HP, a.hp / a.stats.HP < 0.3 ? COLORS.danger : COLORS.bitterLime, y + 21);
+      row('MP', a.mp, a.stats.MP, COLORS.mp, y + 37);
+      // R2 (K7): gauge Gema Takdir tipis di bawah MP.
+      const g = Math.max(0, Math.min(GEMA.max, a.gema ?? 0));
+      put(ui.text(x0, y + 53, 'Gema', { size: TYPE.tiny, color: g >= GEMA.max ? COLORS.bitterLime : COLORS.paperDim, depth: DEPTH + 2 }));
+      bar(ui, x0 + 34, y + 59, 160, 3, g / GEMA.max, g >= GEMA.max ? COLORS.bitterLime : COLORS.warn, DEPTH + 2).forEach(o => put(o));
+      if (g >= GEMA.max) put(ui.text(x0 + cardW, y + 53, 'SIAP ✦', { size: TYPE.tiny, originX: 1, weight: '700', color: COLORS.bitterLime, depth: DEPTH + 2 }));
     });
   }
 
@@ -208,9 +217,10 @@ export class BattlePanel {
       : mode === 'item'
         ? [{ id: 'potion', label: 'Potion', command: 'potion', right: `×${count}` }, { id: 'back', label: 'Kembali' }]
         : [...(aegisUp ? [{ id: 'velthia_aegis', label: 'Perlindungan', command: 'velthia_aegis' as Command, right: 'Siap' }] : []),
+          ...((engine.current.gema ?? 0) >= GEMA.max && GEMA_UI[engine.current.id] ? [{ id: 'gema_takdir', label: GEMA_UI[engine.current.id]!.name, command: 'gema_takdir' as Command, right: '✦' }] : []),
           { id: 'attack', label: 'Serang', command: 'attack' }, { id: 'skill', label: 'Jurus' }, { id: 'item', label: 'Barang' }, { id: 'defend', label: 'Bertahan', command: 'defend' }, ...(aegisUp ? [] : [{ id: 'run', label: 'Kabur', command: 'run' as Command }])]; // saat Perlindungan naik ke menu utama, Kabur (selalu nonaktif pada boss) dilepas agar enam baris tidak terpotong
     const reason = (command: Command): string | null => {
-      const kind = targetKind(command);
+      const kind = targetKind(command, engine.current.id);
       if (this.duo && kind === 'ally') {
         const allies = state.actors.filter(a => a.side === 'player' && (a.hp > 0 || (command === 'potion' && state.revivePotion)));
         if (allies.some(a => engine.unavailable(command, a.id) === null)) return null;
@@ -224,6 +234,7 @@ export class BattlePanel {
         defend: 'Kurangi kerusakan separuh hingga giliran berikutnya.', run: 'Mencoba meninggalkan pertarungan.',
         ground_slam: '4 MP. Hantaman tanah, kerusakan fisik lebih besar.', potion: 'Pulihkan hingga 36 HP satu anggota.', back: 'Kembali ke perintah.',
         ...Object.fromEntries(Object.entries(SKILL_UI).map(([id, v]) => [id, v.desc])),
+        gema_takdir: GEMA_UI[engine.current.id]?.desc ?? '',
       };
       this.say(item.disabledHint ?? descriptions[item.id] ?? '');
     };
@@ -393,8 +404,8 @@ export class BattlePanel {
 
   private chooseTarget(engine: BattleEngine, command: Command, sourceMode: 'main' | 'skill' | 'item'): void {
     if (command === 'defend' || command === 'run') { this.onAction(command); return; }
-    const kind = targetKind(command);
-    if (kind === 'allies') { this.onAction(command); return; } // seluruh sekutu: tanpa pilih target
+    const kind = targetKind(command, engine.current.id);
+    if (kind === 'allies' || kind === 'self') { this.onAction(command); return; } // seluruh sekutu / diri sendiri: tanpa pilih target
     const ally = kind !== 'enemy';
     const snap = engine.snapshot();
     const candidates = snap.actors.filter(a => a.side === (ally ? 'player' : 'enemy') && (a.hp > 0 || (command === 'potion' && !!snap.revivePotion)) && (kind !== 'yaric' || a.id === 'C01'));

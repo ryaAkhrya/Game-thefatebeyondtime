@@ -31,11 +31,15 @@ export class BattleSession {
   readonly seed: number;
   private godMode = false;
   lastReceipt: RewardReceipt | null = null;
-  constructor(private readonly gameState: GameState, readonly encounter: EncounterId = 'hollowling', options: { seed?: number; godMode?: boolean } = {}) {
+  /** Hanya untuk tes unit (tests/unit/setup.ts): RNG tetap bila tidak ada `seed` eksplisit. Game tidak pernah mengisinya. */
+  static defaultRandom: (() => number) | null = null;
+  private readonly random: (() => number) | undefined;
+  constructor(private readonly gameState: GameState, readonly encounter: EncounterId = 'hollowling', options: { seed?: number; godMode?: boolean; random?: () => number } = {}) {
     const checkpoint = gameState.snapshot();
     if (!checkpoint) throw new Error('Battle requires an active game');
     this.seed = options.seed ?? ((Date.now() ^ Math.floor(Math.random() * 0xffffffff)) >>> 0);
     this.godMode = !!options.godMode;
+    this.random = options.random ?? (options.seed === undefined ? BattleSession.defaultRandom ?? undefined : undefined);
     if (encounter === 'mournfang' && !checkpoint.flags[FIRST_HOLLOWLING_FLAG]) throw new Error('Mournfang requires the completed Hollowling encounter');
     if (['duo_tutorial', 'forest2_patrol', 'veyrath'].includes(encounter) && (checkpoint.chapter !== 'II' || checkpoint.area !== 'forest_2' || !checkpoint.flags[C2.torvan] || checkpoint.party.join() !== 'C01,C03')) throw new Error('Chapter II battle requires joined party');
     if (encounter === 'veyrath' && (!checkpoint.flags[C2.tutorial] || !checkpoint.flags[C2.secondMarker])) throw new Error('Veyrath requires the old route');
@@ -55,14 +59,14 @@ export class BattleSession {
     yaric.name = isNameKnown(this.checkpoint.flags) ? TRUE_NAME : UNKNOWN_SELF; // nama hanya tampil setelah identitas terungkap
     yaric.hp = this.checkpoint.vitals?.hp ?? stats.HP;
     yaric.mp = this.checkpoint.vitals?.mp ?? stats.MP;
-    yaric.skills = [...this.checkpoint.rpg.characters.C01!.unlockedSkills];
+    yaric.skills = [...this.checkpoint.rpg.characters.C01!.moves]; // R2 (K8): maks 3 jurus aktif
     const players = [yaric];
     for (const id of this.checkpoint.party) {
       if (id === 'C01') continue;
       const memberStats = effectiveStats(this.checkpoint, id);
       const member = actor(id, 'player', memberStats), vitals = memberVitals(this.checkpoint, id)!;
       member.hp = vitals.hp; member.mp = vitals.mp;
-      member.skills = [...this.checkpoint.rpg.characters[id]!.unlockedSkills]; players.push(member);
+      member.skills = [...this.checkpoint.rpg.characters[id]!.moves]; players.push(member);
     }
     const enemies = this.enemyIds.map(id => actor(id, 'enemy', id === 'C04' ? VARLGRIM_STATS : id === 'M06' ? (this.encounter === 'fortress_aegis_trial' ? RIFTBORN_TRIAL_STATS : this.enemyIds.length > 1 ? RIFTBORN_PAIR_STATS : RIFTBORN_STATS) : id === 'M04' ? (this.enemyIds.length > 1 ? GRAVORN_PAIR_STATS : GRAVORN_STATS) : id === 'B01' ? MOURNFANG_STATS : id === 'B02' ? VEYRATH_STATS : id === 'B03' ? CHRONOLITH_STATS
       : id === 'M05' ? OATHGUARD_STATS : id === 'M02' ? BRIAROOT_STATS : id === 'M03' ? WISPLET_STATS : HOLLOWLING_STATS));
@@ -73,7 +77,7 @@ export class BattleSession {
       if (this.encounter === 'fortress_aegis_trial' || this.encounter === 'varlgrim') velthia.aegis = AEGIS.fullCharge; // muatan penuh saat masuk
     }
     if (this.checkpoint.chapter === 'III' || this.checkpoint.chapter === 'IV') for (const p of players) if (p.hp <= 0) p.hp = Math.max(1, Math.ceil(p.stats.HP * REVIVE_FRACTION)); // pertahanan: save lama dengan 0 HP tidak menjebak
-    return new BattleEngine([...players, ...enemies], this.checkpoint.items, this.encounter === 'forest2_patrol' || this.encounter === 'temple_oathguard' || this.encounter === 'temple_mixed', undefined, { revivePotion: isChapter4Encounter(this.encounter), seed: this.seed, godMode: this.godMode });
+    return new BattleEngine([...players, ...enemies], this.checkpoint.items, this.encounter === 'forest2_patrol' || this.encounter === 'temple_oathguard' || this.encounter === 'temple_mixed', this.random, { revivePotion: isChapter4Encounter(this.encounter), seed: this.seed, godMode: this.godMode, tutorial: this.encounter === 'hollowling' && !this.checkpoint.flags[FIRST_HOLLOWLING_FLAG] });
   }
   setGodMode(on: boolean): void {
     this.godMode = on;

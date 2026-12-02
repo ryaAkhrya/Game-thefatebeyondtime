@@ -10,7 +10,7 @@ import { createNewGameData, GameState, validateGameStateData, type GameStateData
 import { MOURNFANG_FLAG, MOURNFANG_VICTORY_SEEN, FIRST_HOLLOWLING_FLAG } from '../../src/game/combat/encounters';
 import { joinTorvan, restChapter2Party } from '../../src/game/rpg/party';
 import { applyReward, effectiveStats } from '../../src/game/rpg/progression';
-import { unlockSkill, useItem } from '../../src/game/rpg/actions';
+import { useItem } from '../../src/game/rpg/actions';
 import { BattleEngine, YARIC_STATS, actor, enemyAI, turnOrder, type Command } from '../../src/game/combat/BattleEngine';
 import { BRIAROOT_STATS, DUO_REWARD, VEYRATH_STATS } from '../../src/game/combat/encounters';
 import { BattleSession } from '../../src/game/combat/BattleSession';
@@ -86,20 +86,18 @@ describe('Torvan party, battle, progression and persistence', () => {
     expect(old.partyVitals).toBeUndefined(); expect(old.rpg.characters.C03).toBeUndefined();
     const next = joinTorvan(old);
     expect(next.party).toEqual(['C01', 'C03']); expect(next.flags[C2.torvan]).toBe(true);
-    expect(next.items.twig_staff).toBe(1); expect(next.rpg.characters.C03?.unlockedSkills).toEqual(['ranting_nakal', 'bukan_aku']);
+    expect(next.items.twig_staff).toBe(1); expect(next.rpg.characters.C03?.moves).toEqual(['ranting_nakal', 'bukan_aku', 'tunas_bandel']);
     expect(next.partyVitals?.C03.hp).toBe(effectiveStats(next, 'C03').HP);
     expect(validateGameStateData(next)).not.toBeNull(); expect(joinTorvan(next)).toEqual(next);
     expect(old.party).toEqual(['C01']);
   });
   it('unlocks Torvan healing after progression and applies shared Potion to the selected ally only', () => {
     const d = joined(); d.items.potion = 1;
-    expect(unlockSkill(d, 'tunas_bandel', 'C03').ok).toBe(false);
+    expect(d.rpg.characters.C03!.moves).toContain('tunas_bandel'); // R2 (K8): langsung terbuka, tanpa poin jurus
     const progressed = applyReward(d, DUO_REWARD).data;
-    const unlocked = unlockSkill(progressed, 'tunas_bandel', 'C03');
-    expect(unlocked.ok).toBe(true);
-    if (!unlocked.ok) return;
-    expect(unlocked.data.rpg.characters.C03!.skillPoints).toBe(0);
-    expect(unlocked.data.rpg.characters.C03!.unlockedSkills).toContain('tunas_bandel');
+    const unlocked = { ok: true as const, data: progressed };
+    expect(progressed.rpg.characters.C03!.pendingMoves).toEqual(['getah_lengket']); // jurus ke-4 menunggu keputusan pemain
+    expect(unlocked.data.rpg.characters.C03!.moves).toContain('tunas_bandel');
     const hurt = structuredClone(unlocked.data); hurt.partyVitals!.C03.hp -= 30;
     const potion = useItem(hurt, 'potion', 'C03');
     expect(potion.ok).toBe(true);
@@ -108,7 +106,7 @@ describe('Torvan party, battle, progression and persistence', () => {
     expect(potion.data.vitals).toEqual(hurt.vitals);
     expect(potion.data.items.potion).toBe((hurt.items.potion ?? 0) - 1);
     const yaric = actor('C01', 'player', YARIC_STATS); yaric.hp -= 30; yaric.stats.SPD = 1;
-    const torvan = actor('C03', 'player', effectiveStats(unlocked.data, 'C03')); torvan.skills = unlocked.data.rpg.characters.C03!.unlockedSkills;
+    const torvan = actor('C03', 'player', effectiveStats(unlocked.data, 'C03')); torvan.skills = unlocked.data.rpg.characters.C03!.moves;
     const briaroot = actor('M02', 'enemy', BRIAROOT_STATS);
     const battle = new BattleEngine([yaric, torvan, briaroot]);
     const heal = doTurn(battle, 'tunas_bandel', 'C01');
@@ -167,10 +165,18 @@ describe('Torvan party, battle, progression and persistence', () => {
     const yaric = actor('C01', 'player', { ...YARIC_STATS, SPD: 1 }); yaric.hp = 1;
     const torvan = actor('C03', 'player', { ...YARIC_STATS, SPD: 2 });
     const briaroot = actor('M02', 'enemy', { ...BRIAROOT_STATS, SPD: 20 });
-    const e = new BattleEngine([yaric, torvan, briaroot], {}, false, () => 0);
+    const e = new BattleEngine([yaric, torvan, briaroot], {}, false);
+    expect(enemyAI(e.current)).toBe('attack'); // RNG tes 0.5: Briaroot memakai Duri ke anggota pertama
     doTurn(e, 'attack'); expect(e.snapshot().outcome).toBeNull(); expect(e.current.id).toBe('C03');
     expect(e.snapshot().actors.find(a => a.id === 'C01')!.hp).toBe(0);
     expect(e.snapshot().actors.find(a => a.id === 'C03')!.statuses).toEqual([]);
+    // R2: racun datang dari jurus Spora dan hanya menempel pada targetnya (RNG 0: Spora ke anggota ber-HP terendah)
+    const y2 = actor('C01', 'player', { ...YARIC_STATS, SPD: 1 }); y2.hp = 30;
+    const t2 = actor('C03', 'player', { ...YARIC_STATS, SPD: 2 });
+    const e2 = new BattleEngine([y2, t2, actor('M02', 'enemy', { ...BRIAROOT_STATS, SPD: 20 })], {}, false, () => 0);
+    expect(enemyAI(e2.current)).toBe('spora'); doTurn(e2, 'spora');
+    expect(e2.snapshot().actors.find(a => a.id === 'C01')!.statuses.map(s => s.id)).toEqual(['poison']);
+    expect(e2.snapshot().actors.find(a => a.id === 'C03')!.statuses).toEqual([]);
   });
   it('Veyrath uses guard, warned thrust and magic break instead of Mournfang sweep', () => {
     const yaric = actor('C01', 'player', YARIC_STATS), torvan = actor('C03', 'player', effectiveStats(joined(), 'C03'));

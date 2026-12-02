@@ -37,8 +37,7 @@ import { AVELORIA_C4_SPAWN } from './game/world/aveloriaC4';
 import { C3 } from './game/story/chapter3Flags';
 import { TEMPLE_BATTLE_RETURN, TEMPLE_FROM_FOREST } from './game/world/templeMaps';
 import type { GameStateData } from './game/systems/GameState';
-import { equip, skillUnlockReason, unlockSkill } from './game/rpg/actions';
-import { SKILLS } from './game/rpg/definitions';
+import { equip } from './game/rpg/actions';
 
 /**
  * QA saja: bentuk "pemain yang wajar" memakai aksi RPG asli game (sama dengan menu Perlengkapan/Pohon Jurus): pakai zirah Benteng yang dimiliki
@@ -49,14 +48,7 @@ function qaBuildData(data: GameStateData): GameStateData {
   for (const [id, item] of [['C01', 'warden_plate'], ['C02', 'keeper_robe']] as const) {
     if ((d.items[item] ?? 0) > 0 && d.rpg.characters[id]) { const r = equip(d, 'armor', item, id); if (r.ok) d = r.data; }
   }
-  for (const id of ['C01', 'C02']) {
-    for (let progress = true; progress;) {
-      progress = false;
-      for (const sk of SKILLS) {
-        if (sk.cost > 0 && d.rpg.characters[id] && skillUnlockReason(d, sk.id, id) === null) { const r = unlockSkill(d, sk.id, id); if (r.ok) { d = r.data; progress = true; } }
-      }
-    }
-  }
+  // R2 (K8): poin jurus sudah dihapus; pasif dilebur ke stat level, jadi tidak ada yang perlu dibelanjakan.
   return d;
 }
 
@@ -320,7 +312,7 @@ function boot(): void {
         /** QA: pakai zirah Benteng yang dimiliki dan belanjakan poin jurus (aksi RPG asli); kembalikan ringkasan. */
         build: () => {
           const d = qaBuildData(services.gameState.snapshot()!); services.gameState.load(d);
-          const c = (id: string): unknown => ({ equipment: d.rpg.characters[id]?.equipment, skills: d.rpg.characters[id]?.unlockedSkills, points: d.rpg.characters[id]?.skillPoints });
+          const c = (id: string): unknown => ({ equipment: d.rpg.characters[id]?.equipment, moves: d.rpg.characters[id]?.moves, pending: d.rpg.characters[id]?.pendingMoves });
           return { C01: c('C01'), C02: c('C02') };
         },
         /** QA: ubah HP satu aktor battle (mis. Varlgrim ke 30% untuk menguji fase meteor tanpa memainkan seluruh pertarungan). */

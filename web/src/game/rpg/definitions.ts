@@ -14,10 +14,19 @@ export interface ProgressionProfile {
   id: string; classId: ClassId; base: Stats; growth: Stats; thresholds: readonly number[];
   /** Opsional: pertumbuhan per level SESUDAH `lateFromLevel` (level di atasnya memakai ini; level <= lateFromLevel tetap memakai `growth`). */
   lateGrowth?: Stats; lateFromLevel?: number;
+  /**
+   * R2 (P3): bonus pasif lama (dulu dibeli dengan poin jurus) dilebur ke pertumbuhan. Bonus berlaku mulai `level`,
+   * pada jadwal yang sama dengan saat pasif itu paling cepat bisa dibuka dengan poin jurus.
+   */
+  levelBonuses?: readonly { level: number; bonus: Partial<Stats>; from: string }[];
 }
+/**
+ * R2 (K8): `moves` = jurus aktif (maks 3), `knownMoves` = semua yang pernah dipelajari (termasuk yang dilupakan/ditolak; untuk
+ * NPC Pengingat Jurus), `pendingMoves` = jurus baru yang menunggu keputusan pemain. Poin jurus dihapus.
+ */
 export interface CharacterProgress {
   classId: ClassId; level: number; exp: number; baseStats: Stats;
-  skillPoints: number; unlockedSkills: string[]; equipment: Record<EquipmentSlot, string | null>;
+  moves: string[]; knownMoves: string[]; pendingMoves: string[]; equipment: Record<EquipmentSlot, string | null>;
 }
 export interface RpgState { gold: number; characters: Record<string, CharacterProgress> }
 export const MAX_GOLD = 999999;
@@ -28,6 +37,11 @@ export const YARIC_PROFILE: ProgressionProfile = {
   growth: { HP: 12, MP: 2, ATK: 3, DEF: 1, MAG: 1, MDEF: 1, SPD: 1 },
   // Level 6-10 (DRAFT): tetap penyerang fisik berat, tetapi ATK/HP tumbuh lebih pelan agar kerusakan tidak meledak.
   lateGrowth: { HP: 11, MP: 2, ATK: 2, DEF: 1, MAG: 1, MDEF: 1, SPD: 1 }, lateFromLevel: 5,
+  levelBonuses: [
+    { level: 2, bonus: { ATK: 2 }, from: 'heavy_grip' }, { level: 3, bonus: { DEF: 2 }, from: 'firm_stance' },
+    { level: 5, bonus: { ATK: 2 }, from: 'keen_edge' }, { level: 6, bonus: { HP: 14, MP: 3 }, from: 'deep_breath' },
+    { level: 8, bonus: { DEF: 1, MDEF: 2, SPD: 1 }, from: 'veteran_poise' },
+  ],
   thresholds: LEVEL_THRESHOLDS,
 };
 /** ASSUMPTION / DRAFT: Torvan starts below Yaric's physical power, with faster support turns. */
@@ -45,6 +59,11 @@ export const VELTHIA_PROFILE: ProgressionProfile = {
   growth: { HP: 8, MP: 4, ATK: 1, DEF: 1, MAG: 2, MDEF: 2, SPD: 1 },
   // Level 6-10 (DRAFT): tetap rapuh (HP rendah); MAG tumbuh pelan agar Denyut/Pulih tidak melonjak, MDEF tetap unggul.
   lateGrowth: { HP: 7, MP: 3, ATK: 0, DEF: 1, MAG: 1, MDEF: 2, SPD: 1 }, lateFromLevel: 5,
+  levelBonuses: [
+    { level: 2, bonus: { MAG: 2 }, from: 'gentle_light' }, { level: 3, bonus: { DEF: 1, MDEF: 2 }, from: 'royal_poise' },
+    { level: 5, bonus: { MP: 6 }, from: 'clear_mind' }, { level: 7, bonus: { HP: 10, MDEF: 2 }, from: 'calm_veil' },
+    { level: 9, bonus: { MAG: 2 }, from: 'echo_focus' },
+  ],
   thresholds: LEVEL_THRESHOLDS,
 };
 export const PROFILES: Readonly<Record<string, ProgressionProfile>> = { C01: YARIC_PROFILE, C03: TORVAN_PROFILE, C02: VELTHIA_PROFILE };
@@ -73,29 +92,5 @@ export const ITEMS: Readonly<Record<string, ItemDefinition>> = {
   keeper_robe: { id: 'keeper_robe', name: 'Jubah Pengawas', description: 'Jubah tenun para pengawas Benteng. DEF +2, MDEF +4. Hanya untuk penyihir kerajaan. Data DRAF.', kind: 'equipment', slot: 'armor', classes: ['royal_mage'], bonus: { DEF: 2, MDEF: 4 }, buy: 0, sell: 0, sellable: false },
 };
 export const STARTER_ITEMS = { yaric_greatsword: 1, travel_coat: 1 };
-export interface SkillDefinition { id: string; name: string; classId: ClassId; level: number; cost: number; prerequisite?: string; bonus?: Partial<Stats>; description: string }
-export const SKILLS: readonly SkillDefinition[] = [
-  { id: 'ground_slam', name: 'Ground Slam', classId: 'swordsman', level: 1, cost: 0, description: 'Jurus awal. 4 MP, hantaman tanah fisik. Sudah terbuka.' },
-  { id: 'heavy_grip', name: 'Hantaman Berat', classId: 'swordsman', level: 2, cost: 1, prerequisite: 'ground_slam', bonus: { ATK: 2 }, description: 'DRAF: pasif ATK +2. Perlu level 2 dan 1 poin jurus.' },
-  { id: 'firm_stance', name: 'Kuda-kuda Kukuh', classId: 'swordsman', level: 2, cost: 1, prerequisite: 'ground_slam', bonus: { DEF: 2 }, description: 'DRAF: pasif DEF +2. Perlu level 2 dan 1 poin jurus.' },
-  { id: 'ranting_nakal', name: 'Ranting Nakal', classId: 'mage', level: 1, cost: 0, description: '3 MP. Sihir daun tunggal; efektif pada musuh berpelindung.' },
-  { id: 'bukan_aku', name: 'Bukan Aku!', classId: 'mage', level: 1, cost: 0, description: '2 MP. Naikkan pertahanan satu sekutu hingga ia selesai bertindak.' },
-  { id: 'tunas_bandel', name: 'Tunas Bandel', classId: 'mage', level: 2, cost: 1, prerequisite: 'ranting_nakal', description: '4 MP. Pulihkan 24 HP satu sekutu. DRAF.' },
-  // Velthia: lima perintah MP terbuka otomatis menurut level (cost 0); dua pasif DRAF memakai poin jurus. Detail MP/target di velthia.ts.
-  { id: 'velthia_pulse', name: 'Denyut Telapak', classId: 'royal_mage', level: 1, cost: 0, description: '2 MP. Serangan sihir satu musuh dari telapak tangan.' },
-  { id: 'velthia_mend', name: 'Sentuhan Pulih', classId: 'royal_mage', level: 1, cost: 0, description: '4 MP. Pulihkan HP satu sekutu.' },
-  { id: 'velthia_ward', name: 'Selubung Kecil', classId: 'royal_mage', level: 2, cost: 0, description: '5 MP. Selubung penyerap kerusakan pada satu sekutu.' },
-  { id: 'velthia_bloom', name: 'Mekar Rimba', classId: 'royal_mage', level: 3, cost: 0, description: '7 MP. Pemulihan bertahap untuk seluruh sekutu.' },
-  { id: 'velthia_concord', name: 'Selaras Langkah', classId: 'royal_mage', level: 4, cost: 0, description: '6 MP. Perkuat serangan Yaric berikutnya dan pulihkan 4 MP-nya.' },
-  { id: 'gentle_light', name: 'Cahaya Lembut', classId: 'royal_mage', level: 2, cost: 1, prerequisite: 'velthia_mend', bonus: { MAG: 2 }, description: 'DRAF: pasif MAG +2 (pulih dan sihir lebih kuat). Perlu level 2 dan 1 poin jurus.' },
-  { id: 'royal_poise', name: 'Sikap Kerajaan', classId: 'royal_mage', level: 2, cost: 1, prerequisite: 'velthia_ward', bonus: { DEF: 1, MDEF: 2 }, description: 'DRAF: pasif DEF +1, MDEF +2. Perlu level 2 dan 1 poin jurus.' },
-  // Phase 8 (level 5-9, DRAF): pasif kecil agar poin jurus tambahan bermakna. Semua cost 1 dan berantai pada pasif yang sudah ada.
-  { id: 'keen_edge', name: 'Ketajaman Bilah', classId: 'swordsman', level: 5, cost: 1, prerequisite: 'heavy_grip', bonus: { ATK: 2 }, description: 'DRAF: pasif ATK +2. Perlu Hantaman Berat, level 5 dan 1 poin jurus.' },
-  { id: 'deep_breath', name: 'Napas Panjang', classId: 'swordsman', level: 6, cost: 1, prerequisite: 'firm_stance', bonus: { HP: 14, MP: 3 }, description: 'DRAF: pasif HP +14, MP +3. Perlu Kuda-kuda Kukuh, level 6 dan 1 poin jurus.' },
-  { id: 'veteran_poise', name: 'Kewaspadaan Veteran', classId: 'swordsman', level: 8, cost: 1, prerequisite: 'keen_edge', bonus: { DEF: 1, MDEF: 2, SPD: 1 }, description: 'DRAF: pasif DEF +1, MDEF +2, SPD +1. Perlu Ketajaman Bilah, level 8 dan 1 poin jurus.' },
-  { id: 'clear_mind', name: 'Pikiran Jernih', classId: 'royal_mage', level: 5, cost: 1, prerequisite: 'gentle_light', bonus: { MP: 6 }, description: 'DRAF: pasif MP +6. Perlu Cahaya Lembut, level 5 dan 1 poin jurus.' },
-  { id: 'calm_veil', name: 'Tabir Tenang', classId: 'royal_mage', level: 7, cost: 1, prerequisite: 'royal_poise', bonus: { HP: 10, MDEF: 2 }, description: 'DRAF: pasif HP +10, MDEF +2. Perlu Sikap Kerajaan, level 7 dan 1 poin jurus.' },
-  { id: 'echo_focus', name: 'Fokus Gema', classId: 'royal_mage', level: 9, cost: 1, prerequisite: 'clear_mind', bonus: { MAG: 2 }, description: 'DRAF: pasif MAG +2. Perlu Pikiran Jernih, level 9 dan 1 poin jurus.' },
-  { id: 'keajaiban_kecil', name: 'Keajaiban Kecil', classId: 'mage', level: 5, cost: 2, prerequisite: 'tunas_bandel', description: 'Ultimate konsep. Belum dipakai pada Chapter II.' },
-];
+/** R2 (K8): pohon jurus/poin jurus dihapus. Jurus aktif ada di rpg/moves.ts; bonus pasif lama dilebur ke `levelBonuses` profil. */
 export const HOLLOWLING_REWARD = { id: 'reward.first_hollowling.rpg', exp: 25, gold: 8 } as const;

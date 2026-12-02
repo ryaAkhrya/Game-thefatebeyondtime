@@ -3,7 +3,7 @@ import { OATHGUARD_STATS } from '../../../src/game/combat/encounters';
 import { GRAVORN_PAIR_STATS, GRAVORN_STATS, RIFTBORN_PAIR_STATS, RIFTBORN_STATS, RIFTBORN_TRIAL_STATS } from '../../../src/game/combat/c4Enemies';
 import { VARLGRIM_STATS } from '../../../src/game/combat/varlgrim';
 import { AEGIS_COMMAND } from '../../../src/game/story/chapter4Flags';
-import { ITEMS, PROFILES, SKILLS } from '../../../src/game/rpg/definitions';
+import { ITEMS, PROFILES } from '../../../src/game/rpg/definitions';
 import { STAT_KEYS, baseStatsAt } from '../../../src/game/rpg/progression';
 import { velthiaSkillsAtLevel } from '../../../src/game/rpg/velthia';
 import { doTurn, mulberry32 } from './chapter3';
@@ -27,31 +27,17 @@ function gearBonus(ids: (string | undefined)[]): Partial<Stats> {
   for (const id of ids) { const b = id ? ITEMS[id]?.bonus : undefined; for (const k of STAT_KEYS) sum[k] = (sum[k] ?? 0) + (b?.[k] ?? 0); }
   return sum;
 }
-function skillBonus(ids: string[]): Partial<Stats> {
-  const sum: Partial<Stats> = {};
-  for (const id of ids) { const b = SKILLS.find(s => s.id === id)?.bonus; for (const k of STAT_KEYS) sum[k] = (sum[k] ?? 0) + (b?.[k] ?? 0); }
-  return sum;
-}
 const add = (base: Stats, ...bonus: Partial<Stats>[]): Stats => { const r = { ...base }; for (const b of bonus) for (const k of STAT_KEYS) r[k] += b[k] ?? 0; return r; };
-
-/** Semua pasif (cost 1) yang terbuka pada level itu menurut urutan SKILLS dan prasyarat, dibatasi poin jurus (level - 1). */
-function allPassives(classId: string, level: number): string[] {
-  const got: string[] = [];
-  for (const sk of SKILLS) if (sk.classId === classId && sk.cost === 1 && sk.level <= level && (!sk.prerequisite || got.includes(sk.prerequisite) || SKILLS.find(x => x.id === sk.prerequisite)!.cost === 0) && got.length < level - 1) got.push(sk.id);
-  return got;
-}
 
 /** Stat efektif standar Yaric (C01) dan Velthia (C02) pada level tertentu. */
 export function partyStats(o: PartyOpts): { C01: Stats; C02: Stats } {
   const std = (o.gear ?? 'standard') === 'standard';
   const yArmor = std ? (ITEMS.warden_plate ? 'warden_plate' : 'travel_coat') : 'travel_coat';
   const vArmor = std ? (ITEMS.keeper_robe ? 'keeper_robe' : 'royal_robe') : 'royal_robe';
-  const pass = o.passives ?? true;
-  const yP = pass === 'all' ? allPassives('swordsman', o.level) : pass ? ['heavy_grip', 'firm_stance'] : [];
-  const vP = pass === 'all' ? allPassives('royal_mage', o.level) : pass ? ['gentle_light', 'royal_poise'] : [];
+  // R2 (P3): pasif lama sudah dilebur ke baseStatsAt; opsi `passives` dipertahankan hanya untuk kompatibilitas pemanggil.
   return {
-    C01: add(baseStatsAt(o.level, PROFILES.C01!), gearBonus(['yaric_greatsword', yArmor]), skillBonus(yP)),
-    C02: add(baseStatsAt(o.level, PROFILES.C02!), gearBonus([vArmor]), skillBonus(vP)),
+    C01: add(baseStatsAt(o.level, PROFILES.C01!), gearBonus(['yaric_greatsword', yArmor])),
+    C02: add(baseStatsAt(o.level, PROFILES.C02!), gearBonus([vArmor])),
   };
 }
 
@@ -60,7 +46,7 @@ export type C4Foe = 'varlgrim' | 'trial' | 'riftborn' | 'gravorn' | 'guardpost' 
 export function c4Engine(foe: C4Foe, o: PartyOpts, mutate?: (actors: BattleActor[]) => void, items?: Record<string, number>, random: () => number = () => 0.5): BattleEngine {
   const st = partyStats(o);
   const y = actor('C01', 'player', st.C01); y.skills = ['ground_slam'];
-  const v = actor('C02', 'player', st.C02); v.skills = [...velthiaSkillsAtLevel(Math.max(5, o.level)), AEGIS_COMMAND];
+  const v = actor('C02', 'player', st.C02); v.skills = [...velthiaSkillsAtLevel(10), AEGIS_COMMAND]; // uji keadilan Varlgrim: kelima jurus (simulasi R2 menguji set 3 jurus)
   if (foe === 'varlgrim' || foe === 'trial') v.aegis = 1;
   for (const a of [y, v]) { a.hp = Math.max(1, Math.round(a.stats.HP * (o.hpFrac ?? 1))); a.mp = Math.round(a.stats.MP * (o.mpFrac ?? 1)); }
   const enemies = foe === 'varlgrim' ? [actor('C04', 'enemy', VARLGRIM_STATS)]

@@ -1,6 +1,7 @@
 import { CHRONOLITH_REWARD, FIRST_HOLLOWLING_FLAG, MOURNFANG_FLAG, MOURNFANG_REWARD, MOURNFANG_VICTORY_SEEN, OATHGUARD_REWARD, PATROL_REWARD, TEMPLE_MIXED_REWARD } from '../../../src/game/combat/encounters';
 import { AEGIS_TRIAL_REWARD, FORTRESS_COURT_REWARD, FORTRESS_GUARD_REWARD, FORTRESS_HALL_REWARD, FORTRESS_RIFT_REWARD, VARLGRIM_REWARD } from '../../../src/game/rpg/chapter4Rewards';
-import { HOLLOWLING_REWARD, PROFILES, SKILLS } from '../../../src/game/rpg/definitions';
+import { HOLLOWLING_REWARD, PROFILES } from '../../../src/game/rpg/definitions';
+import { initialMoveState, isPartyId } from '../../../src/game/rpg/moves';
 import { enterChapter3, joinVelthia } from '../../../src/game/rpg/party';
 import { applyReward, baseStatsAt, effectiveStats } from '../../../src/game/rpg/progression';
 import { C2 } from '../../../src/game/story/chapter2Flags';
@@ -58,7 +59,7 @@ export function chapter4From(c3: GameStateData, pick: C4Pick): GameStateData {
 }
 
 /**
- * Simulasi save LAMA: EXP/level dipotong di cap 5 (EXP 235), stat L5, poin jurus 4 - dibelanjakan, HP/MP dibatasi stat L5.
+ * Simulasi save LAMA: EXP/level dipotong di cap 5 (EXP 235), stat L5, jurus L5, HP/MP dibatasi stat L5.
  * Hanya karakter yang EXP-nya > 235 yang berubah (sama seperti `gainExp` lama).
  */
 export function legacyClamp(src: GameStateData): GameStateData {
@@ -67,8 +68,7 @@ export function legacyClamp(src: GameStateData): GameStateData {
     const profile = PROFILES[id]!;
     if (c.exp <= 235) continue;
     c.exp = 235; c.level = 5; c.baseStats = baseStatsAt(5, profile);
-    const spent = c.unlockedSkills.reduce((n, s) => n + (SKILLS.find(k => k.id === s)?.cost ?? 0), 0);
-    c.skillPoints = 4 - spent;
+    if (isPartyId(id)) Object.assign(c, initialMoveState(id, 5));
     const stats = effectiveStats(d, id);
     const v = id === 'C01' ? d.vitals : d.partyVitals?.[id as 'C03' | 'C02'];
     if (v) { v.hp = Math.min(v.hp, stats.HP); v.mp = Math.min(v.mp, stats.MP); }

@@ -324,7 +324,7 @@ describe('musuh Benteng: Riftborn, Gravorn, Penguji Perlindungan', () => {
       if (e.current.side === 'enemy') { const r = bossAct(e); seq.push(r.command); if (r.command === 'rift_gather') expect(r.telegraph).toMatchObject({ next: 'rift_surge' }); if (r.command === 'rift_surge') { expect(r.meteor).toBeUndefined(); stunned ||= e.snapshot().actors.some(a => a.statuses.some(s => s.id === 'stun')); } }
       else doTurn(e, e.current.id === 'C01' ? 'defend' : 'defend');
     }
-    expect(seq.slice(0, 4)).toEqual(['rift_lash', 'rift_gather', 'rift_surge', 'rift_lash']);
+    expect(seq.slice(0, 4)).toEqual(['rift_lash', 'rift_gather', 'rift_surge', 'silau_retak']); // R2: Silau Retak sekali per battle, menggantikan satu lash
     expect(stunned).toBe(false); // keduanya bertahan -> tidak terhenti
     const e2 = c4Engine('riftborn', { ...L8, hpFrac: 1 }); let st2 = false;
     for (let i = 0; i < 12 && !st2; i++) { if (e2.current.side === 'enemy') { if (bossAct(e2).command === 'rift_surge') st2 = e2.snapshot().actors.some(a => a.statuses.some(s => s.id === 'stun')); } else doTurn(e2, 'attack'); }
@@ -339,7 +339,8 @@ describe('musuh Benteng: Riftborn, Gravorn, Penguji Perlindungan', () => {
         if (r.command === 'gravorn_crush') { expect(r.targetId).toBe(marked); expect(actorOf(e, 'M04').intentTargetId).toBeUndefined(); }
       } else doTurn(e, 'defend');
     }
-    expect(seq.slice(0, 5)).toEqual(['gravorn_heave', 'gravorn_heave', 'gravorn_brace', 'gravorn_crush', 'gravorn_heave']);
+    expect(seq.slice(0, 5)).toEqual(['gravorn_heave', 'getar_lantai', 'gravorn_brace', 'gravorn_crush', 'gravorn_heave']); // R2: Getar Lantai sekali per battle, menggantikan satu heave
+    expect(seq.filter(c => c === 'getar_lantai')).toHaveLength(1);
   });
   it('kedua pertarungan dua musuh memakai niat masing-masing dan selesai tanpa error', () => {
     const r = playC4(c4Engine('rift', L8), smartC4);

@@ -1,6 +1,6 @@
 ## Handoff terbaru — Revisi 01: Phase R1 Selesai (2 Desember 2026)
 
-Game Director telah menetapkan keputusan atas `docs/production/revision01/REVISION01_ANALYSIS.md` (bagian **Keputusan Game Director**) dan menyetujui **6 Phase Revisi (R1–R6)** plus **Mode Developer**. **Status aktif: Phase R1 SELESAI (Pilot Nambo menunggu review/approval Game Director), siap lanjut Phase R2** (lihat `docs/production/revision01/PROGRESS.md` untuk status rinci tiap item, file yang diubah, dan hasil QA).
+Game Director telah menetapkan keputusan atas `docs/production/revision01/REVISION01_ANALYSIS.md` (bagian **Keputusan Game Director**) dan menyetujui **6 Phase Revisi (R1–R6)** plus **Mode Developer**. **Status aktif: R1 SELESAI; R2a (mesin battle: kena/kritis, 10 status, AI kroco, jurus per level maks 3, Gema Takdir, simulasi difficulty) SELESAI sesuai `docs/production/revision01/R2_BATTLE_DESIGN.md` (disetujui); berikutnya R2b (UI battle)** (lihat `docs/production/revision01/PROGRESS.md` untuk status rinci tiap item, file yang diubah, dan hasil QA).
 
 Ringkasan keputusan dan aturan untuk semua sesi berikutnya:
 - **Aturan pelaporan wajib:** Sebelum/saat mengeksekusi apa pun, beri tahu user apa yang dieksekusi dan selalu catat progres di `docs/production/revision01/PROGRESS.md` agar mudah dilanjutkan lintas sesi/AI.

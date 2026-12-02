@@ -26,16 +26,16 @@ describe('Chronolith balance simulation (Yaric + Velthia, DRAFT numbers; seeded,
     const { start } = bossSession();
     expect([start.rpg.characters.C01!.level, start.rpg.characters.C02!.level]).toEqual([4, 4]);
   });
-  it('a competent player (heal/ward/pulse/concord) wins in 6-10 boss rounds, with or without potions', () => {
+  it('a competent player (heal/ward/pulse/concord) wins in 6-14 boss rounds, with or without potions (R2: Chronolith HP 410)', () => {
     for (const n of [0, 3]) {
       const r = batch(smartPolicy, potions(n), 1, 0);
       expect(r.win, `potions ${n}`).toBe(1);
-      expect(r.avgRounds, `potions ${n}`).toBeGreaterThanOrEqual(6); expect(r.avgRounds).toBeLessThanOrEqual(10);
+      expect(r.avgRounds, `potions ${n}`).toBeGreaterThanOrEqual(6); expect(r.avgRounds).toBeLessThanOrEqual(14);
     }
   });
   it('a competent player with 10% random mistakes still wins most attempts; retry is viable (win rate neither 0 nor certain-by-luck)', () => {
     const r = batch(smartPolicy, potions(3), 100, 0.1);
-    expect(r.win).toBeGreaterThanOrEqual(0.8); expect(r.avgRounds).toBeLessThanOrEqual(13);
+    expect(r.win).toBeGreaterThanOrEqual(0.8); expect(r.avgRounds).toBeLessThanOrEqual(15);
     const sloppy = batch(smartPolicy, potions(3), 100, 0.35);
     expect(sloppy.win).toBeGreaterThan(0.05); expect(sloppy.win).toBeLessThan(0.95);
   });

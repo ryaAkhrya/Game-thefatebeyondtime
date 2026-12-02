@@ -32,6 +32,12 @@ interface ActionTrace { actor: string; command: string; cls: ActionClass; start:
  * Panggung battle memakai zoom kamera BILANGAN BULAT (sprite pixel art tajam, ukuran jelas); UI digambar oleh kamera kedua
  * pada resolusi perangkat. Goyang/kilat hanya mengenai panggung, bukan UI.
  */
+/** R2: label popup status (K6). */
+const STATUS_POPUP: Record<string, string> = {
+  concord: 'Selaras', def_up: 'Tahan+', atk_up: 'Serang+', poison: 'Racun', stun: 'Pingsan',
+  spd_down: 'Lambat', atk_down: 'Serang−', def_down: 'Tahan−', acc_down: 'Silau',
+};
+
 export class BattleScene extends Phaser.Scene {
   private services!: Services;
   private ui!: Ui;
@@ -448,12 +454,14 @@ export class BattleScene extends Phaser.Scene {
 
   private popupFor(effect: EffectResult, slot: number): void {
     const { targetId, kind, amount } = effect;
-    if (kind === 'damage') this.popup(targetId, amount > 0 ? `-${amount}` : 'Serap', amount > 0 ? COLORS.paper : COLORS.mp, slot, amount > 0);
+    if (kind === 'damage') this.popup(targetId, amount > 0 ? `${effect.crit ? 'KRITIS! ' : ''}-${amount}` : 'Serap', amount > 0 ? (effect.crit ? COLORS.warn : COLORS.paper) : COLORS.mp, slot, amount > 0);
+    else if (kind === 'miss') this.popup(targetId, 'MELESET', COLORS.disabled, slot, false);
+    else if (kind === 'debuff') this.popup(targetId, STATUS_POPUP[effect.status ?? ''] ?? 'Lemah', COLORS.danger, slot, false);
     else if (kind === 'heal') this.popup(targetId, `+${amount}`, COLORS.bitterLime, slot);
     else if (kind === 'regen') this.popup(targetId, 'Pulih', COLORS.bitterLime, slot, false);
     else if (kind === 'shield') this.popup(targetId, 'Selubung', COLORS.mp, slot, false);
     else if (kind === 'mp') this.popup(targetId, `+${amount} MP`, COLORS.mp, slot, false);
-    else if (kind === 'buff') this.popup(targetId, 'Selaras', COLORS.bitterLime, slot, false);
+    else if (kind === 'buff') this.popup(targetId, STATUS_POPUP[effect.status ?? ''] ?? 'Siaga', COLORS.bitterLime, slot, false);
     else if (kind === 'aegis') this.popup(targetId, 'Perlindungan', COLORS.bitterLime, slot, false);
     else if (kind === 'revive') this.popup(targetId, `+${amount}`, COLORS.bitterLime, slot);
     else if (kind === 'meteor') this.popup(targetId, amount > 0 ? `-${amount}` : 'Tertahan', amount > 0 ? COLORS.paper : COLORS.mp, slot, amount > 0);

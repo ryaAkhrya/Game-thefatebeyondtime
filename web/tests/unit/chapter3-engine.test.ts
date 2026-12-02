@@ -2,10 +2,11 @@ import { describe, expect, it } from 'vitest';
 import { BattleEngine, actor, addShield, applyDamage, enemyAI, intentHint, type BattleActor, type Stats } from '../../src/game/combat/BattleEngine';
 import { BattleSession } from '../../src/game/combat/BattleSession';
 import { CHRONOLITH_REWARD, CHRONOLITH_STATS, OATHGUARD_REWARD, OATHGUARD_STATS, TEMPLE_MIXED_REWARD, WISPLET_STATS } from '../../src/game/combat/encounters';
-import { PROFILES, SKILLS, VELTHIA_PROFILE } from '../../src/game/rpg/definitions';
+import { PROFILES, VELTHIA_PROFILE } from '../../src/game/rpg/definitions';
+import { PLAYER_MOVES } from '../../src/game/rpg/moves';
 import { enterChapter3, joinVelthia, applyVelthiaJoin, restChapter3Party } from '../../src/game/rpg/party';
-import { createCharacter, effectiveStats, gainExp } from '../../src/game/rpg/progression';
-import { equip, unlockSkill, useItem } from '../../src/game/rpg/actions';
+import { baseStatsAt, createCharacter, effectiveStats, gainExp } from '../../src/game/rpg/progression';
+import { equip, useItem } from '../../src/game/rpg/actions';
 import { VELTHIA_SKILLS, VELTHIA_SKILL_INFO, bloomAmount, mendAmount, pulseDamage, velthiaSkillsAtLevel, wardAmount } from '../../src/game/rpg/velthia';
 import { memberVitals } from '../../src/game/rpg/vitals';
 import { C2 } from '../../src/game/story/chapter2Flags';
@@ -36,12 +37,12 @@ const hp = (e: BattleEngine, id: string) => e.snapshot().actors.find(a => a.id =
 const act = (e: BattleEngine, id: string) => e.snapshot().actors.find(a => a.id === id)!;
 
 describe('Velthia profile and progression', () => {
-  it('has a class profile, no weapon, a robe, and joins at Yaric level with all five MP skills', () => {
+  it('has a class profile, no weapon, a robe, and joins at Yaric level with three active skills (R2 K8)', () => {
     expect(PROFILES.C02).toBe(VELTHIA_PROFILE);
     const d = chapter3Temple(), c = d.rpg.characters.C02!;
     expect(c.classId).toBe('royal_mage'); expect(c.level).toBe(4); expect(c.exp).toBe(d.rpg.characters.C01!.exp);
     expect(c.equipment).toEqual({ weapon: null, armor: 'royal_robe' });
-    expect(c.unlockedSkills.sort()).toEqual([...VELTHIA_COMMANDS].sort());
+    expect(c.moves).toEqual(['velthia_pulse', 'velthia_mend', 'velthia_ward']); expect(c.pendingMoves).toEqual([]);
     const s = effectiveStats(d, 'C02');
     expect(s.MAG).toBeGreaterThan(s.ATK); expect(s.HP).toBeLessThan(effectiveStats(d, 'C01').HP); expect(s.MP).toBeGreaterThan(effectiveStats(d, 'C01').MP);
   });
@@ -55,25 +56,22 @@ describe('Velthia profile and progression', () => {
     for (const s of VELTHIA_SKILLS) {
       expect(s.name.length).toBeGreaterThan(3); expect(s.description).toMatch(/MP/); expect(s.mp).toBeGreaterThan(0); expect(s.vfx).toBe(s.id);
       expect(['enemy', 'ally', 'allies', 'yaric']).toContain(s.target); expect(['cast', 'heal', 'shield', 'summon', 'special']).toContain(s.frameKey);
-      expect(SKILLS.find(k => k.id === s.id)).toMatchObject({ classId: 'royal_mage', level: s.unlockLevel, cost: 0 });
+      expect(PLAYER_MOVES[s.id]).toMatchObject({ name: s.name, mp: s.mp });
     }
-    expect(VELTHIA_SKILLS.map(s => s.unlockLevel)).toEqual([1, 1, 2, 3, 4]);
+    expect(VELTHIA_SKILLS.map(s => s.unlockLevel)).toEqual([1, 1, 2, 6, 8]); // R2 (K8): Mekar Rimba L6, Selaras Langkah L8
     expect(velthiaSkillsAtLevel(2)).toEqual(['velthia_pulse', 'velthia_mend', 'velthia_ward']);
     expect(VELTHIA_SKILL_INFO.velthia_concord.target).toBe('yaric');
   });
-  it('unlocks skills progressively as levels are gained (no skill points needed) and spends optional passives', () => {
+  it('learns skills by level (R2 K8): max 3 active, the 4th waits for the player; old passives are folded into stats', () => {
     let c = createCharacter(VELTHIA_PROFILE, 0);
-    expect(c.unlockedSkills).toEqual(['velthia_pulse', 'velthia_mend']);
-    c = gainExp(c, 25, VELTHIA_PROFILE); expect(c.unlockedSkills).toContain('velthia_ward'); expect(c.unlockedSkills).not.toContain('velthia_bloom');
-    c = gainExp(c, 45, VELTHIA_PROFILE); expect(c.unlockedSkills).toContain('velthia_bloom'); expect(c.unlockedSkills).not.toContain('velthia_concord');
-    c = gainExp(c, 70, VELTHIA_PROFILE); expect(c.unlockedSkills).toContain('velthia_concord');
-    const d = chapter3Temple(); const before = effectiveStats(d, 'C02').MAG;
-    const r = unlockSkill(d, 'gentle_light', 'C02'); expect(r.ok).toBe(true);
-    if (r.ok) { expect(effectiveStats(r.data, 'C02').MAG).toBe(before + 2); expect(validateGameStateData(r.data)).not.toBeNull(); }
-    expect(unlockSkill(d, 'ground_slam', 'C02').ok).toBe(false);
+    expect(c.moves).toEqual(['velthia_pulse', 'velthia_mend']);
+    c = gainExp(c, 25, VELTHIA_PROFILE); expect(c.moves).toEqual(['velthia_pulse', 'velthia_mend', 'velthia_ward']);
+    c = gainExp(c, 275, VELTHIA_PROFILE); expect(c.level).toBe(6); expect(c.moves).toHaveLength(3); expect(c.pendingMoves).toEqual(['velthia_bloom']);
+    expect(baseStatsAt(2, VELTHIA_PROFILE).MAG - baseStatsAt(1, VELTHIA_PROFILE).MAG).toBe(2 + 2); // growth + Cahaya Lembut yang dilebur
+    expect(validateGameStateData(chapter3Temple())).not.toBeNull();
   });
   it('the Ultimate shield is not implemented or unlocked (Chapter IV only)', () => {
-    expect(SKILLS.some(s => /ultimate|perlindungan_ultimate|protection/i.test(s.id))).toBe(false);
+    expect(Object.keys(PLAYER_MOVES).some(id => /ultimate|perlindungan_ultimate|protection/i.test(id))).toBe(false);
     expect(actor('C02', 'player', VELTHIA_L4()).skills).not.toContain('protection_ultimate');
   });
 });
@@ -282,15 +280,20 @@ describe('Temple encounters: Oathguard and mixed', () => {
     expect(() => new BattleSession(gs, 'chronolith')).toThrow(); expect(new BattleSession(gs, 'temple_oathguard').enemyIds).toEqual(['M05']);
     expect(new BattleSession(gs, 'temple_mixed').enemyIds).toEqual(['M05', 'M03']);
   });
-  it('Oathguard follows a visible strike/brace/strike pattern; brace raises DEF and magic still lands', () => {
-    const gs = new GameState(); gs.load(chapter3Temple()); const s = new BattleSession(gs, 'temple_oathguard');
-    const seen: string[] = []; let braced = -1;
-    for (let n = 0; n < 24 && !s.engine.snapshot().outcome; n++) {
+  it('Oathguard (R2 D3): Tebas, Ikrar Baja, Hantam Sumpah berbobot; jurus khusus tidak dua kali berturut-turut; brace menaikkan DEF', () => {
+    const gs = new GameState(); gs.load(chapter3Temple()); const s = new BattleSession(gs, 'temple_oathguard', { random: mulberry32(11) });
+    const seen: string[] = [];
+    for (let n = 0; n < 80 && !s.engine.snapshot().outcome; n++) {
       const c = s.engine.current;
-      if (c.side === 'enemy') { seen.push(enemyAI(c)); if (enemyAI(c) === 'oath_brace') braced = n; expect(c.intent === 'oath_brace' ? intentHint(c) : 'x').not.toBe(''); doTurn(s.engine, enemyAI(c)); }
-      else doTurn(s.engine, 'defend');
+      if (c.side === 'enemy') {
+        const cmd = enemyAI(c); seen.push(cmd);
+        if (cmd === 'oath_brace') expect(intentHint(c)).not.toBe('');
+        doTurn(s.engine, cmd);
+        if (cmd === 'oath_brace') expect(s.engine.snapshot().actors.find(a => a.id === 'M05')!.statuses.some(st => st.id === 'def_up')).toBe(true);
+      } else doTurn(s.engine, 'defend');
     }
-    expect(seen.slice(0, 6)).toEqual(['attack', 'oath_brace', 'attack', 'attack', 'oath_brace', 'attack']); expect(braced).toBeGreaterThan(0);
+    for (const cmd of ['attack', 'oath_brace', 'hantam_sumpah']) expect(seen, cmd).toContain(cmd);
+    for (let i = 1; i < seen.length; i++) if (seen[i] !== 'attack') expect(seen[i - 1], `giliran ${i}`).toBe('attack');
     expect(OATHGUARD_STATS.MDEF).toBeLessThan(OATHGUARD_STATS.DEF);
   });
   it('rewards exactly once (flag + reward flag), mixed gives a potion, retry after defeat restores the checkpoint', () => {
@@ -338,7 +341,8 @@ describe('Chronolith (B03)', () => {
   it('every charge is followed by a player round (every living member acts) before the slam, and the slam hits the announced target', () => {
     const e = tank(); const timeline: { who: string; r: ReturnType<typeof doTurn> }[] = [];
     for (let n = 0; n < 200 && !e.snapshot().outcome && timeline.filter(x => x.who === 'B03').length < 24; n++) {
-      const cur = e.current; timeline.push({ who: cur.id, r: doTurn(e, cur.side === 'enemy' ? enemyAI(cur) : cur.id === 'C01' ? 'defend' : 'velthia_pulse') });
+      // R2: Velthia L4 kini lebih kuat (pasif dilebur); selang-seling Pulse/Bertahan agar pola sempat berulang >3 siklus.
+      const cur = e.current; timeline.push({ who: cur.id, r: doTurn(e, cur.side === 'enemy' ? enemyAI(cur) : cur.id === 'C01' ? 'defend' : n % 2 ? 'velthia_pulse' : 'defend') });
     }
     let charges = 0;
     for (let i = 0; i < timeline.length; i++) {
@@ -434,7 +438,7 @@ describe('Chronolith (B03)', () => {
   it('victory grants rewards exactly once; the checkpoint retry never duplicates them; only boss + reward flags are set', () => {
     const { gs, session, start } = bossSession(d => { d.items.potion = 3; });
     const r = simulate(session.engine, smartPolicy);
-    expect(r.outcome).toBe('victory'); expect(r.rounds).toBeGreaterThanOrEqual(6); expect(r.rounds).toBeLessThanOrEqual(10);
+    expect(r.outcome).toBe('victory'); expect(r.rounds).toBeGreaterThanOrEqual(6); expect(r.rounds).toBeLessThanOrEqual(14); // R2: Chronolith HP 410
     expect(session.previewReward()).toMatchObject({ exp: CHRONOLITH_REWARD.exp, gold: CHRONOLITH_REWARD.gold }); // Phase 8: cap level 10, EXP tidak lagi terpotong di 235
     expect(session.commitVictory()).toBe(true);
     const won = gs.snapshot()!;

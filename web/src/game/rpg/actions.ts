@@ -1,5 +1,6 @@
 import type { GameStateData } from '../systems/GameState';
-import { ITEMS, MAX_GOLD, MAX_ITEMS, SKILLS, type EquipmentSlot } from './definitions';
+import { ITEMS, MAX_GOLD, MAX_ITEMS, type EquipmentSlot } from './definitions';
+import { MAX_ACTIVE_MOVES, PLAYER_MOVES } from './moves';
 import { effectiveStats } from './progression';
 import { useConsumable } from './inventory';
 import { memberVitals, setMemberVitals } from './vitals';
@@ -34,20 +35,36 @@ export function equip(data: GameStateData, slot: EquipmentSlot, id: string | nul
   if (vitals) { vitals.hp = Math.min(vitals.hp, stats.HP); vitals.mp = Math.min(vitals.mp, stats.MP); }
   return { ok: true, data: next, message: id ? `${ITEMS[id]!.name} dipasang.` : 'Perlengkapan dilepas. Tampilan tetap.' };
 }
-export function skillUnlockReason(data: GameStateData, id: string, characterId = 'C01'): string | null {
-  const c = data.rpg.characters[characterId], skill = SKILLS.find(s => s.id === id);
-  if (!c || !skill || c.classId !== skill.classId) return 'Jurus tidak cocok untuk kelas ini.';
-  if (c.unlockedSkills.includes(id)) return 'Sudah terbuka.';
-  if (c.level < skill.level) return `Perlu level ${skill.level}.`;
-  if (skill.prerequisite && !c.unlockedSkills.includes(skill.prerequisite)) return 'Buka jurus sebelumnya dulu.';
-  if (c.skillPoints < skill.cost) return `Perlu ${skill.cost} poin jurus.`;
-  return null;
+/**
+ * R2 (K8) layar "Jurus Baru": selesaikan jurus terdepan di antrean `pendingMoves`. `forget` = jurus aktif yang dilupakan
+ * (wajib bila slot penuh), atau null untuk menolak jurus baru. Jurus yang dilupakan/ditolak tetap di `knownMoves` (NPC Pengingat Jurus).
+ */
+export function resolvePendingMove(data: GameStateData, characterId: string, forget: string | null): RpgResult {
+  const c = data.rpg.characters[characterId];
+  const incoming = c?.pendingMoves[0];
+  if (!c || !incoming) return fail('Tidak ada jurus baru.');
+  const next = structuredClone(data), n = next.rpg.characters[characterId]!;
+  n.pendingMoves.shift();
+  if (!n.knownMoves.includes(incoming)) n.knownMoves.push(incoming);
+  const name = PLAYER_MOVES[incoming]?.name ?? incoming;
+  if (forget === null) {
+    if (n.moves.length < MAX_ACTIVE_MOVES) { n.moves.push(incoming); return { ok: true, data: next, message: `${name} dipelajari.` }; }
+    return { ok: true, data: next, message: `${name} tidak dipelajari.` };
+  }
+  const idx = n.moves.indexOf(forget);
+  if (idx < 0) return fail('Jurus yang dilupakan tidak aktif.');
+  n.moves[idx] = incoming;
+  return { ok: true, data: next, message: `${PLAYER_MOVES[forget]?.name ?? forget} dilupakan. ${name} dipelajari.` };
 }
-export function unlockSkill(data: GameStateData, id: string, characterId = 'C01'): RpgResult {
-  const reason = skillUnlockReason(data, id, characterId); if (reason) return fail(reason);
-  const next = structuredClone(data), c = next.rpg.characters[characterId]!, skill = SKILLS.find(s => s.id === id)!;
-  c.skillPoints -= skill.cost; c.unlockedSkills.push(id);
-  return { ok: true, data: next, message: `${skill.name} dibuka.` };
+/** NPC Pengingat Jurus (P2): ajarkan lagi jurus yang pernah dipelajari tetapi tidak aktif. `forget` wajib bila slot penuh. */
+export function relearnMove(data: GameStateData, characterId: string, moveId: string, forget: string | null): RpgResult {
+  const c = data.rpg.characters[characterId];
+  if (!c || !c.knownMoves.includes(moveId) || c.moves.includes(moveId)) return fail('Jurus tidak bisa diingat.');
+  if (forget === null && c.moves.length >= MAX_ACTIVE_MOVES) return fail('Pilih jurus yang dilupakan.');
+  if (forget !== null && !c.moves.includes(forget)) return fail('Jurus yang dilupakan tidak aktif.');
+  const next = structuredClone(data), n = next.rpg.characters[characterId]!;
+  if (forget === null) n.moves.push(moveId); else n.moves[n.moves.indexOf(forget)] = moveId;
+  return { ok: true, data: next, message: `${PLAYER_MOVES[moveId]?.name ?? moveId} diingat kembali.` };
 }
 export interface Shop { id: string; name: string; stock: Record<string, number> }
 export type ShopResult = { ok: true; data: GameStateData; shop: Shop; message: string } | { ok: false; message: string };

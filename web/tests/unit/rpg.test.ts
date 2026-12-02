@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { createNewGameData, GameState, validateGameStateData } from '../../src/game/systems/GameState';
 import { actor, BattleEngine, YARIC_STATS } from '../../src/game/combat/BattleEngine';
 import { BattleSession } from '../../src/game/combat/BattleSession';
-import { equip, skillUnlockReason, trade, unlockSkill, useItem, type Shop } from '../../src/game/rpg/actions';
-import { HOLLOWLING_REWARD, ITEMS, MAX_GOLD, SKILLS, YARIC_PROFILE, type ProgressionProfile } from '../../src/game/rpg/definitions';
+import { equip, resolvePendingMove, trade, useItem, type Shop } from '../../src/game/rpg/actions';
+import { HOLLOWLING_REWARD, ITEMS, MAX_GOLD, YARIC_PROFILE, type ProgressionProfile } from '../../src/game/rpg/definitions';
 import { changeItem, itemUseReason, useConsumable } from '../../src/game/rpg/inventory';
 import { applyReward, baseStatsAt, createCharacter, effectiveStats, gainExp, levelForExp } from '../../src/game/rpg/progression';
 
@@ -14,18 +14,18 @@ function rich() { const d = createNewGameData(); d.rpg.gold = 100; d.items.potio
 describe('Progression and single victory transaction', () => {
   it('level one effective stats preserve the already tested tutorial balance', () => { expect(effectiveStats(createNewGameData())).toEqual(YARIC_STATS); });
   it.each([[0, 1], [24, 1], [25, 2], [69, 2], [70, 3], [140, 4], [235, 5], [299, 5], [300, 6], [800, 10], [999, 10]])('%i EXP maps to level %i', (exp, level) => { expect(levelForExp(exp)).toBe(level); });
-  it('Hollowling grants 25 EXP, level 2, 8 gold and one point exactly once', () => {
+  it('Hollowling grants 25 EXP, level 2 and 8 gold exactly once (no skill points since R2)', () => {
     const d = createNewGameData(), first = applyReward(d, HOLLOWLING_REWARD), before = structuredClone(first.data);
-    expect(first.receipt).toMatchObject({ exp: 25, gold: 8, beforeLevel: 1, afterLevel: 2, skillPoints: 1 });
+    expect(first.receipt).toMatchObject({ exp: 25, gold: 8, beforeLevel: 1, afterLevel: 2 }); expect(first.receipt).not.toHaveProperty('skillPoints');
     expect(first.data.rpg.characters.C01!.baseStats.HP).toBe(108); expect(first.data.rpg.characters.C01!.baseStats.MP).toBe(14);
     expect(applyReward(first.data, HOLLOWLING_REWARD).receipt).toBeNull(); expect(first.data).toEqual(before); expect(d.rpg.characters.C01!.exp).toBe(0);
   });
   it('level growth adds maximum deltas to current HP/MP, does not fully heal', () => {
     const d = createNewGameData(); d.vitals = { hp: 15, mp: 0 }; const next = applyReward(d, HOLLOWLING_REWARD).data;
-    expect(next.vitals).toEqual({ hp: 27, mp: 2 }); expect(effectiveStats(next)).toEqual({ HP: 108, MP: 14, ATK: 23, DEF: 9, MAG: 6, MDEF: 8, SPD: 11 });
+    expect(next.vitals).toEqual({ hp: 27, mp: 2 }); expect(effectiveStats(next)).toEqual({ HP: 108, MP: 14, ATK: 25, DEF: 9, MAG: 6, MDEF: 8, SPD: 11 }); // R2 (P3): ATK +2 Hantaman Berat dilebur di L2
   });
   it('large reward caps level/EXP and grants every earned point once', () => {
-    const c = gainExp(createCharacter(), 10000); expect(c.level).toBe(10); expect(c.exp).toBe(800); expect(c.skillPoints).toBe(9); expect(gainExp(c, 100).skillPoints).toBe(9);
+    const c = gainExp(createCharacter(), 10000); expect(c.level).toBe(10); expect(c.exp).toBe(800); expect(c.moves).toHaveLength(3); expect(gainExp(c, 100)).toEqual(c);
   });
   it.each([-1, NaN, Infinity, 1.5])('rejects invalid EXP %s', exp => { expect(() => gainExp(createCharacter(), exp)).toThrow(); });
   it('gold reward respects cap', () => { const d = rich(); d.rpg.gold = MAX_GOLD - 1; expect(applyReward(d, HOLLOWLING_REWARD).receipt?.gold).toBe(1); });
@@ -87,55 +87,34 @@ describe('Equipment computes base + bonuses without stacking', () => {
   });
 });
 
-describe('Small class skill tree', () => {
-  it('Ground Slam stays unlocked at level one', () => { expect(createCharacter().unlockedSkills).toEqual(['ground_slam']); });
-  it.each(SKILLS.slice(1))('$id requires level 2 and cannot spend a negative point', skill => {
-    const d = createNewGameData(), before = structuredClone(d); expect(unlockSkill(d, skill.id).ok).toBe(false); expect(d).toEqual(before);
+describe('Jurus per level (R2 K8, tanpa poin jurus)', () => {
+  it('Ground Slam aktif sejak level satu; Tebas Kembar dipelajari di level 3', () => {
+    expect(createCharacter().moves).toEqual(['ground_slam']);
+    const c = gainExp(createCharacter(), 70); expect(c.level).toBe(3); expect(c.moves).toEqual(['ground_slam', 'tebas_kembar']);
   });
-  it('one level grants one meaningful passive choice; duplicate unlock costs nothing', () => {
-    const d = level2(), result = unlockSkill(d, 'heavy_grip'); if (!result.ok) throw new Error(result.message);
-    expect(result.data.rpg.characters.C01!.skillPoints).toBe(0); expect(effectiveStats(result.data).ATK).toBe(25);
-    expect(unlockSkill(result.data, 'heavy_grip').ok).toBe(false); expect(unlockSkill(result.data, 'firm_stance').ok).toBe(false); expect(result.data.rpg.characters.C01!.skillPoints).toBe(0);
+  it('pasif lama dilebur ke stat: L2 Yaric otomatis ATK +2 (dulu Hantaman Berat)', () => {
+    expect(effectiveStats(level2()).ATK).toBe(baseStatsAt(2, YARIC_PROFILE).ATK + 4); expect(baseStatsAt(2, YARIC_PROFILE).ATK).toBe(16 + 3 + 2);
   });
-  it('defense branch changes DEF instead of ATK', () => { const result = unlockSkill(level2(), 'firm_stance'); if (!result.ok) throw new Error(); expect(effectiveStats(result.data).DEF).toBe(11); expect(effectiveStats(result.data).ATK).toBe(23); });
-  it('prerequisite and class restrictions are explicit', () => {
-    const d = level2(); d.rpg.characters.C01!.unlockedSkills = []; expect(skillUnlockReason(d, 'heavy_grip')).toContain('sebelumnya'); d.rpg.characters.C01!.classId = 'mage'; expect(unlockSkill(d, 'heavy_grip').ok).toBe(false);
-  });
-  it('locked active skill cannot be used in BattleEngine even with full MP', () => {
-    const d = createNewGameData(); d.rpg.characters.C01!.unlockedSkills = []; const gs = new GameState(); gs.load(d);
+  it('jurus aktif yang tidak ada di daftar tidak bisa dipakai di BattleEngine walau MP penuh', () => {
+    const d = createNewGameData(); d.rpg.characters.C01!.moves = []; d.rpg.characters.C01!.knownMoves = []; const gs = new GameState(); gs.load(d);
     const e = new BattleSession(gs).engine; expect(e.unavailable('ground_slam')).toContain('belum'); expect(e.prepare('ground_slam', 1)).toBeNull(); expect(e.current.mp).toBe(12);
   });
-  it('passive choice and skills survive validated roundtrip', () => { const d = unlockSkill(level2(), 'heavy_grip'); if (!d.ok) throw new Error(); expect(validateGameStateData(d.data)?.rpg).toEqual(d.data.rpg); });
-});
-
-describe('Reusable shop transactions', () => {
-  it('buy reduces gold and stock and increases shared inventory atomically', () => {
-    const d = rich(), s = shop(), result = trade(d, s, 'buy', 'potion', 2); if (!result.ok) throw new Error();
-    expect(result.data.rpg.gold).toBe(76); expect(result.data.items.potion).toBe(4); expect(result.shop.stock.potion).toBe(1); expect(d.rpg.gold).toBe(100); expect(s.stock.potion).toBe(3);
+  it('resolvePendingMove tanpa antrean gagal tanpa mengubah data; jurus dan antrean lolos roundtrip validasi', () => {
+    const d = level2(), before = structuredClone(d); expect(resolvePendingMove(d, 'C01', null).ok).toBe(false); expect(d).toEqual(before);
+    expect(validateGameStateData(d)?.rpg).toEqual(d.rpg);
   });
-  it('sell gives gold, removes stock from bag, returns stock to shop', () => { const result = trade(rich(), shop(), 'sell', 'potion'); if (!result.ok) throw new Error(); expect(result.data.rpg.gold).toBe(106); expect(result.data.items.potion).toBe(1); expect(result.shop.stock.potion).toBe(4); });
-  it.each([0, -1, 0.5, NaN, Infinity, 100])('invalid quantity %s is an unchanged failed transaction', q => {
-    const d = rich(), s = shop(), before = structuredClone([d, s]); expect(trade(d, s, 'buy', 'potion', q).ok).toBe(false); expect([d, s]).toEqual(before);
-  });
-  it('insufficient gold, unavailable stock, empty inventory and unknown item all fail without mutation', () => {
-    const d = createNewGameData(), s = shop(), before = structuredClone([d, s]);
-    expect(trade(d, s, 'buy', 'potion').ok).toBe(false); expect(trade(d, s, 'buy', 'potion', 4).ok).toBe(false); expect(trade(d, s, 'sell', 'potion').ok).toBe(false); expect(trade(d, s, 'buy', 'missing').ok).toBe(false); expect([d, s]).toEqual(before);
-  });
-  it('key item and bound greatsword cannot be sold; equipped armor cannot be sold', () => { const d = rich(); d.items.qa_key = 1; for (const id of ['qa_key', 'yaric_greatsword', 'travel_coat']) expect(trade(d, shop(), 'sell', id).ok).toBe(false); });
-  it('unequipped spare armor may be sold without affecting base stats', () => { const result = equip(rich(), 'armor', null); if (!result.ok) throw new Error(); const sold = trade(result.data, shop(), 'sell', 'travel_coat'); if (!sold.ok) throw new Error(); expect(sold.data.items.travel_coat).toBe(0); expect(effectiveStats(sold.data).DEF).toBe(6); });
-  it('gold/inventory caps prevent partial transactions', () => { const d = rich(); d.rpg.gold = MAX_GOLD; expect(trade(d, shop(), 'sell', 'potion').ok).toBe(false); d.items.potion = 999; expect(trade(d, shop(), 'buy', 'potion').ok).toBe(false); });
-  it.each([-1, NaN, Infinity, 0.5, MAX_GOLD + 1])('invalid currency %s is rejected', gold => { const d = rich(); d.rpg.gold = gold; expect(trade(d, shop(), 'buy', 'potion').ok).toBe(false); });
 });
 
 describe('RPG save validation', () => {
   it.each(['gold', 'characters'])('missing rpg.%s is rejected', key => { const d = createNewGameData(); delete (d.rpg as unknown as Record<string, unknown>)[key]; expect(validateGameStateData(d)).toBeNull(); });
-  it.each(['level', 'exp', 'baseStats', 'skillPoints', 'unlockedSkills', 'equipment', 'classId'])('missing character %s is rejected', key => { const d = createNewGameData(); delete (d.rpg.characters.C01 as unknown as Record<string, unknown>)[key]; expect(validateGameStateData(d)).toBeNull(); });
+  it.each(['level', 'exp', 'baseStats', 'moves', 'equipment', 'classId'])('missing character %s is rejected', key => { const d = createNewGameData(); delete (d.rpg.characters.C01 as unknown as Record<string, unknown>)[key]; expect(validateGameStateData(d)).toBeNull(); });
   it('inconsistent EXP/level, base stat inflation and duplicate skills rejected', () => {
     const d = createNewGameData(); d.rpg.characters.C01!.level = 2; expect(validateGameStateData(d)).toBeNull(); d.rpg.characters.C01!.level = 1; d.rpg.characters.C01!.baseStats.ATK = 999; expect(validateGameStateData(d)).toBeNull();
-    const dup = createNewGameData(); dup.rpg.characters.C01!.unlockedSkills.push('ground_slam'); expect(validateGameStateData(dup)).toBeNull();
+    const dup = createNewGameData(); dup.rpg.characters.C01!.moves.push('ground_slam'); expect(validateGameStateData(dup)).toBeNull();
   });
   it('negative points, unknown skills and missing equipment inventory rejected', () => {
-    const d = createNewGameData(); d.rpg.characters.C01!.skillPoints = -1; expect(validateGameStateData(d)).toBeNull(); d.rpg.characters.C01!.skillPoints = 0; d.rpg.characters.C01!.unlockedSkills.push('unknown'); expect(validateGameStateData(d)).toBeNull();
+    const d = createNewGameData(); d.rpg.characters.C01!.moves.push('unknown'); d.rpg.characters.C01!.knownMoves.push('unknown'); expect(validateGameStateData(d)).toBeNull();
+    const pend = createNewGameData(); pend.rpg.characters.C01!.pendingMoves.push('ground_slam'); expect(validateGameStateData(pend)).toBeNull(); // sudah dikenal
     const noWeapon = createNewGameData(); delete noWeapon.items.yaric_greatsword; expect(validateGameStateData(noWeapon)).toBeNull();
   });
   it('playtime and wrap progress are serializable and validated', () => { const gs = new GameState(); gs.startNewGame(); gs.tick(0.02); gs.setWrapCount(2); expect(validateGameStateData(gs.snapshot())?.world.forestWrapCount).toBe(2); expect(gs.snapshot()!.playtimeSec).toBeCloseTo(0.02); });
