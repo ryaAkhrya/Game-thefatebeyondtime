@@ -21,6 +21,7 @@ export const COLORS = {
   goldDim: 0x6e5934, // bayangan bevel bingkai emas kusam
   goldBright: 0xd4ba7c, // sudut ornamen & teks kritis emas
   jade: 0x6cb898, // aksen jade selaras Title (R2b)
+  poison: 0xa96fd8, // ungu racun untuk ikon & popup status Racun (R2b Poin 3)
   mp: 0x8fb4c9, // MP / info dingin; label HP/MP selalu ada, warna bukan satu-satunya pembeda
   danger: 0xd9706f, // HP rendah / bahaya boss
 } as const;

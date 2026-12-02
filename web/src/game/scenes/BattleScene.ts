@@ -1,14 +1,21 @@
 import Phaser from 'phaser';
 import { BattlePanel, type VictoryMemberSummary } from '../../ui/components/BattlePanel';
+import { GEMA_UI } from '../combat/gemaInfo';
+import { playGemaCutIn, type GemaCutInHandle } from '../../ui/components/GemaCutIn';
+import { collectPendingMoves, NewMoveScreen, playYaricKokBisa, type NewMoveModalHandle, type PendingMoveEntry } from '../../ui/components/NewMoveModal';
+import { ensureStatusIconTexture, statusLabel, statusPixelSize } from '../../ui/components/statusIcons';
 import { Ui, TYPE } from '../../ui/kit/ui';
 import { BATTLE_TEXTURE, actorAtlas, bossAtlas, frameKeyFor, fullAtlas, specialFrameKey, type BattleAtlas } from '../combat/BattleAtlas';
+import { resolvePendingMove } from '../rpg/actions';
 import { LEVEL_THRESHOLDS } from '../rpg/definitions';
-import { aegisStatus, enemyAI, intentHint, type Command, type EffectResult, type ImpactResult, type PendingAction } from '../combat/BattleEngine';
+import { MAX_ACTIVE_MOVES } from '../rpg/moves';
+import type { IntentEvent } from '../core/InputManager';
+import { aegisStatus, enemyAI, GEMA, intentHint, type Command, type EffectResult, type ImpactResult, type PendingAction, type StatusId } from '../combat/BattleEngine';
 import { BattleSession } from '../combat/BattleSession';
 import { TIMELINES, actionClassFor, effectiveHitstop, fastTimeline, impactFxFor, presentationFor, type ActionClass, type PhaseName, type TimelineSpec } from '../combat/presentation';
 import { C4_BATTLE_CALLOUTS } from '../dialogue/chapter4';
 import { DISPLAY_NAMES } from '../dialogue/types';
-import { COLORS } from '../config/palette';
+import { COLORS, css } from '../config/palette';
 import { SCENE_KEYS } from '../data/ids';
 import { isNameKnown } from '../story/identity';
 import { Vfx, type VfxHandle } from '../vfx';
@@ -33,11 +40,6 @@ interface ActionTrace { actor: string; command: string; cls: ActionClass; start:
  * Panggung battle memakai zoom kamera BILANGAN BULAT (sprite pixel art tajam, ukuran jelas); UI digambar oleh kamera kedua
  * pada resolusi perangkat. Goyang/kilat hanya mengenai panggung, bukan UI.
  */
-/** R2: label popup status (K6). */
-const STATUS_POPUP: Record<string, string> = {
-  concord: 'Selaras', def_up: 'Tahan+', atk_up: 'Serang+', poison: 'Racun', stun: 'Pingsan',
-  spd_down: 'Lambat', atk_down: 'Serang−', def_down: 'Tahan−', acc_down: 'Silau',
-};
 
 export class BattleScene extends Phaser.Scene {
   private services!: Services;
@@ -76,7 +78,9 @@ export class BattleScene extends Phaser.Scene {
   /** Banner naskah yang benar-benar ditampilkan (QA). */
   private calloutLog: string[] = [];
   private groundY: Record<string, number> = {};
-  private footStats: Record<string, { bottomY: number; width: number }> = {};
+  private footStats: Record<string, { topY: number; bottomY: number; width: number }> = {};
+  /** R2b: kotak piksel tak-transparan per frame atlas (kunci tekstur:frame), untuk jangkar kepala ikon/popup/gelembung. */
+  private opaqueBoxes = new Map<string, { top: number; cx: number } | null>();
   private fastMeteor = false;
   private impacts: { command: Command; turn: number; shake: boolean; flash: boolean }[] = [];
   private view = { w: 480, h: 270 };
@@ -86,6 +90,13 @@ export class BattleScene extends Phaser.Scene {
   private targetId: string | null = null;
   private selfName = 'Kau';
   private known = false;
+  private activeCutIn?: GemaCutInHandle;
+  private cutinLog: string[] = [];
+  private cutinTimings: { name: string; ms: number }[] = [];
+  private newMoveStarted = false;
+  private activeNewMove?: NewMoveModalHandle;
+  private newMoveInput: ((event: IntentEvent) => void) | null = null;
+  private kokBisaLog = 0;
 
   constructor() { super(SCENE_KEYS.Battle); }
   init(data: { encounter?: EncounterId }): void { this.encounter = data.encounter ?? 'hollowling'; }
@@ -110,6 +121,8 @@ export class BattleScene extends Phaser.Scene {
     // Atlas penuh Phase 7 (Velthia, Oathguard, Chronolith): sudah memuat durasi, pivot, dan kunci frame khusus sendiri.
     for (const id of ['C02', 'M05', 'B03', 'C04', 'M04', 'M06'] as const) { const meta = this.cache.json.get(`${BATTLE_TEXTURE[id]}:meta`); if (meta) { this.draftPlayback[id] = fullAtlas(meta); } }
     this.skyHold = undefined; this.aegisHold = undefined; this.markHold = undefined; this.pendingCallout = null; this.calloutLog = []; this.fastMeteor = false;
+    this.activeCutIn?.destroy(); this.activeCutIn = undefined; this.cutinLog = []; this.cutinTimings = [];
+    this.newMoveStarted = false; this.activeNewMove?.destroy(); this.activeNewMove = undefined; this.newMoveInput = null; this.kokBisaLog = 0;
     this.partner = this.services.gameState.snapshot()!.party.find((id): id is 'C02' | 'C03' => id === 'C02' || id === 'C03') ?? null;
     this.closing = false; this.locked = true; this.phase = 'idle'; this.history = []; this.impacts = []; this.traces = []; this.telegraphed = null; this.idle = {}; this.targetId = null; this.stageObjs = []; this.shadows = {};
     this.services.router.arrive(this);
@@ -135,10 +148,29 @@ export class BattleScene extends Phaser.Scene {
     this.panel = new BattlePanel(this, (command, targetId) => {
       if (this.locked || this.closing) return;
       if (command === 'continue') {
-        if (this.session.engine.snapshot().outcome === 'escaped' || this.session.isCommitted || this.session.commitVictory()) { this.closing = true; this.services.router.goto(this, SCENE_KEYS.World, undefined, { transition: 'return' }); }
+        const outcome = this.session.engine.snapshot().outcome;
+        if (outcome === 'victory') {
+          if (!this.session.isCommitted) this.session.commitVictory();
+          const snap = this.services.gameState.snapshot()!;
+          const queue = collectPendingMoves(snap.party, this.session.lastReceipt?.pending);
+          if (queue.length && !this.newMoveStarted) {
+            this.newMoveStarted = true;
+            this.locked = true;
+            this.panel.dismissResult();
+            this.panel.busy();
+            void this.runPostVictoryNewMoves(queue);
+            return;
+          }
+          this.closing = true;
+          this.services.router.goto(this, SCENE_KEYS.World, undefined, { transition: 'return' });
+        } else if (outcome === 'escaped' || this.session.isCommitted || this.session.commitVictory()) {
+          this.closing = true;
+          this.services.router.goto(this, SCENE_KEYS.World, undefined, { transition: 'return' });
+        }
       } else if (command === 'title') { this.closing = true; this.services.router.goto(this, SCENE_KEYS.Title); }
       else if (command === 'retry' || command === 'retry_phase') {
         if (command === 'retry' ? this.session.retry() : this.session.retryFromPhase()) {
+          this.newMoveStarted = false;
           this.panel.dismissResult();
           for (const [id, sprite] of Object.entries(this.sprites)) { sprite.setVisible(true).setAlpha(1).setPosition(this.homes[id]!.x, this.homes[id]!.y); this.setFrame(id, 'idle_a'); }
           for (const [id, sh] of Object.entries(this.shadows)) sh.setVisible(true).setAlpha(0.4).setX(this.homes[id]!.x);
@@ -150,7 +182,7 @@ export class BattleScene extends Phaser.Scene {
         }
       } else void this.act(command, targetId);
     }, enemyIds.length > 1 ? 'Dua musuh' : presentationFor(this.encounter).name === 'Musuh' ? 'Hollowling' : presentationFor(this.encounter).name,
-    (id) => { this.targetId = id; }, showHint);
+    (id) => { this.targetId = id; }, showHint, (id) => this.actorHeadUi(id));
 
     // Shake/flash hanya mengenai panggung. UI memakai kamera kedua; objek berdepth >= 20 adalah UI.
     const filterCameras = (): void => {
@@ -172,6 +204,7 @@ export class BattleScene extends Phaser.Scene {
     });
     this.releaseInput = this.services.input.pushLayer('battle', event => {
       if (this.closing) return;
+      if (this.newMoveInput) { this.newMoveInput(event); return; }
       // Pause aman dibuka kapan saja (termasuk saat animasi: scene dijeda, linimasa berlanjut setelah resume).
       if (event.intent === 'back' && (this.locked || this.panel.mode === 'main')) {
         this.services.router.openOverlay(this, SCENE_KEYS.Pause); return;
@@ -179,7 +212,12 @@ export class BattleScene extends Phaser.Scene {
       if (this.locked) return;
       this.panel.handle(event, this.session.engine);
     });
-    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => { this.epoch++; this.closing = true; this.releaseInput?.(); this.services.audio.stopBgm(); });
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      this.epoch++; this.closing = true;
+      this.activeCutIn?.destroy(); this.activeCutIn = undefined;
+      this.activeNewMove?.destroy(); this.activeNewMove = undefined; this.newMoveInput = null;
+      this.releaseInput?.(); this.services.audio.stopBgm();
+    });
     this.services.audio.playBgm(presentationFor(this.encounter).bgm);
     const epochAtStart = this.epoch;
     void this.services.router.revealed(this).then(() => { if (epochAtStart === this.epoch) this.nextTurn(); });
@@ -195,13 +233,14 @@ export class BattleScene extends Phaser.Scene {
     this.uiCamera.setSize(l.pixelWidth, l.pixelHeight);
   }
 
-  /** Ukur baris piksel kaki terbawah & lebar badan nyata dari atlas idle_a (B8). */
-  private measureIdleFoot(id: string): { bottomY: number; width: number } {
+  /** Ukur baris piksel kaki terbawah, kepala teratas, & lebar badan nyata dari atlas idle_a (B8). */
+  private measureIdleFoot(id: string): { topY: number; bottomY: number; width: number } {
     if (this.footStats[id]) return this.footStats[id]!;
     const sprite = this.sprites[id];
     const meta = this.meta(id);
     const [fw, fh] = meta.frame_size;
     const f = meta.frames.idle_a;
+    let topY = 0;
     let bottomY = f ? f.pivot[1] : fh - 2;
     let width = Math.round(fw * 0.5);
     try {
@@ -212,15 +251,52 @@ export class BattleScene extends Phaser.Scene {
         if (ctx) {
           ctx.drawImage(img, f.rect[0], f.rect[1], fw, fh, 0, 0, fw, fh);
           const d = ctx.getImageData(0, 0, fw, fh).data;
-          let minX = fw, maxX = -1, maxY = -1;
+          let minX = fw, maxX = -1, minY = fh, maxY = -1;
           for (let y = 0; y < fh; y++) for (let x = 0; x < fw; x++) {
-            if (d[(y * fw + x) * 4 + 3]! > 0) { minX = Math.min(minX, x); maxX = Math.max(maxX, x); maxY = Math.max(maxY, y); }
+            if (d[(y * fw + x) * 4 + 3]! > 0) { minX = Math.min(minX, x); maxX = Math.max(maxX, x); minY = Math.min(minY, y); maxY = Math.max(maxY, y); }
           }
-          if (maxY >= 0) { bottomY = maxY; width = Math.max(20, maxX - minX + 1); }
+          if (maxY >= 0) { topY = minY; bottomY = maxY; width = Math.max(20, maxX - minX + 1); }
         }
       }
     } catch { /* fallback ke pivot JSON */ }
-    return (this.footStats[id] = { bottomY, width });
+    return (this.footStats[id] = { topY, bottomY, width });
+  }
+
+  /** Titik atas-tengah piksel nyata dari frame yang SEDANG tampil (koordinat dunia panggung); null bila tak terbaca. */
+  private headWorld(id: string): { x: number; y: number } | null {
+    const s = this.sprites?.[id];
+    if (!s) return null;
+    const fr = s.frame;
+    const key = `${s.texture.key}:${fr.name}`;
+    let box = this.opaqueBoxes.get(key);
+    if (box === undefined) {
+      box = null;
+      try {
+        const img = fr.source.image as HTMLImageElement | HTMLCanvasElement;
+        const w = fr.cutWidth, h = fr.cutHeight;
+        if (img && w > 0 && h > 0 && typeof document !== 'undefined') {
+          const c = document.createElement('canvas'); c.width = w; c.height = h;
+          const ctx = c.getContext('2d', { willReadFrequently: true });
+          if (ctx) {
+            ctx.drawImage(img, fr.cutX, fr.cutY, w, h, 0, 0, w, h);
+            const d = ctx.getImageData(0, 0, w, h).data;
+            let top = -1;
+            for (let y = 0; y < h && top < 0; y++) for (let x = 0; x < w; x++) if (d[(y * w + x) * 4 + 3]! > 24) { top = y; break; }
+            if (top >= 0) {
+              /* Pusat horizontal dari pita 40% teratas badan (kepala/mahkota), bukan seluruh sel. */
+              const band = Math.max(4, Math.round(h * 0.4));
+              let minX = w, maxX = -1;
+              for (let y = top; y < Math.min(h, top + band); y++) for (let x = 0; x < w; x++) if (d[(y * w + x) * 4 + 3]! > 24) { minX = Math.min(minX, x); maxX = Math.max(maxX, x); }
+              box = { top: top + fr.y, cx: (minX + maxX) / 2 + fr.x };
+            }
+          }
+        }
+      } catch { box = null; }
+      this.opaqueBoxes.set(key, box);
+    }
+    if (!box) return null;
+    const dir = s.flipX ? -1 : 1;
+    return { x: s.x + (box.cx - s.displayOriginX) * s.scaleX * dir, y: s.y + (box.top - s.displayOriginY) * s.scaleY };
   }
 
   /** y sprite agar titik pijak bawah nyata tepat di garis tanah, apa pun pivot/ukuran selnya. */
@@ -297,12 +373,28 @@ export class BattleScene extends Phaser.Scene {
     // hanya UI (depth >= 20) yang digambar ulang; sprite panggung dipertahankan
     for (const o of [...this.children.list]) if (((o as Phaser.GameObjects.GameObject & { depth?: number }).depth ?? 0) >= 20) o.destroy();
     this.panel.relayout();
+    this.activeCutIn?.relayout(this.ui);
+    this.activeNewMove?.relayout(this.ui);
   }
 
-  /** Titik panggung -> koordinat desain UI (untuk angka damage yang digambar kamera UI). */
+  /** Titik panggung -> koordinat desain UI (untuk angka damage dan ikon status yang digambar kamera UI). */
   private toUi(x: number, y: number): { x: number; y: number } {
     const cam = this.cameras.main;
     return { x: ((x - cam.worldView.x) * cam.zoom) / this.ui.s, y: ((y - cam.worldView.y) * cam.zoom) / this.ui.s };
+  }
+
+  /** Posisi atas kepala sprite nyata dalam koordinat desain UI untuk ikon status & gelembung. */
+  private actorHeadUi(id: string): { x: number; topY: number } | null {
+    const s = this.sprites?.[id];
+    if (!s || !s.visible || s.alpha <= 0.05) return null;
+    const head = this.headWorld(id);
+    if (!head) {
+      const meta = this.meta(id);
+      const p = this.toUi(s.getBounds().centerX, s.y + (this.measureIdleFoot(id).topY - s.originY * meta.frame_size[1]));
+      return { x: p.x, topY: p.y };
+    }
+    const p = this.toUi(head.x, head.y);
+    return { x: p.x, topY: p.y };
   }
 
   private meta(id: string): BattleAtlas { return id === 'B01' ? this.bossPlayback! : this.draftPlayback[id] ?? this.cache.json.get(`${BATTLE_TEXTURE[id as keyof typeof BATTLE_TEXTURE]}:meta`) as BattleAtlas; }
@@ -391,6 +483,7 @@ export class BattleScene extends Phaser.Scene {
       : pending.actorId === 'M01' ? `Hollowling merapatkan tubuh, lalu menerjang${this.known ? ' Yaric' : 'mu'}.`
       : pending.actorId === 'C03' ? `Torvan: ${c === 'ranting_nakal' ? 'ranting bergerak di tangannya.' : c === 'tunas_bandel' ? 'tunas kecil tumbuh.' : 'aku coba dulu.'}`
       : pending.actorId === 'M02' || pending.actorId === 'M03' ? `${engine.current.name} bersiap.`
+      : c === 'gema_takdir' ? `${me} membebaskan ${GEMA_UI[pending.actorId]?.name ?? 'Gema Takdir'}!`
       : c === 'ground_slam' ? `${me} mengangkat pedangnya. Ground Slam!` : c === 'attack' ? `${me} mengayunkan greatsword.` : c === 'defend' ? `${me} bertahan.` : `${me} bersiap.`;
   }
 
@@ -430,27 +523,127 @@ export class BattleScene extends Phaser.Scene {
     return meta.event.frame_key;
   }
 
-  private popup(targetId: string, text: string, color: number, slot = 0, big = true): void {
-    const target = this.sprites[targetId];
-    if (!target) return;
-    const p = this.toUi(target.x + slot * 14, target.y - 44 - slot * 4);
-    const t = this.ui.text(p.x, p.y, text, { size: big ? TYPE.display - 2 : TYPE.body + 1, weight: '700', family: 'display', originX: 0.5, originY: 0.5, color, depth: 30 });
-    this.tweens.add({ targets: t, y: t.y - this.ui.u(26), alpha: 0.0, duration: 900, ease: 'Sine.easeOut', onComplete: () => t.destroy() });
+  private popup(
+    targetId: string,
+    text: string,
+    color: number,
+    slot = 0,
+    opts: { big?: boolean; crit?: boolean; miss?: boolean; iconId?: string } = {},
+  ): void {
+    const s = this.sprites[targetId];
+    if (!s) return;
+    const ui = this.ui;
+    const head = this.headWorld(targetId);
+    const meta = this.meta(targetId);
+    const base = head
+      ? this.toUi(head.x, head.y + 16)
+      : this.toUi(s.getBounds().centerX, s.y + (this.measureIdleFoot(targetId).topY - s.originY * meta.frame_size[1]) + 16);
+    const px = base.x + (slot % 2 === 1 ? 16 : 0);
+    const py = Math.max(78, base.y - slot * 22);
+    const root = this.add.container(ui.u(px), ui.u(py)).setDepth(35);
+
+    const strokeW = Math.max(3, ui.u(3.5));
+    const outline = (t: Phaser.GameObjects.Text): Phaser.GameObjects.Text => {
+      t.setStroke(css(COLORS.night), strokeW);
+      t.setShadow(0, Math.max(1, ui.u(1)), css(COLORS.night), 0, false, true);
+      return t;
+    };
+
+    const mainSize = opts.crit ? TYPE.display + 2 : opts.big ? TYPE.display - 2 : opts.miss ? TYPE.body : TYPE.body + 1;
+    let wobbleTarget: Phaser.GameObjects.Text | null = null;
+    if (opts.crit) {
+      const tag = outline(ui.text(0, -18, 'KRITIS!', { size: TYPE.small, weight: '700', family: 'display', originX: 0.5, originY: 0.5, color: COLORS.goldBright }));
+      const num = outline(ui.text(0, 2, text, { size: mainSize, weight: '700', family: 'display', originX: 0.5, originY: 0.5, color: COLORS.goldBright }));
+      tag.setPosition(0, -ui.u(18));
+      num.setPosition(0, ui.u(2));
+      root.add([tag, num]);
+    } else if (opts.iconId) {
+      const iconPx = statusPixelSize(ui);
+      const iconKey = ensureStatusIconTexture(this, opts.iconId, iconPx);
+      const txt = outline(ui.text(0, 0, text, { size: mainSize, weight: '700', family: 'display', originX: 0, originY: 0.5, color }));
+      if (iconKey) {
+        const iconW = 9 * iconPx;
+        const gap = ui.u(4);
+        const total = iconW + gap + txt.width;
+        const img = this.add.image(-Math.round(total / 2), 0, iconKey).setOrigin(0, 0.5);
+        txt.setPosition(-Math.round(total / 2) + iconW + gap, 0);
+        root.add([img, txt]);
+      } else {
+        txt.setOrigin(0.5, 0.5).setPosition(0, 0);
+        root.add(txt);
+      }
+    } else {
+      const t = outline(ui.text(0, 0, text, { size: mainSize, weight: '700', family: 'display', originX: 0.5, originY: 0.5, color }));
+      t.setPosition(0, 0);
+      root.add(t);
+      if (opts.miss) wobbleTarget = t;
+    }
+
+    const delay = slot * 90;
+    if (delay > 0) root.setAlpha(0);
+    const reduced = this.services.settings.get('reduced_flashes');
+    const y0 = root.y;
+    const peak = y0 - ui.u(opts.miss ? 12 : 20);
+    const landLow = y0 - ui.u(opts.miss ? 3 : 4);
+    const rest = y0 - ui.u(6);
+
+    const startAnim = (): void => {
+      if (!root.scene) return;
+      root.setAlpha(1);
+      if (opts.crit && !reduced) {
+        root.setScale(1.25);
+        this.tweens.add({ targets: root, scale: 1, duration: 140, ease: 'Quad.easeOut' });
+      }
+      if (wobbleTarget) {
+        this.tweens.add({ targets: wobbleTarget, x: ui.u(4), duration: 75, yoyo: true, repeat: 1, ease: 'Sine.easeInOut',
+          onComplete: () => { if (wobbleTarget?.scene) wobbleTarget.setX(0); } });
+      }
+      this.tweens.add({
+        targets: root, y: peak, duration: 160, ease: 'Quad.easeOut',
+        onComplete: () => {
+          if (!root.scene) return;
+          this.tweens.add({
+            targets: root, y: landLow, duration: 140, ease: 'Quad.easeIn',
+            onComplete: () => {
+              if (!root.scene) return;
+              this.tweens.add({
+                targets: root, y: rest, duration: 80, ease: 'Quad.easeOut',
+                onComplete: () => {
+                  if (!root.scene) return;
+                  this.time.delayedCall(350, () => {
+                    if (!root.scene) return;
+                    this.tweens.add({
+                      targets: root, y: rest - ui.u(4), alpha: 0, duration: 250, ease: 'Sine.easeOut',
+                      onComplete: () => root.destroy(),
+                    });
+                  });
+                },
+              });
+            },
+          });
+        },
+      });
+    };
+    if (delay > 0) this.time.delayedCall(delay, startAnim);
+    else startAnim();
   }
 
   private popupFor(effect: EffectResult, slot: number): void {
     const { targetId, kind, amount } = effect;
-    if (kind === 'damage') this.popup(targetId, amount > 0 ? `${effect.crit ? 'KRITIS! ' : ''}-${amount}` : 'Serap', amount > 0 ? (effect.crit ? COLORS.warn : COLORS.paper) : COLORS.mp, slot, amount > 0);
-    else if (kind === 'miss') this.popup(targetId, 'MELESET', COLORS.disabled, slot, false);
-    else if (kind === 'debuff') this.popup(targetId, STATUS_POPUP[effect.status ?? ''] ?? 'Lemah', COLORS.danger, slot, false);
-    else if (kind === 'heal') this.popup(targetId, `+${amount}`, COLORS.bitterLime, slot);
-    else if (kind === 'regen') this.popup(targetId, 'Pulih', COLORS.bitterLime, slot, false);
-    else if (kind === 'shield') this.popup(targetId, 'Selubung', COLORS.mp, slot, false);
-    else if (kind === 'mp') this.popup(targetId, `+${amount} MP`, COLORS.mp, slot, false);
-    else if (kind === 'buff') this.popup(targetId, STATUS_POPUP[effect.status ?? ''] ?? 'Siaga', COLORS.bitterLime, slot, false);
-    else if (kind === 'aegis') this.popup(targetId, 'Perlindungan', COLORS.bitterLime, slot, false);
-    else if (kind === 'revive') this.popup(targetId, `+${amount}`, COLORS.bitterLime, slot);
-    else if (kind === 'meteor') this.popup(targetId, amount > 0 ? `-${amount}` : 'Tertahan', amount > 0 ? COLORS.paper : COLORS.mp, slot, amount > 0);
+    if (kind === 'damage') {
+      if (amount > 0) this.popup(targetId, `-${amount}`, effect.crit ? COLORS.goldBright : COLORS.paper, slot, { big: true, crit: !!effect.crit });
+      else this.popup(targetId, 'Serap', COLORS.mp, slot, { big: false });
+    }
+    else if (kind === 'miss') this.popup(targetId, 'MELESET', COLORS.disabled, slot, { miss: true });
+    else if (kind === 'debuff') this.popup(targetId, effect.status ? statusLabel(effect.status) : 'Lemah', COLORS.danger, slot, { iconId: effect.status });
+    else if (kind === 'heal') this.popup(targetId, `+${amount}`, COLORS.bitterLime, slot, { big: true });
+    else if (kind === 'regen') this.popup(targetId, statusLabel('regen'), COLORS.bitterLime, slot, { iconId: 'regen' });
+    else if (kind === 'shield') this.popup(targetId, statusLabel('shield'), COLORS.mp, slot, { iconId: 'shield' });
+    else if (kind === 'mp') this.popup(targetId, `+${amount} MP`, COLORS.mp, slot);
+    else if (kind === 'buff') this.popup(targetId, effect.status ? statusLabel(effect.status) : 'Siaga', COLORS.bitterLime, slot, { iconId: effect.status });
+    else if (kind === 'aegis') this.popup(targetId, statusLabel('aegis'), COLORS.goldBright, slot, { iconId: 'aegis' });
+    else if (kind === 'revive') this.popup(targetId, `+${amount}`, COLORS.bitterLime, slot, { big: true });
+    else if (kind === 'meteor') this.popup(targetId, amount > 0 ? `-${amount}` : 'Tertahan', amount > 0 ? COLORS.paper : COLORS.mp, slot, { big: amount > 0 });
   }
 
   /** VFX saat eksekusi (ayunan, rapal, pengumpulan) - sebelum dampak. */
@@ -538,6 +731,22 @@ export class BattleScene extends Phaser.Scene {
     this.panel.say(this.statusText(pending));
     await this.sleep(spec.confirm);
     if (epoch !== this.epoch) return;
+    if (pending.command === 'gema_takdir') {
+      const cutInStart = performance.now();
+      const gemaTitle = GEMA_UI[pending.actorId]?.name ?? 'Gema Takdir';
+      const ci = playGemaCutIn(this, this.ui, {
+        actorId: pending.actorId,
+        known: this.known,
+        reducedFlashes: this.services.settings.get('reduced_flashes'),
+        playSfx: sfxId => this.services.audio.playSfx(sfxId),
+      });
+      this.activeCutIn = ci.handle;
+      await ci.promise;
+      this.activeCutIn = undefined;
+      if (epoch !== this.epoch) return;
+      this.cutinLog.push(gemaTitle);
+      this.cutinTimings.push({ name: gemaTitle, ms: Math.round(performance.now() - cutInStart) });
+    }
     let reaction: Promise<void> = Promise.resolve();
     const heavy = cls === 'heavy' || cls === 'boss_special' || cls === 'boss_staff';
     const impact = (): void => {
@@ -603,8 +812,8 @@ export class BattleScene extends Phaser.Scene {
     // Racun / regen akhir giliran
     const ticks = engine.snapshot().ticks ?? [];
     ticks.forEach((tk, i) => {
-      if (tk.kind === 'poison') { this.popup(tk.actorId, `-${tk.amount}`, COLORS.warn, i, false); this.playFx('status_poison', this.center(tk.actorId).x, this.center(tk.actorId).y); this.services.audio.playSfx('SFX_STATUS_POISON'); }
-      else this.popup(tk.actorId, `+${tk.amount}`, COLORS.bitterLime, i, false);
+      if (tk.kind === 'poison') { this.popup(tk.actorId, `-${tk.amount}`, COLORS.warn, i, { iconId: 'poison' }); this.playFx('status_poison', this.center(tk.actorId).x, this.center(tk.actorId).y); this.services.audio.playSfx('SFX_STATUS_POISON'); }
+      else this.popup(tk.actorId, `+${tk.amount}`, COLORS.bitterLime, i, { iconId: 'regen' });
     });
     this.panel.refresh(engine);
     await this.sleep(spec.handoff);
@@ -852,7 +1061,11 @@ export class BattleScene extends Phaser.Scene {
     const place = (caret: Phaser.GameObjects.Triangle, id: string | null): void => {
       const s = id ? this.sprites[id] : undefined;
       caret.setVisible(!!s && s.alpha > 0.5);
-      if (s) caret.setPosition(Math.round(s.x), Math.round(s.y - (s.originY * s.height) - 6));
+      if (s && id) {
+        const meta = this.meta(id);
+        const worldTop = s.y + (this.measureIdleFoot(id).topY - s.originY * meta.frame_size[1]);
+        caret.setPosition(Math.round(s.x), Math.round(worldTop - 6));
+      }
     };
     place(this.activeCaret, activeId && this.panel.mode !== 'target' ? activeId : null);
     place(this.targetCaret, this.panel.mode === 'target' ? this.targetId : this.telegraphed);
@@ -897,6 +1110,77 @@ export class BattleScene extends Phaser.Scene {
     this.panel.refresh(this.session.engine);
   }
 
+  /** QA saja (dipanggil lewat `?qa=1`): atur gauge Gema Takdir satu aktor (mis. ke 100) untuk menguji cut-in Gema. */
+  qaPatchGema(id: string, value: number): void {
+    const snap = this.session.engine.snapshot();
+    const a = snap.actors.find(x => x.id === id);
+    if (!a) return;
+    a.gema = Math.max(0, Math.min(GEMA.max, Math.round(value)));
+    this.session.engine.restore(snap);
+    this.panel.refresh(this.session.engine);
+    if (!this.locked && this.panel.mode === 'main' && this.session.engine.current?.id === id) {
+      this.panel.show(this.session.engine);
+    }
+  }
+  private async runPostVictoryNewMoves(queue: PendingMoveEntry[]): Promise<void> {
+    const epoch = this.epoch;
+    if (queue.some(q => q.charId === 'C01')) {
+      this.kokBisaLog++;
+      const kb = playYaricKokBisa(this, this.ui, {
+        sprite: this.sprites.C01,
+        getHeadUi: () => this.actorHeadUi('C01'),
+        known: this.known,
+        reducedFlashes: this.services.settings.get('reduced_flashes'),
+        playSfx: sfxId => this.services.audio.playSfx(sfxId),
+        setInput: fn => { this.newMoveInput = fn; },
+      });
+      this.activeNewMove = kb.handle;
+      await kb.promise;
+      this.activeNewMove = undefined;
+      this.newMoveInput = null;
+      if (epoch !== this.epoch || this.closing) return;
+    }
+
+    for (const entry of queue) {
+      const snap = this.services.gameState.snapshot()!;
+      const ch = snap.rpg.characters[entry.charId];
+      const pendingId = ch?.pendingMoves[0];
+      if (!ch || !pendingId) continue;
+      if (ch.moves.length < MAX_ACTIVE_MOVES) {
+        const res = resolvePendingMove(snap, entry.charId, null);
+        if (res.ok) this.services.gameState.apply(res);
+        continue;
+      }
+      const screen = new NewMoveScreen(this, this.ui, {
+        charId: entry.charId,
+        moveId: pendingId,
+        known: this.known,
+        getSnapshot: () => this.services.gameState.snapshot()!,
+        applyRpgResult: res => { this.services.gameState.apply(res); },
+        playSfx: sfxId => this.services.audio.playSfx(sfxId),
+        setInput: fn => { this.newMoveInput = fn; },
+      });
+      this.activeNewMove = screen;
+      await screen.promise;
+      this.activeNewMove = undefined;
+      this.newMoveInput = null;
+      if (epoch !== this.epoch || this.closing) return;
+    }
+
+    this.closing = true;
+    this.services.router.goto(this, SCENE_KEYS.World, undefined, { transition: 'return' });
+  }
+
+  /** QA saja (dipanggil lewat `?qa=1`): tambah status pada satu aktor untuk memverifikasi ikon status. */
+  qaPatchStatus(id: string, statusId: StatusId, turns = 3): void {
+    this.session.engine.addStatus(id, statusId, turns);
+    this.panel.refresh(this.session.engine);
+  }
+  /** QA saja (dipanggil lewat `?qa=1`): picu popup battle langsung untuk menguji animasi & tampilan popup. */
+  qaTriggerPopup(effect: EffectResult, slot = 0): void {
+    this.popupFor(effect, slot);
+  }
+
   debugState(): Record<string, unknown> {
     return { ...this.session.engine.snapshot(), encounter: this.encounter, locked: this.locked, phase: this.phase, menu: this.panel.mode,
       sprites: Object.fromEntries(Object.entries(this.sprites).map(([id, s]) => [id, { x: s.x, y: s.y, footY: s.y + (1 - s.originY) * this.meta(id).frame_size[1] - 1, frame: s.frame.name, originX: s.originX, originY: s.originY, alpha: s.alpha }])),
@@ -905,6 +1189,9 @@ export class BattleScene extends Phaser.Scene {
       fx: { active: this.fx.active(), running: this.fx.running(), played: this.fxLog.slice(-40) }, telegraphed: this.telegraphed,
       impacts: this.impacts.slice(-30), traces: this.traces.slice(-20),
       calloutLog: this.calloutLog.slice(-12),
+      cutinLog: this.cutinLog.slice(-12),
+      cutinTimings: this.cutinTimings.slice(-12),
+      newMove: { started: this.newMoveStarted, kokBisaCount: this.kokBisaLog },
       meteorFx: { sky: !!this.skyHold, aegis: !!this.aegisHold, callout: this.pendingCallout, aegisStatus: aegisStatus(this.session.engine.snapshot()), canRetryFromPhase: this.session.canRetryFromPhase },
       stage: { zoom: this.cameras.main.zoom, w: this.view.w, h: this.view.h },
       effects: { shake: this.cameras.main.shakeEffect.isRunning, flash: this.cameras.main.flashEffect.isRunning } };

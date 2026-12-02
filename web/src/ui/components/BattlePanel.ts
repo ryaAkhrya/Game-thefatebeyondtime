@@ -6,10 +6,12 @@ import { PLAYER_MOVES } from '../../game/rpg/moves';
 import { AEGIS_SKILL_INFO } from '../../game/combat/aegis';
 import { MenuList, type MenuItem } from './MenuList';
 import { bar, battleFrame } from './frame';
+import { collectActorStatuses, describeActorStatuses, renderStatusIcons } from './statusIcons';
 import { TYPE, Ui } from '../kit/ui';
 import { uiSfx } from '../kit/sfx';
 import type { RewardReceipt } from '../../game/rpg/progression';
 import { UNKNOWN_LABEL } from '../../game/story/identity';
+import { GEMA_UI } from '../../game/combat/gemaInfo';
 
 export const BATTLE_BAND = { y: 378, h: 162 } as const;
 const DESC_BOX = { x: 12, y: 378, w: 936, h: 24 } as const;
@@ -18,15 +20,6 @@ const WIN_H = 126;
 const LEFT_WIN = { x: 12, y: WIN_Y, w: 188, h: WIN_H } as const;
 const MID_WIN = { x: 206, y: WIN_Y, w: 316, h: WIN_H } as const;
 const RIGHT_WIN = { x: 528, y: WIN_Y, w: 420, h: WIN_H } as const;
-
-const STATUS_LABEL: Record<string, string> = {
-  poison: 'Racun', stun: 'Pingsan', atk_up: 'Serang+', def_up: 'Tahan+', shield: 'Selubung',
-  regen: 'Pulih', concord: 'Selaras', chrono_guard: 'Tertutup', aegis: 'Perlindungan',
-  spd_down: 'Lambat', atk_down: 'Serang−', def_down: 'Tahan−', acc_down: 'Silau',
-};
-/** Label status; Perlindungan tidak berkurang per giliran sehingga tanpa hitungan. */
-const chip = (st: { id: string; turns: number }): string =>
-  st.id === 'aegis' ? (STATUS_LABEL.aegis ?? 'Perlindungan') : `${STATUS_LABEL[st.id] ?? st.id} ${st.turns}`;
 
 type SkillTarget = 'enemy' | 'ally' | 'allies' | 'yaric' | 'self';
 /** Tabel jurus untuk menu: label, MP, deskripsi, jenis target. */
@@ -37,12 +30,7 @@ const SKILL_UI: Record<string, { label: string; mp: number; desc: string; target
 const targetKind = (command: string, actorId?: string): SkillTarget =>
   command === 'potion' ? 'ally' : command === 'gema_takdir' ? (actorId === 'C01' ? 'enemy' : 'allies') : SKILL_UI[command]?.target ?? 'enemy';
 
-/** R2 (K7): Gema Takdir per karakter. */
-const GEMA_UI: Record<string, { name: string; desc: string }> = {
-  C01: { name: 'Tebasan Tanpa Nama', desc: 'Gema Takdir — Tebasan Tanpa Nama: serangan penuh ke satu musuh, pasti kena dan pasti kritis.' },
-  C03: { name: 'Keajaiban Kecil', desc: 'Gema Takdir — Keajaiban Kecil: pulihkan 40% HP seluruh sekutu, hapus debuff, beri Pulih 3 giliran.' },
-  C02: { name: 'Titah Fajar', desc: 'Gema Takdir — Titah Fajar: sihir cahaya ke semua musuh dan Serang+ seluruh sekutu 3 giliran.' },
-};
+export { GEMA_UI } from '../../game/combat/gemaInfo';
 
 const DANGER: Record<string, { text: string; danger: boolean }> = {
   sweep: { text: 'SAPUAN!', danger: true }, knight_thrust: { text: 'TUSUKAN!', danger: true }, chrono_slam: { text: 'HANTAMAN!', danger: true },
@@ -55,7 +43,7 @@ const DANGER: Record<string, { text: string; danger: boolean }> = {
   gravorn_brace: { text: 'MENAHAN', danger: false }, phase_shift: { text: 'BERGESER', danger: false },
 };
 const METEOR_INTENTS = new Set(['meteor_call', 'meteor_hold', 'meteor_fall']);
-const DEPTH = 20;
+const DEPTH = 26;
 export type PanelAction = Command | 'continue' | 'retry' | 'retry_phase' | 'title';
 type PanelMode = 'main' | 'skill' | 'item' | 'target' | 'result' | 'busy';
 
@@ -97,6 +85,7 @@ export class BattlePanel {
     private readonly enemyName = 'Hollowling',
     private readonly onTarget: (id: string | null) => void = () => undefined,
     private readonly hintOnFirstBattle = true,
+    private readonly getHeadAnchor: (id: string) => { x: number; topY: number } | null = () => null,
   ) {
     this.ui = new Ui(scene);
     this.message = 'Pilih Serang untuk menyerang musuh.';
@@ -281,7 +270,7 @@ export class BattlePanel {
       }
     }
 
-    // 4. Jendela tengah saat main/busy/result: daftar musuh aktif (nama, bar HP, HP angka, status)
+    // 4. Jendela tengah saat main/busy/result: daftar musuh aktif (nama, bar HP, HP angka, ikon status 7x7)
     if (this.mode === 'main' || this.mode === 'busy' || this.mode === 'result') {
       const mx = MID_WIN.x + 14;
       const mw = MID_WIN.w - 28;
@@ -293,9 +282,9 @@ export class BattlePanel {
           family: 'display', weight: '700', size: TYPE.body - 0.5,
           color: dead ? COLORS.disabled : COLORS.paper, depth: DEPTH + 2, maxWidth: 164,
         }));
-        const chips = [...e.statuses.map(st => chip(st)), ...(e.defending ? ['Bertahan'] : [])].join('  ');
-        if (chips) {
-          put(ui.text(mx + mw, y + 2, chips, { size: TYPE.tiny, originX: 1, color: COLORS.warn, depth: DEPTH + 2, maxWidth: 120 }));
+        const icons = dead ? [] : collectActorStatuses(e);
+        if (icons.length) {
+          renderStatusIcons(ui, mx + mw, y + 1, icons, { depth: DEPTH + 2, align: 'right', maxIcons: 5, showTurns: false, step: 15 }).forEach(o => put(o));
         }
         bar(ui, mx, y + 22, mw - 72, 6, hpRatio, hpRatio < 0.3 ? COLORS.danger : COLORS.jade, DEPTH + 2).forEach(o => put(o));
         put(ui.text(mx + mw, y + 18, dead ? 'KO' : `${e.hp}/${e.stats.HP}`, {
@@ -305,6 +294,21 @@ export class BattlePanel {
           put(ui.rule(mx, MID_WIN.y + 62, mw, COLORS.plumLine, 0.7, DEPTH + 2));
         }
       });
+    }
+
+    // 4b. Ikon status 7x7 di atas kepala musuh hidup (kamera UI via toUi, di bawah lencana telegraf).
+    // Sisa giliran tampil ketika mode target terbuka.
+    if (!s.outcome) {
+      const showTurns = this.mode === 'target';
+      for (const e of enemies) {
+        if (e.hp <= 0) continue;
+        const icons = collectActorStatuses(e);
+        if (!icons.length) continue;
+        const head = this.getHeadAnchor(e.id);
+        if (!head) continue;
+        const iy = Math.max(76, Math.round(head.topY - 24));
+        renderStatusIcons(ui, head.x, iy, icons, { depth: 20, align: 'center', maxIcons: 5, showTurns, step: showTurns ? 18 : 16 }).forEach(o => put(o));
+      }
     }
 
     // 5. Jendela kiri saat sibuk/result: tampilkan preview perintah statis redup agar 3 jendela tetap terisi
@@ -333,9 +337,9 @@ export class BattlePanel {
         color: dead ? COLORS.danger : active ? COLORS.bitterLime : COLORS.paper,
         depth: DEPTH + 2, maxWidth: 82,
       }));
-      const chips = [...a.statuses.map(st => chip(st)), ...(a.defending ? ['Bertahan'] : []), ...(a.counter ? ['Tangkis'] : [])].join(' ');
-      if (chips) {
-        put(ui.text(cardX + 86, y + 2, chips, { size: TYPE.tiny, color: COLORS.warn, depth: DEPTH + 2, maxWidth: 80 }));
+      const icons = dead ? [] : collectActorStatuses(a);
+      if (icons.length) {
+        renderStatusIcons(ui, cardX + 86, y + 1, icons, { depth: DEPTH + 2, maxIcons: 5, showTurns: false, step: 15 }).forEach(o => put(o));
       }
       put(ui.text(cardX + hpBarW, y + 1, `HP ${a.hp}/${a.stats.HP}`, {
         size: TYPE.small, originX: 1, weight: '600',
@@ -623,16 +627,26 @@ export class BattlePanel {
       disabled: !!engine.unavailable(command, a.id),
       disabledHint: engine.unavailable(command, a.id) ?? undefined,
     }));
+    const describeTarget = (a: BattleActor): string => {
+      const st = describeActorStatuses(a);
+      return `Target ${this.name(a)}: HP ${a.hp}/${a.stats.HP}${st ? ` · ${st}` : ''}.`;
+    };
     this.makeMenu(MID_WIN, items, item => this.onAction(command, item.id), item => {
       const a = candidates.find(x => x.id === item.id)!;
-      const st = a.statuses.length ? ` · ${a.statuses.map(s => chip(s)).join(', ')}` : '';
-      this.say(item.disabledHint ?? `Target ${this.name(a)}: HP ${a.hp}/${a.stats.HP}${st}.`);
+      this.say(item.disabledHint ?? describeTarget(a));
       this.onTarget(item.id);
     }, undefined, { rowHeight: 22, maxRows: 5, size: TYPE.small + 0.5 });
+    // Ikon status + sisa giliran per kandidat target di jendela tengah (di antara nama dan HP).
+    candidates.forEach((a, idx) => {
+      const icons = collectActorStatuses(a);
+      if (!icons.length) return;
+      renderStatusIcons(this.ui, MID_WIN.x + 158, MID_WIN.y + 12 + idx * 22, icons, {
+        depth: DEPTH + 5, maxIcons: 5, showTurns: true, step: 18,
+      }).forEach(o => this.dynamic.push(o));
+    });
     this.onTarget(this.menu!.focusedItem.id);
     const first = candidates[0]!;
-    const st0 = first.statuses.length ? ` · ${first.statuses.map(s => chip(s)).join(', ')}` : '';
-    this.say(`Pilih target: ${this.name(first)} (HP ${first.hp}/${first.stats.HP}${st0}).`);
+    this.say(describeTarget(first));
     this.hint('Enter pilih target · Esc kembali');
   }
 

@@ -4,8 +4,8 @@
 > File ini adalah sumber kebenaran status revisi (6 Phase: R1–R6). Setiap AI yang mengeksekusi pekerjaan **wajib** memperbarui file ini sebelum/sesudah eksekusi dan memberi tahu user apa yang sedang dikerjakan.
 
 **Terakhir diperbarui:** 2 Desember 2026  
-**Phase aktif:** `R2b (UI battle) — Gate 1 (Poin 1+2 + polesan latar battle) SELESAI, MENUNGGU PERSETUJUAN GD sebelum lanjut ke Poin 3–6`  
-**Status keseluruhan:** `R1: DONE` · `R2: R2a DONE, R2b Gate 1 DONE (awaiting GD review), R2c–R2d PENDING` · `R3: PENDING` · `R4: PENDING` · `R5: PENDING (K1 = opsi a: tetap Phase 10, fix spesifik saja)` · `R6: PENDING`
+**Phase aktif:** `R2b selesai (Gate 1 + Poin 3–6 disetujui & di-commit). Berikutnya: R2c`  
+**Status keseluruhan:** `R1: DONE` · `R2: R2a DONE, R2b Gate 1 DONE (edf7957), R2b Poin 3–6 DONE (disetujui GD), R2c–R2d PENDING` · `R3: PENDING` · `R4: PENDING` · `R5: PENDING (K1 = opsi a: tetap Phase 10, fix spesifik saja)` · `R6: PENDING`
 
 > **Keputusan K1 ulang (Game Director, 2 Des 2026): opsi (a).** Semua cast tetap memakai sprite Phase 10. R5 hanya membenahi yang spesifik dikeluhkan: Derria (B2), Velthia battle blur (B7), warga code-drawn (B4), gerbang Aveloria (B5), plus Main Menu (B9/K10), frame lari (A2), palet outfit (H2), dan monster baru/elit (K5). **Tidak ada redraw cast penuh.**
 
@@ -23,11 +23,68 @@
 | Phase | Fokus | Status | Catatan |
 |---|---|---|---|
 | **R1** | Mode Developer (lompat chapter/area + God Mode), bug cepat & fondasi (`A1, A3, B8, C1, C4, C7, E1, F1, F13, G6, H1`, seeded RNG) | `DONE` | Nambo tetap Phase 10 (pilot K1 ditolak) |
-| **R2** | Overhaul battle (`C2, C3, C5, C6, D1–D4`, **Gema Takdir** `K7`, **maks 3 jurus ala Pokémon** `K8`, `D7`, intro Veyrath `D6`) | `R2a DONE` | Desain: `R2_BATTLE_DESIGN.md` (disetujui). R2b UI, R2c latar/VFX, R2d intro boss menyusul |
+| **R2** | Overhaul battle (`C2, C3, C5, C6, D1–D4`, **Gema Takdir** `K7`, **maks 3 jurus ala Pokémon** `K8`, `D7`, intro Veyrath `D6`) | `R2a DONE · R2b Gate 1 DONE` | Desain: `R2_BATTLE_DESIGN.md` (disetujui). Sisa: R2b poin 3–6, R2c latar per area/VFX, R2d intro boss |
 | **R3** | Dunia, peta, random encounter, interior, follower, aktivitas NPC, **naga jinak fast travel (`K11`)** | `PENDING` | — |
 | **R4** | Narasi & dialog (`G1–G5, G7, G8, K12, K13, D6 lore`) — draft dokumen dulu sebelum masuk kode | `PENDING` | — |
 | **R5** | Art spesifik (`B2, B4, B5, B7`), redesign Main Menu `B9/K10`, frame lari, palette Derria `H2`, kroco baru + elit `K5=C` | `PENDING` | K1 = opsi (a): tidak ada redraw cast penuh |
 | **R6** | Polish Bab IV & Ending (`K3`), simulasi difficulty, playthrough QA bebas bug | `PENDING` | — |
+
+---
+
+## Rekap: Yang Sudah Dibenerin (per 2 Des 2026, commit terakhir `edf7957`)
+
+Bahasa sehari-hari, dikelompokkan per keluhan playtest. Kode ID mengacu ke `REVISION01_ANALYSIS.md`.
+
+### R1 — Fondasi & bug cepat (`d15d100`, `0118a47`)
+| Keluhan | Sekarang |
+|---|---|
+| Susah ngetes bab/boss tertentu | **Mode Developer `F9`**: 15 preset lompat bab/area/boss, God Mode, Menang Instan, pulihkan, naik level, +emas/potion |
+| A1 prompt interaksi kepanjangan | Cukup kotak **"E"** mengambang berdenyut |
+| A3 suara langkah kayak kaca | SFX langkah batu dibuat ulang; suara ikut permukaan tile, variasi kaki kiri/kanan & lari |
+| B8 karakter melayang di battle | Kaki dihitung dari piksel sprite; bayangan per aktor; Riftborn tidak dobel melayang |
+| C1 battle kebesaran | Zoom battle turun satu tingkat (3× di 1080p) |
+| C4 musuh mati masih idle | Musuh mati memudar bareng bayangannya |
+| C7 "Kembali" di jurus kepotong | Submenu jurus bisa digulir + indikator ▲▼ |
+| E1 tombol "Ke Judul" buang hasil battle | Hasil disimpan duluan; tombol dihapus; struk **MENANG** beranimasi (EXP, emas, drop, naik level) |
+| F1 nggak tahu lagi di area mana | Banner nama area di kanan bawah tiap masuk area |
+| F13 pindah tempat terasa patah | Transisi gelap (fade) di relokasi & adegan cerita |
+| G6 jurnal update diam-diam | Toast "Jurnal diperbarui" + ikon buku + SFX; baris Velthia/Azie pakai speaker yang benar |
+| H1 Simpan & Muat jadi satu | Dipisah jadi dua menu di menu jeda |
+| Acak tidak konsisten | Fondasi RNG ber-seed untuk battle |
+| K1 sprite Nambo | Dua pilot ditolak → **tetap sprite Phase 10** (keputusan GD) |
+
+### R2a — Mesin battle (`e07b8a1`)
+| Keluhan | Sekarang |
+|---|---|
+| D1 serangan selalu kena, datar | Ada **meleset** dan **kritis** (fisik & sihir); boss bertelegraf, Meteor, Perlindungan, Gema & heal tetap pasti |
+| D2 status cuma sedikit/nggak pernah muncul | **10 status** (Racun, Stun, SPD↓, ATK↓, DEF↓, Akurasi↓, ATK↑, DEF↑, Regen, Shield); SPD↓ benar-benar mengubah urutan giliran |
+| D3 musuh selalu nyerang Yaric, monoton | AI kroco berbobot: tiap monster 3–4 jurus, target acak (25% incar HP terendah); Wisplet jadi penyihir (bug #8) |
+| Boss kurang variasi | Tiap boss dapat satu jurus status (Lolongan, Sumpah Penjaga, Putar Waktu+SPD↓, dll.); boss kebal Stun |
+| K8 sistem poin jurus ribet | **Poin jurus dihapus**; jurus didapat per level, **maks 3 aktif**, bisa lupakan/tolak; save lama otomatis dikonversi |
+| K7 tidak ada limit break | **Gema Takdir** per karakter (Tebasan Tanpa Nama, Keajaiban Kecil, Titah Fajar), gauge reset tiap battle |
+| Difficulty belum terukur | Simulasi 200 seed/encounter: kroco 100% menang; boss percobaan pertama 84–89% (target 75–90%) |
+
+### R2b Gate 1 — UI battle (`edf7957`)
+| Keluhan | Sekarang |
+|---|---|
+| C3 UI battle polos | **3 jendela berbingkai** (Perintah / jurus·item·target / status party), kursor panah berkedip, baris terpilih menyala, kotak deskripsi satu baris; palet ungu tua + emas kusam + jade |
+| Urutan giliran tidak kelihatan | **Strip urutan giliran** di atas layar, termasuk pratinjau ronde berikutnya |
+| Latar battle kelihatan setengah jadi | Panggung hutan & Benteng dipoles: langit/kanopi bergradasi, pohon jauh, tanah bertekstur, kabut, berkas cahaya, kunang-kunang, vinyet; Benteng bata + ubin + cahaya anglo |
+| (bug baru ketemu) preset F9 Varlgrim nyangkut | Diperbaiki (flag konfrontasi dipasang) |
+
+### R2b Poin 3–6 — UI battle lanjutan (disetujui GD, 3 Des 2026)
+| Keluhan / permintaan | Sekarang |
+|---|---|
+| Status cuma chip teks (`Racun 3`) | **Ikon piksel 7×7** untuk 13 status + Bertahan/Tangkis, di kartu party, daftar musuh, dan di atas kepala musuh. Angka sisa giliran muncul saat memilih target; kotak deskripsi tetap menyebut statusnya dengan kata |
+| Angka damage cuma naik lalu hilang | Popup **lompat-jatuh** (<1 detik, tidak menahan giliran): **KRITIS!** emas + angka besar, **MELESET** abu-abu bergoyang, buff/debuff = ikon + nama status. Semua pakai outline gelap biar kebaca di hutan |
+| Gema Takdir tanpa momen | **Cut-in ±0,85 detik**: pita diagonal ungu-emas, potret karakter, garis cahaya, nama jurus besar. Sebelum nama dikenal: tanpa label "Yaric" |
+| Jurus baru saat slot penuh hanya bisa diurus di menu | Setelah MENANG muncul layar **JURUS BARU** (kartu jurus baru + pilih yang dilupakan / "Jangan pelajari" + konfirmasi; Esc tidak bisa melewati). Untuk Yaric didahului momen **"kok bisa?"**: badan bersinar, gelembung "?!", satu baris bingung (DRAFT_IMPL) |
+
+### Belum dikerjakan (urutan berikutnya)
+- **R2c:** latar battle per area (Kuil Jejak untuk Chronolith, Tepi Hutan, dst.), VFX diperlambat + hitstop, idle per kondisi.
+- **R2d:** intro sinematik Veyrath + dialog Oathguard.
+- **R3–R6:** dunia/peta/naga fast travel, narasi & label "???", art spesifik + Main Menu, polish Bab IV/Ending + QA menyeluruh.
+- NPC Pengingat Jurus di dunia (fungsinya sudah ada).
 
 ---
 
@@ -109,4 +166,20 @@ Dasar: `docs/production/revision01/R2_BATTLE_DESIGN.md` (disetujui; keputusan fi
   - **File diubah sesi ini:** `web/src/game/scenes/battleStage.ts` (baru), `web/src/game/scenes/BattleScene.ts` (`drawForest` memanggil `paintForestStage`/`paintFortressStage`, tween panggung dimatikan sebelum relayout), `web/src/ui/components/BattlePanel.ts` (alas gelap panel), `web/src/game/systems/DevMode.ts` (preset Varlgrim), `web/tests/e2e/r2b-gate1-qa.mjs` (+ skenario Varlgrim/Benteng).
   - **Verifikasi:** `npm --prefix web run verify` exit 0 (tsc 0 error, **68 file / 1593 test**, build OK, privacy PASS 340 file). `node web/tests/e2e/r1-qa.mjs` 8/8 PASS. `node web/tests/e2e/r2b-gate1-qa.mjs` **17/17 PASS** (1920x1080 & 1366x768: Chronolith + submenu Jurus, Veyrath, Varlgrim, Duo + mode target, Hollowling anonim `???`), 0 layoutIssues, 0 error konsol/pageerror.
   - **Screenshot:** `.dev-cache/test-artifacts/r2b-gate1/` (12 PNG) + lembar gabungan `_REVIEW_SHEET_gate1.png`.
-  - **Catatan:** Chronolith masih bertarung di panggung hutan (latar Kuil Jejak = R2c, sesuai §8.3). Status: BERHENTI, menunggu approval GD sebelum Poin 3–6. Belum di-commit.
+  - **Catatan:** Chronolith masih bertarung di panggung hutan (latar Kuil Jejak = R2c, sesuai §8.3). Status: BERHENTI, menunggu approval GD sebelum Poin 3–6. **Di-commit & push atas instruksi GD: `edf7957` (origin/main).**
+- **Sesi 6 (2 Des 2026, Antigravity) — R2b Poin 3–6 (`IN_PROGRESS`):**
+  - Rencana bertahap: Poin 3 (`statusIcons.ts` 7×7 untuk 13 status + defending/counter di kartu party, atas kepala musuh, daftar musuh, & mode target) → Poin 4 (popup lompat-jatuh KRITIS!/MELESET/status) → Poin 6 (cut-in Gema ±0.8s) → Poin 5 (layar Jurus Baru + momen "kok bisa?" C01 `DRAFT_IMPL` di `r2bLines.ts`) → unit test + `r2b-gate2-qa.mjs` + `_REVIEW_SHEET_gate2.png`.
+  - Poin 3 (`statusIcons.ts`), Poin 4 (popup lompat-jatuh `KRITIS!`/`MELESET`/status), & Poin 6 (`GemaCutIn.ts` pita diagonal + potret ter-clip + garis cahaya ±0.8s, bebas bocor `Yaric` sebelum `name_known`) sudah terpasang & lulus QA visual (`19/19 PASS` di `1920x1080` & `1366x768`).
+  - Langkah aktif sekarang: **Poin 5 — Layar "Jurus Baru" pasca-battle & momen "kok bisa?" C01 (`DRAFT_IMPL`)**.
+- **Sesi 7 (2 Des 2026, Claude Code) — melanjutkan & merapikan R2b Poin 3–6 dari Antigravity (`DONE — MENUNGGU APPROVAL GD`):**
+  - Titik awal: Antigravity berhenti di Poin 5 sebelum typecheck. `NewMoveModal.ts` belum terkompilasi (9 error TS: `battleFrame` dipakai sebagai array, `MenuList.handle` tidak ada). Hook `qa.newMoveBattle` memakai encounter `c3_chronolith` yang tidak ada dan `baseStats` yang tidak sesuai kurva, sehingga ditolak validator. Di screenshot pertama, layar Jurus Baru rusak: judul raksasa terpotong jadi "??? MEMPELAJA…" dan tumpang tindih, MP tampil dobel. Kotak dialog "kok bisa?" menutupi badan Yaric, jadi sinarnya tak terlihat.
+  - **Poin 3 ikon status (Antigravity, dirapikan) · DONE:** jangkar kepala kini diukur dari piksel nyata frame yang sedang tampil (`headWorld`, di-cache per frame), dipakai untuk ikon kepala, gelembung "?!", dan popup. Offset ikon kepala dirapatkan −28 → −24. Data murni dipisah ke `statusIconData.ts` agar bisa dites.
+  - **Poin 4 popup (Antigravity) · DONE:** dicek visual (KRITIS!/MELESET/status + ikon); tidak diubah selain jangkar kepala.
+  - **Poin 5 Jurus Baru + "kok bisa?" · DONE (ditulis ulang):** `NewMoveModal.ts` didesain ulang senada struk MENANG: judul JURUS BARU + motif, kartu jurus baru (potret, "<Nama> mempelajari", nama, MP, jenis·target, deskripsi tanpa awalan "N MP."), daftar "Jurus aktif sudah 3. Lupakan satu?" dengan pemisah sebelum "Jangan pelajari", deskripsi jurus yang disorot, dan petunjuk tombol di dalam bingkai. Konfirmasi Ya/Tidak; pesan hasil ±1,1 detik; Esc hanya memberi peringatan di daftar dan kembali dari konfirmasi. "Kok bisa?": halo hangat gradasi radial + salinan sprite ADD (dua denyut lalu aura samar) + partikel piksel naik, gelembung "?!" berekor dengan pop, kotak dialog di bawah panggung (panel battle diredupkan), auto ±1,8 detik atau Enter, sekali per kemenangan. Hormat `reduced_flashes` (aura statis, partikel lebih jarang). Baris DRAFT_IMPL di `dialogue/r2bLines.ts`. Logika murni di `rpg/newMoveQueue.ts`. Target jurus `'yaric'` tampil `Kau` sebelum nama dikenal.
+  - **Poin 6 cut-in Gema (Antigravity, dirapikan) · DONE:** durasi kini dijaga jam nyata (`performance.now()`) karena jam scene memakai delta yang dihaluskan dan pernah selesai di 666 ms. Terukur 837–880 ms (spes 700–900). SFX Torvan diganti `SFX_MAGIC_TORVAN` (sebelumnya memakai SFX Velthia). `GEMA_UI` dipindah ke `game/combat/gemaInfo.ts` sebagai satu sumber; BattlePanel me-re-export.
+  - **Perubahan di luar cakupan:** tidak ada. Mesin battle, balance, dan linimasa tidak disentuh; `r2-balance.test.ts` hijau.
+  - **File diubah/ditambah:** `web/src/ui/components/{NewMoveModal,GemaCutIn,statusIcons,statusIconData,BattlePanel}.ts`, `web/src/game/scenes/BattleScene.ts`, `web/src/game/combat/gemaInfo.ts`, `web/src/game/rpg/newMoveQueue.ts`, `web/src/game/dialogue/r2bLines.ts`, `web/src/game/config/palette.ts` (+`poison`), `web/src/main.ts` (hook QA `battleGema/battleStatus/battlePopup/battleWin/newMoveBattle('yaric_anon'|'duo'|'torvan')`), `web/tests/unit/revision01-r2b.test.ts` (11 tes), `web/tests/e2e/r2b-gate2-qa.mjs` (+ bagian Poin 5, filter `GATE2_ONLY`), `web/tests/e2e/make-review-sheet.py`.
+  - **Verifikasi:** `npm --prefix web run verify` exit 0 (tsc 0 error, **69 file / 1604 test**, build OK, privacy PASS 340 file). `r1-qa` 8/8, `r2b-gate1-qa` 17/17, `r2b-gate2-qa` **49/49** (1920×1080 & 1366×768), 0 layoutIssues, 0 error konsol/pageerror.
+  - **Screenshot:** `.dev-cache/test-artifacts/r2b-gate2/` (24 PNG + crop zoom di `zoom/`) + `_REVIEW_SHEET_gate2.png` (dibuat ulang dengan `python web/tests/e2e/make-review-sheet.py …`). Semua sudah dilihat sendiri.
+  - **Catatan/sisa:** (1) QA Gate 2 sempat 2× timeout di run pertama tepat setelah build (cold start); 4 run berikutnya lolos. Pantau jika berulang. (2) Ikon status di 1366×768 kecil (blok piksel 2 px) tapi tajam. (3) Potret cut-in/Jurus Baru diskalakan halus (potret lukis, bukan pixel art). (4) Baris "kok bisa?" masih DRAFT_IMPL, naskah final di R4.
+  - **Disetujui GD dan di-commit & push atas instruksi GD (3 Des 2026).**

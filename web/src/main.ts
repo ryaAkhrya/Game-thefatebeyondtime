@@ -22,7 +22,7 @@ import { SettingsRepository } from './game/systems/SettingsRepository';
 import { probeStorage } from './game/systems/StorageAdapter';
 import { SaveCoordinator } from './game/systems/SaveCoordinator';
 import { DevModeService } from './game/systems/DevMode';
-import { effectiveStats, applyReward } from './game/rpg/progression';
+import { effectiveStats, applyReward, baseStatsAt } from './game/rpg/progression';
 import { HOLLOWLING_REWARD } from './game/rpg/definitions';
 import { CHRONOLITH_REWARD, OATHGUARD_REWARD, TEMPLE_MIXED_REWARD, BOSS_CHECKPOINT, BOSS_CHECKPOINT_FLAG, DUO_REWARD, FIRST_HOLLOWLING_FLAG, FOREST_EDGE_FLAG, MOURNFANG_FLAG, MOURNFANG_REWARD, MOURNFANG_VICTORY_SEEN, VEYRATH_REWARD, type EncounterId } from './game/combat/encounters';
 import { CITY_FLAG } from './game/story/aveloriaFlags';
@@ -317,6 +317,48 @@ function boot(): void {
         },
         /** QA: ubah HP satu aktor battle (mis. Varlgrim ke 30% untuk menguji fase meteor tanpa memainkan seluruh pertarungan). */
         battleHp: (id: string, hp: number) => (game.scene.getScene('BattleScene') as import('./game/scenes/BattleScene').BattleScene).qaPatchHp(id, hp),
+        /** QA: pasang gauge Gema Takdir pada satu aktor battle untuk menguji cut-in Gema. */
+        battleGema: (id: string, value = 100) =>
+          (game.scene.getScene('BattleScene') as import('./game/scenes/BattleScene').BattleScene).qaPatchGema(id, value),
+        /** QA: pasang status pada satu aktor battle untuk menguji ikon status 7x7 tanpa mengubah RNG/mesin. */
+        battleStatus: (id: string, statusId: import('./game/combat/BattleEngine').StatusId, turns = 3) =>
+          (game.scene.getScene('BattleScene') as import('./game/scenes/BattleScene').BattleScene).qaPatchStatus(id, statusId, turns),
+        /** QA: picu popup battle untuk menguji animasi lompat-jatuh KRITIS!/MELESET/status. */
+        battlePopup: (effect: import('./game/combat/BattleEngine').EffectResult, slot = 0) =>
+          (game.scene.getScene('BattleScene') as import('./game/scenes/BattleScene').BattleScene).qaTriggerPopup(effect, slot),
+        /** QA: menangkan battle aktif secara instan untuk menuju struk MENANG & layar Jurus Baru. */
+        battleWin: () =>
+          (game.scene.getScene('BattleScene') as import('./game/scenes/BattleScene').BattleScene).devInstantWin(),
+        /**
+         * QA R2b Poin 5: battle nyata satu kemenangan sebelum jurus tertunda muncul (slot jurus penuh).
+         * 'yaric_anon'  = Bab I solo, nama belum dikenal, C01 Lv6 -> Lv7 (Pecah Zirah) lawan Hollowling.
+         * 'duo'         = Bab II duo, nama dikenal, C01 Lv6 -> Lv7 (Pecah Zirah) + Torvan Lv1 -> Lv2 (Getah Lengket).
+         * 'torvan'      = Bab II duo, hanya Torvan yang dapat jurus tertunda.
+         */
+        newMoveBattle: (scenario: 'yaric_anon' | 'duo' | 'torvan' = 'duo') => {
+          services.checkpoints.reset();
+          const fullYaric = (d: GameStateData): void => {
+            const c1 = d.rpg.characters.C01!;
+            const moves = ['ground_slam', 'tebas_kembar', 'tangkis_balik'];
+            d.rpg.characters.C01 = { ...c1, level: 6, exp: 388, baseStats: baseStatsAt(6), moves: [...moves], knownMoves: [...moves], pendingMoves: [] };
+          };
+          if (scenario === 'yaric_anon') {
+            const d = services.gameState.startNewGame();
+            for (const flag of ['c1.intro_seen', 'story.c1_awake', 'story.c1_nambo', 'story.c1_loop', 'c1.loop_noticed']) d.flags[flag] = true;
+            d.position = { x: 832, y: 100, facing: 'down' };
+            fullYaric(d);
+            services.gameState.load(d);
+            game.scene.getScene('TitleScene').scene.start('BattleScene', { encounter: 'hollowling' });
+            return;
+          }
+          const data = applyReward(applyReward(services.gameState.startNewGame(), HOLLOWLING_REWARD).data, MOURNFANG_REWARD).data;
+          for (const flag of ['c1.intro_seen', 'story.c1_awake', 'story.c1_nambo', 'story.c1_loop', 'c1.loop_noticed', 'c1.hollowling_victory_seen', FIRST_HOLLOWLING_FLAG, FOREST_EDGE_FLAG, BOSS_CHECKPOINT_FLAG, MOURNFANG_FLAG, MOURNFANG_VICTORY_SEEN, ...Object.values(CITY_FLAG), C2.start, C2.depart, C2.farewell, C2.zira, C2.forest, IDENTITY_FLAG]) data.flags[flag] = true;
+          data.chapter = 'II'; data.area = 'forest_2'; data.position = { x: 744, y: 544, facing: 'right' };
+          const next = joinTorvan(data);
+          if (scenario === 'duo') fullYaric(next);
+          services.gameState.load(next);
+          game.scene.getScene('TitleScene').scene.start('BattleScene', { encounter: 'duo_tutorial' });
+        },
         /** Uji transisi besar tanpa battle: tutup layar dengan kategori tertentu, lalu `revealTransition`. */
         coverTransition: (kind: 'normal' | 'scripted' | 'boss' | 'temporal' | 'final' | 'return', label?: string) => (game.scene.getScene('TransitionScene') as import('./game/scenes/TransitionScene').TransitionScene).cover(kind, label).then(() => true),
         openSliceEnd: () => services.router.openOverlay(game.scene.getScene('WorldScene'), 'SliceEndScene'),
