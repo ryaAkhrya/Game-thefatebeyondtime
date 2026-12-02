@@ -132,6 +132,9 @@ function c4VarlgrimReady(): GameStateData {
   d.items.keeper_robe = 1;
   d = restChapter4Party(d);
   d.flags[C4.checkpoint] = true;
+  // Preset ini langsung masuk BattleScene: konfrontasi pra-boss dianggap sudah terjadi (BattleSession mewajibkannya).
+  d.flags[C4.confront] = true;
+  d.flags[FORT.bossIntroSeen] = true;
   d.items.potion = 4;
   d.position = { ...FORTRESS_BATTLE_RETURN.varlgrim };
   return d;

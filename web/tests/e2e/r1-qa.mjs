@@ -121,8 +121,11 @@ try {
     await page.waitForFunction(() => window.__tfbt.activeScenes().includes('DevMenuScene'), null, { timeout: 5000 });
     await press(page, 'Enter', 1, 150); // God Mode OFF
     await press(page, 'Escape', 1, 200);
-    // Yaric Bertahan -> giliran Velthia (punya 6 jurus + Kembali)
-    await press(page, 'ArrowDown', 3, 60); // Bertahan
+    // Yaric Bertahan -> giliran Velthia (punya jurus + Kembali)
+    for (let n = 0; n < 8; n++) {
+      if (await page.evaluate(() => window.__tfbt.focus() === 'menu:defend')) break;
+      await press(page, 'ArrowDown', 1, 60);
+    }
     await press(page, 'Enter', 1, 200);
     await page.waitForFunction(() => { const b = window.__tfbt.battle(); return b && !b.locked && b.order[b.cursor] === 'C02'; }, null, { timeout: 10000 });
     // Buka submenu Jurus Velthia (Perlindungan -> Serang -> Jurus)

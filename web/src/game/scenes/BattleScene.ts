@@ -16,6 +16,7 @@ import { isVelthiaCommand, VELTHIA_SKILL_INFO } from '../rpg/velthia';
 import { DISPLAY_EVENT, getDisplay } from '../systems/DisplayController';
 import { claimHint } from '../systems/Hints';
 import { getServices, type Services } from '../systems/Services';
+import { paintForestStage, paintFortressStage } from './battleStage';
 import type { EncounterId } from '../combat/encounters';
 
 /**
@@ -256,20 +257,11 @@ export class BattleScene extends Phaser.Scene {
   }
 
   private drawForest(): void {
-    const { w, h } = this.view;
-    this.stageObjs.forEach(o => o.destroy()); this.stageObjs = [];
+    this.stageObjs.forEach(o => { this.tweens.killTweensOf(o); o.destroy(); }); this.stageObjs = [];
     const add = <T extends Phaser.GameObjects.GameObject>(o: T): T => { this.stageObjs.push(o); return o; };
-    if (this.isFortressStage()) { this.drawFortressStage(add); }
-    else {
-    // Reuse Phase 1 forest sprites. Muted green/earth support the plum/lime UI; no new character art.
-    add(this.add.rectangle(0, h * 0.49, w, h * 0.6, 0x65533e).setOrigin(0).setDepth(-5));
-    add(this.add.rectangle(0, h * 0.12, w, h * 0.38, 0x304734).setOrigin(0).setDepth(-8));
-    add(this.add.rectangle(0, 0, w, h * 0.12, 0x24382b).setOrigin(0).setDepth(-9));
-    const props = 'forest1_props';
-    if (this.textures.exists(props)) {
-      for (const [fx, fy] of [[0.025, 0.52], [0.15, 0.42], [0.35, 0.46], [0.56, 0.41], [0.86, 0.45], [0.985, 0.52]]) add(this.add.image(fx! * w, fy! * h, props, 'tree_a').setOrigin(0.5, 1).setDepth(-7));
-    }
-    }
+    const stageOpts = { reducedMotion: !!this.services.settings.get('reduced_flashes') };
+    if (this.isFortressStage()) { paintFortressStage(this, this.view, add, stageOpts); this.drawFortressStage(add); }
+    else paintForestStage(this, this.view, add, stageOpts);
 
     this.shadows = { C01: add(this.add.ellipse(0, 0, 50, 6, 0x1d1625, 0.4).setDepth(-1)) };
     for (const id of this.session.enemyIds) this.shadows[id] = add(this.add.ellipse(0, 0, 55, 6, 0x1d1625, 0.4).setDepth(-1));
@@ -280,15 +272,9 @@ export class BattleScene extends Phaser.Scene {
   /** Encounter Bab IV berlatar aula Benteng Penjaga (bukan hutan). */
   private isFortressStage(): boolean { return this.encounter === 'varlgrim' || this.encounter.startsWith('fortress_'); }
 
-  /** Latar battle Benteng: dinding batu gelap, lantai batu, tiang, obor/anglo; ruang Heart (Varlgrim) memajang lambang Heart. Seni DRAFT dari atlas `fortress_props`. */
+  /** Props latar battle Benteng (dinding/lantai bertekstur digambar `paintFortressStage`): tiang, obor/anglo; ruang Heart (Varlgrim) memajang lambang Heart. Seni DRAFT dari atlas `fortress_props`. */
   private drawFortressStage(add: <T extends Phaser.GameObjects.GameObject>(o: T) => T): void {
     const { w, h } = this.view;
-    add(this.add.rectangle(0, 0, w, h * 0.5, 0x1f1927).setOrigin(0).setDepth(-9));
-    add(this.add.rectangle(0, h * 0.08, w, h * 0.42, 0x2d2536).setOrigin(0).setDepth(-8));
-    add(this.add.rectangle(0, h * 0.49, w, h * 0.6, 0x554a42).setOrigin(0).setDepth(-5));
-    add(this.add.rectangle(0, h * 0.49, w, 3, 0x1d1625, 0.6).setOrigin(0).setDepth(-4));
-    for (let y = h * 0.14; y < h * 0.48; y += 22) add(this.add.rectangle(0, y, w, 1, 0x241d2c, 0.7).setOrigin(0).setDepth(-7));
-    for (let y = h * 0.55; y < h; y += 26) add(this.add.rectangle(0, y, w, 1, 0x4a4038, 0.8).setOrigin(0).setDepth(-5));
     const atlas = 'fortress_props';
     if (!this.textures.exists(atlas)) return;
     const meta = this.cache.json.get(`${atlas}:meta`) as { frames: Record<string, { pivot: { x: number; y: number } }> } | undefined;
@@ -853,7 +839,7 @@ export class BattleScene extends Phaser.Scene {
     if (callout) this.panel.say(hint ? `${callout}\n${hint}` : callout);
     else if (hint) this.panel.say(hint);
     else if (state.turn === 1) this.panel.say(this.encounter === 'mournfang' ? 'Amati gerak tanduknya sebelum sapuan berat.' : 'Pilih Serang untuk menyerang musuh.');
-    else if (engine.current.hp < engine.current.stats.HP) this.panel.say('HP berkurang. Barang: Potion. Bertahan: kurangi kerusakan.');
+    else if (engine.current.hp < engine.current.stats.HP) this.panel.say('HP berkurang. Item: Potion. Bertahan: kurangi kerusakan.');
   }
 
   override update(_time: number, delta: number): void {

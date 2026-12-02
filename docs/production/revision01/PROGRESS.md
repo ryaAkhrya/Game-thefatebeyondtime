@@ -4,8 +4,8 @@
 > File ini adalah sumber kebenaran status revisi (6 Phase: R1–R6). Setiap AI yang mengeksekusi pekerjaan **wajib** memperbarui file ini sebelum/sesudah eksekusi dan memberi tahu user apa yang sedang dikerjakan.
 
 **Terakhir diperbarui:** 2 Desember 2026  
-**Phase aktif:** `R2a (mesin battle) SELESAI — berikutnya R2b (UI battle 3 jendela + layar Jurus Baru + cut-in Gema; screenshot wajib disetujui GD dulu)`  
-**Status keseluruhan:** `R1: DONE` · `R2: R2a DONE, R2b–R2d PENDING` · `R3: PENDING` · `R4: PENDING` · `R5: PENDING (K1 = opsi a: tetap Phase 10, fix spesifik saja)` · `R6: PENDING`
+**Phase aktif:** `R2b (UI battle) — Gate 1 (Poin 1+2 + polesan latar battle) SELESAI, MENUNGGU PERSETUJUAN GD sebelum lanjut ke Poin 3–6`  
+**Status keseluruhan:** `R1: DONE` · `R2: R2a DONE, R2b Gate 1 DONE (awaiting GD review), R2c–R2d PENDING` · `R3: PENDING` · `R4: PENDING` · `R5: PENDING (K1 = opsi a: tetap Phase 10, fix spesifik saja)` · `R6: PENDING`
 
 > **Keputusan K1 ulang (Game Director, 2 Des 2026): opsi (a).** Semua cast tetap memakai sprite Phase 10. R5 hanya membenahi yang spesifik dikeluhkan: Derria (B2), Velthia battle blur (B7), warga code-drawn (B4), gerbang Aveloria (B5), plus Main Menu (B9/K10), frame lari (A2), palet outfit (H2), dan monster baru/elit (K5). **Tidak ada redraw cast penuh.**
 
@@ -85,3 +85,28 @@ Dasar: `docs/production/revision01/R2_BATTLE_DESIGN.md` (disetujui; keputusan fi
 **Catatan teknis:** tes unit memakai RNG tetap 0.5 lewat `tests/unit/setup.ts` (`BattleSession.defaultRandom`); game selalu memakai RNG ber-seed. Fuzz Meteor kini memakai RNG ber-seed (Meteor/Perlindungan tetap terbukti tanpa RNG di `revision01-r2.test.ts`).
 
 **Belum (sengaja, langkah R2 berikutnya):** R2b UI 3 jendela + strip urutan giliran (P7) + layar "Jurus Baru" pasca-battle + cut-in Gema + cutscene "kok bisa?" (D5); R2c latar battle per area + VFX/hitstop + idle per kondisi; R2d intro Veyrath + dialog Oathguard; NPC Pengingat Jurus di dunia (fungsi `relearnMove` sudah ada). Hasil belum di-commit.
+
+## Phase R2b — UI Battle (Gate 1 Menunggu Persetujuan)
+
+- **Gate 1 (Poin 1 + Poin 2 — `DONE — MENUNGGU APPROVAL GD`):**
+  - Poin 1: UI battle 3 jendela berbingkai 9-slice (`battleFrame` di `ui/components/frame.ts`: gradasi ungu tua, bevel emas kusam, ornamen sudut jade selaras Title), kotak deskripsi satu baris di atas panel, jendela kiri (`Serang`, `Jurus`, `Gema Takdir` saat penuh, `Bertahan`, `Item`, `Kabur`, plus `Perlindungan` saat Meteor tergantung), jendela tengah (sub-daftar jurus/item, daftar target dengan nama musuh, atau daftar musuh aktif saat idle), jendela kanan (nama dengan helper `???`, HP/MP angka + bar sejajar, gauge Gema Takdir, slot status), kursor panah berkedip + baris terpilih menyala (`MenuList.ts` mode `'arrow'`).
+  - Poin 2: Strip urutan giliran di atas layar (P7) via `turnQueuePreview()` di `combat/BattleEngine.ts` (menampilkan sisa ronde ini + pratinjau ronde berikutnya yang responsif terhadap `SPD↓` / `orderLocked`).
+  - **File diubah/ditambah:** `web/src/game/config/palette.ts`, `web/src/game/combat/BattleEngine.ts`, `web/src/ui/components/frame.ts`, `web/src/ui/components/MenuList.ts`, `web/src/ui/components/BattlePanel.ts`, `web/src/game/scenes/BattleScene.ts`, `web/tests/unit/revision01-r2.test.ts`, `web/tests/e2e/r1-qa.mjs`, `web/tests/e2e/r2b-gate1-qa.mjs`.
+  - **Verifikasi Gate 1:**
+    - `npm --prefix web run verify`: exit 0 (`tsc --noEmit` 0 error, **68 file / 1593 unit test lulus**, `vite build` sukses, privacy audit PASS 340 file).
+    - `node web/tests/e2e/r1-qa.mjs` (Edge headless): **8/8 PASS**, 0 error konsol/pageerror.
+    - `node web/tests/e2e/r2b-gate1-qa.mjs` (Edge headless di `1920x1080` & `1366x768`): **13/13 PASS** (Chronolith + submenu Jurus, Veyrath, Battle Duo + mode target, Hollowling anonim `???`), 0 layoutIssues, 0 error konsol/pageerror.
+  - **Screenshot Gate 1:** `.dev-cache/test-artifacts/r2b-gate1/` (`chronolith_main_{1920,1366}.png`, `chronolith_skill_{1920,1366}.png`, `veyrath_main_{1920,1366}.png`, `duo_main_{1920,1366}.png`, `duo_target_{1920,1366}.png`).
+  - **Gate wajib:** Berhenti dan tunggu persetujuan Game Director sebelum lanjut ke Poin 3–6 (ikon status 7×7, popup beranimasi, layar Jurus Baru + mini cutscene "kok bisa?", cut-in Gema Takdir). Belum di-commit.
+- **Sesi 5 (2 Des 2026, Claude Code) — Gate 1 dipoles ulang (`DONE — MENUNGGU APPROVAL GD`):**
+  - Permintaan GD: latar battle harus terlihat "dipoles matang". Audit screenshot Gate 1 lama: latar hutan cuma 3 kotak warna rata + 6 pohon (langit pita hijau polos, tanah cokelat rata, pohon melayang di atas garis tanah).
+  - **Dikerjakan:** modul baru `web/src/game/scenes/battleStage.ts` yang memoles **dua panggung yang sudah ada** (hutan & Benteng), bukan latar per area (tetap jatah R2c). Semua digambar prosedural di resolusi panggung dengan palet terbatas + dither Bayer + noise ber-seed (hasil identik tiap sesi), palet diambil dari peta `forest1`:
+    - Hutan: langit/kanopi bergradasi ber-dither, kanopi gantung di tepi atas, 2 barisan siluet pohon jauh, lantai hutan bertekstur (lebih gelap di bawah kanopi) + lahan tanah tempat petarung berdiri (tepi tak beraturan, kerikil menggerombol, helai rumput), kabut cakrawala, 8 pohon tengah bervariasi + semak di pangkal (tidak ada lagi pohon melayang), detail lantai hanya di zona aman (tidak menempel di kepala aktor), berkas cahaya miring (ADD), kunang-kunang, vinyet.
+    - Benteng (Bab IV): dinding bata bergradasi + list bawah, lantai ubin batu berperspektif, bayangan kontak dinding-lantai, cahaya hangat anglo (ADD, berdenyut), debu melayang, vinyet ungu. Props lama tetap.
+    - `reduced_flashes` = aktif → berkas cahaya/kunang-kunang diam (tanpa tween).
+    - `BattlePanel.build()`: alas gelap bergradasi di belakang 3 jendela supaya celah antarjendela & tepi bawah tidak memperlihatkan tanah polos.
+  - **Bug lama R1 ditemukan & diperbaiki:** preset F9 `Bab IV · Boss Varlgrim (Battle)` membuat game nyangkut di `TransitionScene` (pageerror `Varlgrim requires the checkpoint and the confrontation`) karena preset tidak memasang `C4.confront`. `c4VarlgrimReady()` di `systems/DevMode.ts` kini memasang `C4.confront` + `FORT.bossIntroSeen`.
+  - **File diubah sesi ini:** `web/src/game/scenes/battleStage.ts` (baru), `web/src/game/scenes/BattleScene.ts` (`drawForest` memanggil `paintForestStage`/`paintFortressStage`, tween panggung dimatikan sebelum relayout), `web/src/ui/components/BattlePanel.ts` (alas gelap panel), `web/src/game/systems/DevMode.ts` (preset Varlgrim), `web/tests/e2e/r2b-gate1-qa.mjs` (+ skenario Varlgrim/Benteng).
+  - **Verifikasi:** `npm --prefix web run verify` exit 0 (tsc 0 error, **68 file / 1593 test**, build OK, privacy PASS 340 file). `node web/tests/e2e/r1-qa.mjs` 8/8 PASS. `node web/tests/e2e/r2b-gate1-qa.mjs` **17/17 PASS** (1920x1080 & 1366x768: Chronolith + submenu Jurus, Veyrath, Varlgrim, Duo + mode target, Hollowling anonim `???`), 0 layoutIssues, 0 error konsol/pageerror.
+  - **Screenshot:** `.dev-cache/test-artifacts/r2b-gate1/` (12 PNG) + lembar gabungan `_REVIEW_SHEET_gate1.png`.
+  - **Catatan:** Chronolith masih bertarung di panggung hutan (latar Kuil Jejak = R2c, sesuai §8.3). Status: BERHENTI, menunggu approval GD sebelum Poin 3–6. Belum di-commit.

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  BattleEngine, GEMA, HIT, HOLLOWLING_STATS, KROCO_MOVES, YARIC_STATS, actor, damage, effectiveSpd, enemyAI, hitChance, turnOrder,
+  BattleEngine, GEMA, HIT, HOLLOWLING_STATS, KROCO_MOVES, YARIC_STATS, actor, damage, effectiveSpd, enemyAI, hitChance, turnOrder, turnQueuePreview,
   type BattleActor, type Command,
 } from '../../src/game/combat/BattleEngine';
 import { BRIAROOT_STATS, MOURNFANG_STATS, OATHGUARD_STATS, VEYRATH_STATS, WISPLET_STATS } from '../../src/game/combat/encounters';
@@ -203,5 +203,27 @@ describe('R2 K7: Gema Takdir', () => {
     const r = doTurn(e, 'gema_takdir', 'C04');
     expect(r.effects.some(x => x.kind === 'aegis')).toBe(false);
     expect(find(e, 'C01').statuses.some(s => s.id === 'aegis')).toBe(false);
+  });
+});
+
+describe('R2b P7: strip urutan giliran (turnQueuePreview)', () => {
+  it('mengekspos sisa giliran ronde ini + pratinjau ronde berikutnya dan memantulkan perubahan SPD↓', () => {
+    const y = actor('C01', 'player', { ...YARIC_STATS, SPD: 10 });
+    const m = actor('M01', 'enemy', { ...HOLLOWLING_STATS, SPD: 8, HP: 999 });
+    const e = new BattleEngine([y, m], {});
+    expect(turnQueuePreview(e.snapshot(), 4)).toEqual([
+      { actorId: 'C01', roundOffset: 0, active: true },
+      { actorId: 'M01', roundOffset: 0, active: false },
+      { actorId: 'C01', roundOffset: 1, active: false },
+      { actorId: 'M01', roundOffset: 1, active: false },
+    ]);
+    // SPD turun pada Yaric langsung menggeser pratinjau ronde berikutnya
+    e.addStatus('C01', 'spd_down', 3); // 10 x 0.7 = 7 < 8
+    expect(turnQueuePreview(e.snapshot(), 4)).toEqual([
+      { actorId: 'C01', roundOffset: 0, active: true },
+      { actorId: 'M01', roundOffset: 0, active: false },
+      { actorId: 'M01', roundOffset: 1, active: false },
+      { actorId: 'C01', roundOffset: 1, active: false },
+    ]);
   });
 });

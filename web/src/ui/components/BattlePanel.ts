@@ -1,43 +1,54 @@
 import type Phaser from 'phaser';
 import type { IntentEvent } from '../../game/core/InputManager';
 import { COLORS } from '../../game/config/palette';
-import { GEMA, aegisStatus, type BattleActor, type BattleEngine, type Command } from '../../game/combat/BattleEngine';
+import { GEMA, aegisStatus, turnQueuePreview, type BattleActor, type BattleEngine, type Command } from '../../game/combat/BattleEngine';
 import { PLAYER_MOVES } from '../../game/rpg/moves';
 import { AEGIS_SKILL_INFO } from '../../game/combat/aegis';
 import { MenuList, type MenuItem } from './MenuList';
-import { bar } from './frame';
+import { bar, battleFrame } from './frame';
 import { TYPE, Ui } from '../kit/ui';
 import { uiSfx } from '../kit/sfx';
 import type { RewardReceipt } from '../../game/rpg/progression';
 import { UNKNOWN_LABEL } from '../../game/story/identity';
 
-export const BATTLE_BAND = { y: 388, h: 152 } as const;
-const STATUS_LABEL: Record<string, string> = { poison: 'Racun', stun: 'Pingsan', atk_up: 'Serang+', def_up: 'Tahan+', shield: 'Selubung', regen: 'Pulih', concord: 'Selaras', chrono_guard: 'Tertutup', aegis: 'Perlindungan',
-  spd_down: 'Lambat', atk_down: 'Serang−', def_down: 'Tahan−', acc_down: 'Silau' };
+export const BATTLE_BAND = { y: 378, h: 162 } as const;
+const DESC_BOX = { x: 12, y: 378, w: 936, h: 24 } as const;
+const WIN_Y = 406;
+const WIN_H = 126;
+const LEFT_WIN = { x: 12, y: WIN_Y, w: 188, h: WIN_H } as const;
+const MID_WIN = { x: 206, y: WIN_Y, w: 316, h: WIN_H } as const;
+const RIGHT_WIN = { x: 528, y: WIN_Y, w: 420, h: WIN_H } as const;
+
+const STATUS_LABEL: Record<string, string> = {
+  poison: 'Racun', stun: 'Pingsan', atk_up: 'Serang+', def_up: 'Tahan+', shield: 'Selubung',
+  regen: 'Pulih', concord: 'Selaras', chrono_guard: 'Tertutup', aegis: 'Perlindungan',
+  spd_down: 'Lambat', atk_down: 'Serang−', def_down: 'Tahan−', acc_down: 'Silau',
+};
 /** Label status; Perlindungan tidak berkurang per giliran sehingga tanpa hitungan. */
-const chip = (st: { id: string; turns: number }): string => st.id === 'aegis' ? (STATUS_LABEL.aegis ?? 'Perlindungan') : `${STATUS_LABEL[st.id] ?? st.id} ${st.turns}`;
+const chip = (st: { id: string; turns: number }): string =>
+  st.id === 'aegis' ? (STATUS_LABEL.aegis ?? 'Perlindungan') : `${STATUS_LABEL[st.id] ?? st.id} ${st.turns}`;
+
 type SkillTarget = 'enemy' | 'ally' | 'allies' | 'yaric' | 'self';
-/** Tabel jurus untuk menu: label, MP, deskripsi, jenis target. Jurus Velthia diambil dari rpg/velthia.ts (satu sumber). */
+/** Tabel jurus untuk menu: label, MP, deskripsi, jenis target. */
 const SKILL_UI: Record<string, { label: string; mp: number; desc: string; target: SkillTarget }> = {
-  // R2 (K8): satu sumber jurus pemain (rpg/moves.ts).
   ...Object.fromEntries(Object.values(PLAYER_MOVES).map(m => [m.id, { label: m.name, mp: m.mp, desc: m.description, target: m.target }])),
-  // Phase 8: Ultimate Velthia. Tanpa MP (sumber daya aegis), menaungi seluruh sekutu: tanpa pilih target.
   velthia_aegis: { label: AEGIS_SKILL_INFO.name, mp: 0, desc: AEGIS_SKILL_INFO.description, target: 'allies' },
 };
-/** Perintah yang menargetkan sekutu (Potion + jurus bertarget ally). */
-const targetKind = (command: string, actorId?: string): SkillTarget => command === 'potion' ? 'ally' : command === 'gema_takdir' ? (actorId === 'C01' ? 'enemy' : 'allies') : SKILL_UI[command]?.target ?? 'enemy';
+const targetKind = (command: string, actorId?: string): SkillTarget =>
+  command === 'potion' ? 'ally' : command === 'gema_takdir' ? (actorId === 'C01' ? 'enemy' : 'allies') : SKILL_UI[command]?.target ?? 'enemy';
+
 /** R2 (K7): Gema Takdir per karakter. */
 const GEMA_UI: Record<string, { name: string; desc: string }> = {
-  C01: { name: 'Tebasan Tanpa Nama', desc: 'Gema Takdir. Tebasan penuh ke satu musuh: pasti kena, pasti kritis.' },
-  C03: { name: 'Keajaiban Kecil', desc: 'Gema Takdir. Pulihkan 40% HP seluruh sekutu, hapus pengaruh buruk, dan beri Pulih 3 giliran.' },
-  C02: { name: 'Titah Fajar', desc: 'Gema Takdir. Sihir cahaya ke semua musuh dan Serang+ untuk seluruh sekutu selama 3 giliran.' },
+  C01: { name: 'Tebasan Tanpa Nama', desc: 'Gema Takdir — Tebasan Tanpa Nama: serangan penuh ke satu musuh, pasti kena dan pasti kritis.' },
+  C03: { name: 'Keajaiban Kecil', desc: 'Gema Takdir — Keajaiban Kecil: pulihkan 40% HP seluruh sekutu, hapus debuff, beri Pulih 3 giliran.' },
+  C02: { name: 'Titah Fajar', desc: 'Gema Takdir — Titah Fajar: sihir cahaya ke semua musuh dan Serang+ seluruh sekutu 3 giliran.' },
 };
+
 const DANGER: Record<string, { text: string; danger: boolean }> = {
   sweep: { text: 'SAPUAN!', danger: true }, knight_thrust: { text: 'TUSUKAN!', danger: true }, chrono_slam: { text: 'HANTAMAN!', danger: true },
   chrono_sweep: { text: 'SAPUAN!', danger: true }, chrono_charge: { text: 'MENGUMPULKAN', danger: false }, chrono_guard: { text: 'BERTAHAN', danger: false },
   chrono_rewind: { text: 'MEMUTAR WAKTU', danger: false }, oath_brace: { text: 'MENAHAN', danger: false },
   recover: { text: 'GOYAH', danger: false }, knight_recover: { text: 'TERBUKA', danger: false },
-  // Phase 8 (Varlgrim, Riftborn, Gravorn)
   keeper_strike: { text: 'HANTAMAN!', danger: true }, fracture_strike: { text: 'RETAKAN!', danger: true }, rift_surge: { text: 'LONJAKAN!', danger: true },
   gravorn_crush: { text: 'REMUK!', danger: true }, meteor_call: { text: 'METEOR!', danger: true }, meteor_hold: { text: 'METEOR!', danger: true }, meteor_fall: { text: 'METEOR!', danger: true },
   keeper_stance: { text: 'KUDA-KUDA', danger: false }, fracture_mark: { text: 'MENANDAI', danger: false }, rift_gather: { text: 'MENGUMPULKAN', danger: false },
@@ -48,11 +59,6 @@ const DEPTH = 20;
 export type PanelAction = Command | 'continue' | 'retry' | 'retry_phase' | 'title';
 type PanelMode = 'main' | 'skill' | 'item' | 'target' | 'result' | 'busy';
 
-/**
- * Seluruh UI battle. Aturan combat tetap di BattleEngine. Komposisi: kartu musuh kecil di kiri atas, lencana giliran/bahaya
- * di tengah atas, dan satu pita bawah yang tipis (perintah | pesan | kartu party) sehingga panggung tetap didominasi
- * karakter dan animasi. Koordinat = satuan desain 960x540 pada resolusi perangkat.
- */
 export interface VictoryMemberSummary {
   id: string;
   name: string;
@@ -61,10 +67,17 @@ export interface VictoryMemberSummary {
   expRatio: number;
 }
 
+/**
+ * UI battle R2b: strip urutan giliran di atas layar (P7), kotak deskripsi satu baris di atas panel, dan 3 jendela
+ * berbingkai 9-slice (Perintah | Sub-daftar/Target/Musuh | Status Party) dengan palet ungu tua + emas kusam + jade.
+ */
 export class BattlePanel {
   private readonly ui: Ui;
   private objs: Phaser.GameObjects.GameObject[] = [];
+  private dynamic: Phaser.GameObjects.GameObject[] = [];
   private menu?: MenuList;
+  private leftPreview?: MenuList;
+  private leftParentId = 'attack';
   private message = '';
   private messageText?: Phaser.GameObjects.Text;
   private hintText = '';
@@ -75,6 +88,7 @@ export class BattlePanel {
   private duo = false;
   private receiptTimers: Phaser.Time.TimerEvent[] = [];
   private receiptTweens: Phaser.Tweens.Tween[] = [];
+  private result_: Phaser.GameObjects.GameObject[] = [];
   mode: PanelMode = 'main';
 
   constructor(
@@ -86,39 +100,54 @@ export class BattlePanel {
   ) {
     this.ui = new Ui(scene);
     this.message = 'Pilih Serang untuk menyerang musuh.';
-    if (this.hintOnFirstBattle) this.hintText = '↑ ↓ pilih  ·  Enter aksi  ·  Esc jeda';
+    if (this.hintOnFirstBattle) this.hintText = '↑ ↓ pilih · Enter aksi · Esc jeda';
     this.build();
   }
 
   /** Membangun ulang seluruh tampilan dari state tersimpan (dipanggil juga saat kanvas berubah ukuran). */
   relayout(): void {
     this.objs = [];
+    this.dynamic = [];
     this.menu = undefined;
+    this.leftPreview = undefined;
     this.build();
     const engine = this.engineRef;
     if (!engine) return;
-    if (this.mode === 'result' && this.resultState) { this.result(this.resultState.outcome, this.resultState.reward, this.resultState.extra); return; }
+    if (this.mode === 'result' && this.resultState) {
+      this.refresh(engine);
+      this.result(this.resultState.outcome, this.resultState.reward, this.resultState.extra);
+      return;
+    }
     if (this.mode === 'busy') { this.refresh(engine); this.busy(); return; }
     this.show(engine, this.sourceMode === 'main' || this.mode === 'main' ? 'main' : this.sourceMode);
   }
 
   private build(): void {
     const ui = this.ui;
-    const y0 = BATTLE_BAND.y;
-    this.objs.push(
-      ui.rect(0, y0, ui.dw, BATTLE_BAND.h + 2, COLORS.night, 0.9, DEPTH),
-      ui.rect(0, y0, ui.dw, ui.hair / ui.s, COLORS.plumLine, 1, DEPTH + 1),
-    );
-    // gradasi gelap tipis di atas agar kartu musuh/lencana terbaca di atas pepohonan
-    this.objs.push(ui.gradient(0, 0, ui.dw, 110, [[0, 'rgba(18,13,25,0.66)'], [1, 'rgba(18,13,25,0)']], DEPTH));
-    this.messageText = ui.text(276, y0 + 16, this.message, { size: TYPE.body + 0.5, width: 332, depth: DEPTH + 2, leading: 6 });
-    this.hintObj = ui.text(276, y0 + BATTLE_BAND.h - 28, this.hintText, { size: TYPE.tiny, color: COLORS.paperDim, depth: DEPTH + 2 });
+    // Gradasi tipis di atas untuk keterbacaan strip urutan giliran dan lencana telegraf.
+    this.objs.push(ui.gradient(0, 0, ui.dw, 86, [[0, 'rgba(18,13,25,0.68)'], [1, 'rgba(18,13,25,0)']], DEPTH));
+    // Alas gelap di belakang 3 jendela: celah antarjendela & tepi bawah tidak memperlihatkan tanah panggung polos.
+    this.objs.push(ui.gradient(0, DESC_BOX.y - 10, ui.dw, ui.dh - DESC_BOX.y + 10, [[0, 'rgba(14,10,20,0)'], [0.16, 'rgba(14,10,20,0.78)'], [1, 'rgba(10,7,14,0.94)']], DEPTH));
+    // Kotak deskripsi jurus / narasi satu baris di atas 3 jendela.
+    this.objs.push(battleFrame(ui, DESC_BOX.x, DESC_BOX.y, DESC_BOX.w, DESC_BOX.h, { depth: DEPTH + 1, compact: true }));
+    this.messageText = ui.text(DESC_BOX.x + 12, DESC_BOX.y + DESC_BOX.h / 2, '', {
+      size: TYPE.small, originY: 0.5, color: COLORS.paper, depth: DEPTH + 3, maxWidth: DESC_BOX.w - 24,
+    });
+    this.setOneLine(this.message);
+    this.hintObj = ui.text(ui.dw - 14, 29, this.hintText, { size: TYPE.tiny, originX: 1, color: COLORS.paperDim, depth: DEPTH + 3 });
     this.objs.push(this.messageText, this.hintObj);
   }
 
+  private setOneLine(text: string): void {
+    const clean = text.replace(/\s*\n+\s*/g, ' · ').trim();
+    this.message = clean;
+    if (!this.messageText) return;
+    this.messageText.setText(clean);
+    this.ui.fit(this.messageText, DESC_BOX.w - 24);
+  }
+
   say(text: string): void {
-    this.message = text;
-    this.messageText?.setText(text);
+    this.setOneLine(text);
   }
 
   private hint(text: string): void {
@@ -126,14 +155,48 @@ export class BattlePanel {
     this.hintObj?.setText(text);
   }
 
-  private dynamic: Phaser.GameObjects.GameObject[] = [];
-  private clearDynamic(): void { this.dynamic.forEach(o => o.destroy()); this.dynamic = []; }
+  private clearDynamic(): void {
+    this.leftPreview?.destroy();
+    this.leftPreview = undefined;
+    this.dynamic.forEach(o => o.destroy());
+    this.dynamic = [];
+  }
 
   private name(a: BattleActor): string {
     return a.id === 'C01' && a.name !== 'Yaric' ? UNKNOWN_LABEL : a.name;
   }
 
-  /** Kartu musuh (kiri atas), kartu party (pita kanan), lencana giliran/bahaya (tengah atas). */
+  private mainChoices(engine: BattleEngine): MenuItem[] {
+    const state = engine.snapshot();
+    const skills = engine.current.skills ?? [];
+    const ag = aegisStatus(state);
+    const aegisUp = ag.threat && engine.current.id === 'C02' && skills.includes('velthia_aegis') && !ag.covered && engine.unavailable('velthia_aegis') === null;
+    const gemaReady = (engine.current.gema ?? 0) >= GEMA.max && !!GEMA_UI[engine.current.id];
+    const choices: { id: string; label: string; command?: Command; right?: string; tone?: number }[] = [
+      ...(aegisUp ? [{ id: 'velthia_aegis', label: 'Perlindungan', command: 'velthia_aegis' as Command, right: 'Siap', tone: COLORS.jade }] : []),
+      { id: 'attack', label: 'Serang', command: 'attack' },
+      { id: 'skill', label: 'Jurus' },
+      ...(gemaReady ? [{ id: 'gema_takdir', label: 'Gema Takdir', command: 'gema_takdir' as Command, right: '✦', tone: COLORS.goldBright }] : []),
+      { id: 'defend', label: 'Bertahan', command: 'defend' },
+      { id: 'item', label: 'Item' },
+      ...(aegisUp ? [] : [{ id: 'run', label: 'Kabur', command: 'run' as Command }]),
+    ];
+    const reason = (command: Command): string | null => {
+      const kind = targetKind(command, engine.current.id);
+      if (this.duo && kind === 'ally') {
+        const allies = state.actors.filter(a => a.side === 'player' && (a.hp > 0 || (command === 'potion' && state.revivePotion)));
+        if (allies.some(a => engine.unavailable(command, a.id) === null)) return null;
+      }
+      return engine.unavailable(command);
+    };
+    return choices.map(c => ({
+      ...c,
+      disabled: !!(c.command && reason(c.command)),
+      disabledHint: c.command ? reason(c.command) ?? undefined : undefined,
+    }));
+  }
+
+  /** Strip urutan giliran (P7), lencana bahaya, bingkai 3 jendela, daftar musuh, dan kartu party. */
   refresh(engine: BattleEngine): void {
     this.engineRef = engine;
     const ui = this.ui;
@@ -144,61 +207,161 @@ export class BattlePanel {
     const enemies = s.actors.filter(a => a.side === 'enemy');
     this.duo = players.length > 1;
     const activeId = s.outcome ? '' : engine.current.id;
+    const playerTurn = !s.outcome && engine.current.side === 'player';
 
-    // musuh
-    enemies.forEach((e, i) => {
-      const y = 28 + i * 54;
-      const dead = e.hp <= 0;
-      put(ui.text(40, y, e.name, { family: 'display', weight: '700', size: TYPE.heading - 1, depth: DEPTH + 2, color: dead ? COLORS.disabled : COLORS.paper }));
-      const chips = [...e.statuses.map(st => chip(st)), ...(e.defending ? ['Bertahan'] : [])].join('  ');
-      if (chips) put(ui.text(300, y + 3, chips, { size: TYPE.tiny, originX: 1, color: COLORS.warn, depth: DEPTH + 2 }));
-      bar(ui, 40, y + 26, 260, 6, e.hp / e.stats.HP, e.hp / e.stats.HP < 0.3 ? COLORS.danger : COLORS.bitterLime, DEPTH + 2).forEach(o => put(o));
-      put(ui.text(300, y + 33, `${e.hp} / ${e.stats.HP}`, { size: TYPE.tiny, originX: 1, color: COLORS.paperDim, depth: DEPTH + 2 }));
-    });
+    // 1. Bingkai 9-slice untuk 3 jendela bawah
+    const leftActive = this.mode === 'main' && playerTurn;
+    const midActive = (this.mode === 'skill' || this.mode === 'item' || this.mode === 'target') && playerTurn;
+    put(battleFrame(ui, LEFT_WIN.x, LEFT_WIN.y, LEFT_WIN.w, LEFT_WIN.h, { depth: DEPTH + 1, active: leftActive }));
+    put(battleFrame(ui, MID_WIN.x, MID_WIN.y, MID_WIN.w, MID_WIN.h, { depth: DEPTH + 1, active: midActive }));
+    put(battleFrame(ui, RIGHT_WIN.x, RIGHT_WIN.y, RIGHT_WIN.w, RIGHT_WIN.h, { depth: DEPTH + 1, active: playerTurn }));
+
+    // 2. Strip urutan giliran di atas layar (P7)
+    const queue = turnQueuePreview(s, 6);
+    if (queue.length > 0) {
+      let cx = 14;
+      let prevRound = 0;
+      const byId = new Map(s.actors.map(a => [a.id, a]));
+      for (const slot of queue) {
+        const actor = byId.get(slot.actorId);
+        if (!actor) continue;
+        if (slot.roundOffset > prevRound) {
+          put(ui.rect(cx + 2, 14, 1, 16, COLORS.goldMuted, 0.75, DEPTH + 2));
+          cx += 8;
+          prevRound = slot.roundOffset;
+        }
+        const label = `${this.name(actor)}${slot.active ? ' ▸' : ''}`;
+        const tmp = ui.text(0, -40, label, { size: slot.active ? TYPE.tiny + 0.5 : TYPE.tiny, weight: slot.active ? '700' : '600', depth: DEPTH + 3 });
+        const tw = tmp.width / ui.s;
+        tmp.destroy();
+        const chipW = Math.max(54, Math.ceil(tw) + 18);
+        if (cx + chipW > 792) break;
+        const isAlly = actor.side === 'player';
+        put(battleFrame(ui, cx, 10, chipW, 24, {
+          depth: DEPTH + 1, compact: true, active: slot.active,
+          accent: isAlly ? COLORS.jade : COLORS.rose,
+          ...(slot.active ? { topColor: '#3d2c54', bottomColor: '#231833' } : {}),
+        }));
+        put(ui.rect(cx + 3, 14, 2, 16, isAlly ? (slot.active ? COLORS.bitterLime : COLORS.jade) : COLORS.rose, 1, DEPTH + 2));
+        put(ui.text(cx + 9, 22, label, {
+          size: slot.active ? TYPE.tiny + 0.5 : TYPE.tiny,
+          weight: slot.active ? '700' : '400',
+          originY: 0.5,
+          color: slot.active ? COLORS.bitterLime : isAlly ? COLORS.paper : COLORS.paperDim,
+          depth: DEPTH + 3,
+        }));
+        cx += chipW + 4;
+      }
+    }
 
     if (engine.isGodMode()) {
-      put(ui.text(ui.dw - 40, 28, '[DEV · GOD MODE]', { size: TYPE.tiny, originX: 1, weight: '700', color: COLORS.bitterLime, depth: DEPTH + 2 }));
+      put(ui.text(ui.dw - 14, 12, '[DEV · GOD MODE]', { size: TYPE.tiny, originX: 1, weight: '700', color: COLORS.bitterLime, depth: DEPTH + 3 }));
     }
+
+    // 3. Lencana giliran & telegraf bahaya boss
     const e0 = enemies.find(e => e.hp > 0) ?? enemies[0]!;
     const covered = aegisStatus(s).covered;
-    const badge = e0.intent && METEOR_INTENTS.has(e0.intent) && covered && e0.intent !== 'meteor_call' ? { text: 'TERLINDUNGI', danger: false } : e0.intent ? DANGER[e0.intent] : undefined;
+    const badge = e0.intent && METEOR_INTENTS.has(e0.intent) && covered && e0.intent !== 'meteor_call'
+      ? { text: 'TERLINDUNGI', danger: false }
+      : e0.intent ? DANGER[e0.intent] : undefined;
     const danger = badge?.danger ? badge.text : '';
     const calm = badge && !badge.danger ? badge.text : '';
     if (!s.outcome) {
       if (danger) {
-        const w = 190;
+        const w = 186;
         const x = ui.dw / 2 - w / 2;
-        ui.panel(x, 24, w, 40, { fill: COLORS.night, alpha: 0.92, line: COLORS.danger, depth: DEPTH + 1 }).forEach(o => put(o));
-        put(ui.text(ui.dw / 2, 44, danger, { family: 'display', weight: '700', size: TYPE.heading + 2, color: COLORS.danger, originX: 0.5, originY: 0.5, depth: DEPTH + 2 }));
+        ui.panel(x, 40, w, 30, { fill: COLORS.night, alpha: 0.92, line: COLORS.danger, depth: DEPTH + 1 }).forEach(o => put(o));
+        put(ui.text(ui.dw / 2, 55, danger, { family: 'display', weight: '700', size: TYPE.heading, color: COLORS.danger, originX: 0.5, originY: 0.5, depth: DEPTH + 3 }));
       } else {
         const label = calm || (engine.current.side === 'player' ? 'GILIRAN ANDA' : 'GILIRAN MUSUH');
-        put(ui.text(ui.dw / 2, 36, label, { family: 'display', weight: '600', size: TYPE.small + 0.5, color: calm ? COLORS.bitterLime : COLORS.paperDim, originX: 0.5, originY: 0.5, depth: DEPTH + 2 }));
-        ui.motif(ui.dw / 2, 50, 70, 8, DEPTH + 2).forEach(o => put(o));
+        const lw = Math.max(138, label.length * 9 + 28);
+        ui.panel(ui.dw / 2 - lw / 2, 40, lw, 24, { fill: COLORS.night, alpha: 0.78, line: calm ? COLORS.jade : COLORS.plumLine, depth: DEPTH + 1 }).forEach(o => put(o));
+        put(ui.text(ui.dw / 2, 52, label, { family: 'display', weight: '600', size: TYPE.small, color: calm ? COLORS.bitterLime : COLORS.paper, originX: 0.5, originY: 0.5, depth: DEPTH + 3 }));
+        ui.motif(ui.dw / 2, 66, 74, 8, DEPTH + 2).forEach(o => put(o));
       }
     }
 
-    // party
-    const cardW = 276;
-    const x0 = ui.dw - cardW - 40;
+    // 4. Jendela tengah saat main/busy/result: daftar musuh aktif (nama, bar HP, HP angka, status)
+    if (this.mode === 'main' || this.mode === 'busy' || this.mode === 'result') {
+      const mx = MID_WIN.x + 14;
+      const mw = MID_WIN.w - 28;
+      enemies.forEach((e, i) => {
+        const y = MID_WIN.y + 14 + i * 52;
+        const dead = e.hp <= 0;
+        const hpRatio = e.hp / Math.max(1, e.stats.HP);
+        put(ui.text(mx, y, e.name, {
+          family: 'display', weight: '700', size: TYPE.body - 0.5,
+          color: dead ? COLORS.disabled : COLORS.paper, depth: DEPTH + 2, maxWidth: 164,
+        }));
+        const chips = [...e.statuses.map(st => chip(st)), ...(e.defending ? ['Bertahan'] : [])].join('  ');
+        if (chips) {
+          put(ui.text(mx + mw, y + 2, chips, { size: TYPE.tiny, originX: 1, color: COLORS.warn, depth: DEPTH + 2, maxWidth: 120 }));
+        }
+        bar(ui, mx, y + 22, mw - 72, 6, hpRatio, hpRatio < 0.3 ? COLORS.danger : COLORS.jade, DEPTH + 2).forEach(o => put(o));
+        put(ui.text(mx + mw, y + 18, dead ? 'KO' : `${e.hp}/${e.stats.HP}`, {
+          size: TYPE.small, originX: 1, weight: '600', color: dead ? COLORS.disabled : COLORS.paperDim, depth: DEPTH + 2,
+        }));
+        if (i === 0 && enemies.length > 1) {
+          put(ui.rule(mx, MID_WIN.y + 62, mw, COLORS.plumLine, 0.7, DEPTH + 2));
+        }
+      });
+    }
+
+    // 5. Jendela kiri saat sibuk/result: tampilkan preview perintah statis redup agar 3 jendela tetap terisi
+    if (this.mode === 'busy' || this.mode === 'result') {
+      this.leftPreview = new MenuList(this.scene, {
+        ui, x: LEFT_WIN.x + 8, y: LEFT_WIN.y + 9, width: LEFT_WIN.w - 16, rowHeight: 18, maxRows: 6,
+        depth: DEPTH + 2, size: TYPE.small, cursor: 'arrow', dimmed: true, trackFocus: false,
+        items: this.mainChoices(engine),
+        onConfirm: () => undefined,
+      });
+    }
+
+    // 6. Jendela kanan: kartu status party (nama, status, HP/MP angka + bar, gauge Gema Takdir)
+    const cardX = RIGHT_WIN.x + 14;
+    const cardW = RIGHT_WIN.w - 28;
     players.forEach((a, i) => {
-      const y = BATTLE_BAND.y + 12 + i * 70;
+      const y = RIGHT_WIN.y + 10 + i * 55;
       const active = a.id === activeId;
-      if (active) put(ui.rect(x0 - 10, y - 2, 3, 62, COLORS.bitterLime, 1, DEPTH + 2));
-      put(ui.text(x0, y, this.name(a), { weight: '600', size: TYPE.body + 1, color: active ? COLORS.bitterLime : COLORS.paper, depth: DEPTH + 2 }));
-      const chips = [...a.statuses.map(st => chip(st)), ...(a.defending ? ['Bertahan'] : [])].join('  ');
-      if (chips) put(ui.text(x0 + cardW, y + 3, chips, { size: TYPE.tiny, originX: 1, color: COLORS.warn, depth: DEPTH + 2 }));
-      const row = (label: string, v: number, max: number, color: number, ry: number): void => {
-        put(ui.text(x0, ry, label, { size: TYPE.tiny, color: COLORS.paperDim, depth: DEPTH + 2 }));
-        bar(ui, x0 + 26, ry + 6, 168, 5, v / Math.max(1, max), color, DEPTH + 2).forEach(o => put(o));
-        put(ui.text(x0 + cardW, ry, `${v} / ${max}`, { size: TYPE.small, originX: 1, weight: '600', depth: DEPTH + 2 }));
-      };
-      row('HP', a.hp, a.stats.HP, a.hp / a.stats.HP < 0.3 ? COLORS.danger : COLORS.bitterLime, y + 21);
-      row('MP', a.mp, a.stats.MP, COLORS.mp, y + 37);
-      // R2 (K7): gauge Gema Takdir tipis di bawah MP.
+      const dead = a.hp <= 0;
+      if (active) put(ui.rect(cardX - 6, y + 2, 3, 46, COLORS.bitterLime, 1, DEPTH + 2));
+      const hpBarW = 236;
+      const mpBarX = cardX + hpBarW + 14;
+      const mpBarW = cardW - hpBarW - 14;
+      put(ui.text(cardX, y, this.name(a), {
+        weight: '700', size: TYPE.body - 0.5,
+        color: dead ? COLORS.danger : active ? COLORS.bitterLime : COLORS.paper,
+        depth: DEPTH + 2, maxWidth: 82,
+      }));
+      const chips = [...a.statuses.map(st => chip(st)), ...(a.defending ? ['Bertahan'] : []), ...(a.counter ? ['Tangkis'] : [])].join(' ');
+      if (chips) {
+        put(ui.text(cardX + 86, y + 2, chips, { size: TYPE.tiny, color: COLORS.warn, depth: DEPTH + 2, maxWidth: 80 }));
+      }
+      put(ui.text(cardX + hpBarW, y + 1, `HP ${a.hp}/${a.stats.HP}`, {
+        size: TYPE.small, originX: 1, weight: '600',
+        color: dead ? COLORS.danger : a.hp / a.stats.HP < 0.3 ? COLORS.danger : COLORS.paper, depth: DEPTH + 2,
+      }));
+      put(ui.text(cardX + cardW, y + 1, `MP ${a.mp}/${a.stats.MP}`, {
+        size: TYPE.small, originX: 1, weight: '600', color: COLORS.mp, depth: DEPTH + 2,
+      }));
+
+      bar(ui, cardX, y + 20, hpBarW, 5, a.hp / Math.max(1, a.stats.HP), a.hp / Math.max(1, a.stats.HP) < 0.3 ? COLORS.danger : COLORS.bitterLime, DEPTH + 2).forEach(o => put(o));
+      bar(ui, mpBarX, y + 20, mpBarW, 5, a.mp / Math.max(1, a.stats.MP), COLORS.mp, DEPTH + 2).forEach(o => put(o));
+
+      // Gauge Gema Takdir
       const g = Math.max(0, Math.min(GEMA.max, a.gema ?? 0));
-      put(ui.text(x0, y + 53, 'Gema', { size: TYPE.tiny, color: g >= GEMA.max ? COLORS.bitterLime : COLORS.paperDim, depth: DEPTH + 2 }));
-      bar(ui, x0 + 34, y + 59, 160, 3, g / GEMA.max, g >= GEMA.max ? COLORS.bitterLime : COLORS.warn, DEPTH + 2).forEach(o => put(o));
-      if (g >= GEMA.max) put(ui.text(x0 + cardW, y + 53, 'SIAP ✦', { size: TYPE.tiny, originX: 1, weight: '700', color: COLORS.bitterLime, depth: DEPTH + 2 }));
+      const gFull = g >= GEMA.max;
+      put(ui.text(cardX, y + 31, 'Gema', { size: TYPE.tiny, color: gFull ? COLORS.goldBright : COLORS.paperDim, depth: DEPTH + 2 }));
+      put(ui.rect(cardX + 37, y + 35, cardW - 90, 6, COLORS.plumLine, 0.55, DEPTH + 2));
+      bar(ui, cardX + 38, y + 36, cardW - 92, 4, g / GEMA.max, gFull ? COLORS.bitterLime : COLORS.goldMuted, DEPTH + 2).forEach(o => put(o));
+      put(ui.text(cardX + cardW, y + 31, gFull ? 'SIAP ✦' : `${Math.round(g)}%`, {
+        size: TYPE.tiny, originX: 1, weight: gFull ? '700' : '400',
+        color: gFull ? COLORS.bitterLime : COLORS.paperDim, depth: DEPTH + 2,
+      }));
+
+      if (i === 0 && players.length > 1) {
+        put(ui.rule(cardX, RIGHT_WIN.y + 62, cardW, COLORS.plumLine, 0.75, DEPTH + 2));
+      }
     });
   }
 
@@ -207,18 +370,50 @@ export class BattlePanel {
     this.sourceMode = mode;
     this.onTarget(null);
     this.refresh(engine);
-    const state = engine.snapshot(), count = state.items.potion ?? 0;
+    const state = engine.snapshot();
+    const count = state.items.potion ?? 0;
     const skills = engine.current.skills ?? [];
-    // Perlindungan tidak boleh tersembunyi: saat ancaman besar tergantung dan giliran Velthia, ia naik ke menu utama (juga ada di Jurus).
-    const ag = aegisStatus(state);
-    const aegisUp = mode === 'main' && ag.threat && engine.current.id === 'C02' && skills.includes('velthia_aegis') && !ag.covered && engine.unavailable('velthia_aegis') === null;
+    const mainItems = this.mainChoices(engine);
+    const aegisUp = mainItems.some(m => m.id === 'velthia_aegis');
+
+    const describe = (item: MenuItem): void => {
+      const descriptions: Record<string, string> = {
+        attack: `Tebasan ke ${this.enemyName}.`,
+        skill: 'Gunakan jurus dengan MP.',
+        item: 'Gunakan Item pemulih bila HP berkurang.',
+        defend: 'Kurangi kerusakan separuh hingga giliran berikutnya.',
+        run: 'Mencoba meninggalkan pertarungan.',
+        potion: 'Pulihkan hingga 36 HP satu anggota.',
+        back: 'Kembali ke perintah.',
+        ...Object.fromEntries(Object.entries(SKILL_UI).map(([id, v]) => [id, v.desc])),
+        gema_takdir: GEMA_UI[engine.current.id]?.desc ?? '',
+      };
+      this.say(item.disabledHint ?? descriptions[item.id] ?? '');
+    };
+
+    if (mode === 'main') {
+      this.makeMenu(LEFT_WIN, mainItems, item => {
+        this.leftParentId = item.id;
+        if (item.id === 'skill' || item.id === 'item') { this.show(engine, item.id); return; }
+        this.chooseTarget(engine, item.id as Command, 'main');
+      }, describe, aegisUp ? 'velthia_aegis' : undefined, { rowHeight: 18, maxRows: 6, size: TYPE.small });
+      return;
+    }
+
+    // Saat sub-daftar aktif di jendela tengah, jendela kiri tetap menampilkan pilihan induk redup.
+    this.leftPreview = new MenuList(this.scene, {
+      ui: this.ui, x: LEFT_WIN.x + 8, y: LEFT_WIN.y + 9, width: LEFT_WIN.w - 16, rowHeight: 18, maxRows: 6,
+      depth: DEPTH + 2, size: TYPE.small, cursor: 'arrow', dimmed: true, trackFocus: false,
+      items: mainItems, initialId: mode, onConfirm: () => undefined,
+    });
+
     const choices: { id: string; label: string; command?: Command; right?: string }[] = mode === 'skill'
-      ? [...skills.filter(id => id in SKILL_UI).map(id => ({ id, label: SKILL_UI[id]!.label, command: id as Command, right: id === 'velthia_aegis' ? 'Siap' : `${SKILL_UI[id]!.mp} MP` })), { id: 'back', label: 'Kembali' }]
-      : mode === 'item'
-        ? [{ id: 'potion', label: 'Potion', command: 'potion', right: `×${count}` }, { id: 'back', label: 'Kembali' }]
-        : [...(aegisUp ? [{ id: 'velthia_aegis', label: 'Perlindungan', command: 'velthia_aegis' as Command, right: 'Siap' }] : []),
-          ...((engine.current.gema ?? 0) >= GEMA.max && GEMA_UI[engine.current.id] ? [{ id: 'gema_takdir', label: GEMA_UI[engine.current.id]!.name, command: 'gema_takdir' as Command, right: '✦' }] : []),
-          { id: 'attack', label: 'Serang', command: 'attack' }, { id: 'skill', label: 'Jurus' }, { id: 'item', label: 'Barang' }, { id: 'defend', label: 'Bertahan', command: 'defend' }, ...(aegisUp ? [] : [{ id: 'run', label: 'Kabur', command: 'run' as Command }])]; // saat Perlindungan naik ke menu utama, Kabur (selalu nonaktif pada boss) dilepas agar enam baris tidak terpotong
+      ? [...skills.filter(id => id in SKILL_UI).map(id => ({
+        id, label: SKILL_UI[id]!.label, command: id as Command,
+        right: id === 'velthia_aegis' ? 'Siap' : `${SKILL_UI[id]!.mp} MP`,
+      })), { id: 'back', label: 'Kembali' }]
+      : [{ id: 'potion', label: 'Potion', command: 'potion', right: `×${count}` }, { id: 'back', label: 'Kembali' }];
+
     const reason = (command: Command): string | null => {
       const kind = targetKind(command, engine.current.id);
       if (this.duo && kind === 'ally') {
@@ -227,23 +422,17 @@ export class BattlePanel {
       }
       return engine.unavailable(command);
     };
-    const items = choices.map(c => ({ ...c, disabled: !!(c.command && reason(c.command)), disabledHint: c.command ? reason(c.command) ?? undefined : undefined }));
-    const describe = (item: MenuItem): void => {
-      const descriptions: Record<string, string> = {
-        attack: `Tebasan greatsword ke ${this.enemyName}.`, skill: 'Gunakan jurus dengan MP.', item: 'Gunakan Potion bila HP berkurang.',
-        defend: 'Kurangi kerusakan separuh hingga giliran berikutnya.', run: 'Mencoba meninggalkan pertarungan.',
-        ground_slam: '4 MP. Hantaman tanah, kerusakan fisik lebih besar.', potion: 'Pulihkan hingga 36 HP satu anggota.', back: 'Kembali ke perintah.',
-        ...Object.fromEntries(Object.entries(SKILL_UI).map(([id, v]) => [id, v.desc])),
-        gema_takdir: GEMA_UI[engine.current.id]?.desc ?? '',
-      };
-      this.say(item.disabledHint ?? descriptions[item.id] ?? '');
-    };
-    this.makeMenu(items, item => {
-      if (item.id === 'skill' || item.id === 'item') { this.show(engine, item.id); return; }
+    const items = choices.map(c => ({
+      ...c,
+      disabled: !!(c.command && reason(c.command)),
+      disabledHint: c.command ? reason(c.command) ?? undefined : undefined,
+    }));
+
+    this.makeMenu(MID_WIN, items, item => {
       if (item.id === 'back') { this.show(engine); return; }
       this.chooseTarget(engine, item.id as Command, mode);
-    }, describe, aegisUp ? 'velthia_aegis' : undefined);
-    if (mode !== 'main') describe(this.menu!.focusedItem);
+    }, describe, undefined, { rowHeight: 20, maxRows: 5, size: TYPE.small + 0.5 });
+    describe(this.menu!.focusedItem);
   }
 
   handle(event: IntentEvent, engine: BattleEngine): void {
@@ -261,7 +450,11 @@ export class BattlePanel {
   }
 
   busy(): void {
-    this.mode = 'busy'; this.menu?.destroy(); this.menu = undefined; this.onTarget(null);
+    this.mode = 'busy';
+    this.menu?.destroy();
+    this.menu = undefined;
+    this.onTarget(null);
+    if (this.engineRef) this.refresh(this.engineRef);
     this.hint('');
   }
 
@@ -273,10 +466,9 @@ export class BattlePanel {
     this.menu = undefined;
     const ui = this.ui;
     this.clearResult();
-    this.message = '';
-    this.messageText?.setText('');
+    this.setOneLine('');
     if (outcome !== 'defeat') {
-      const w = 440, x = (ui.dw - w) / 2, y = 64;
+      const w = 440, x = (ui.dw - w) / 2, y = 58;
       const title = outcome === 'victory' ? 'MENANG' : 'LOLOS';
       const sub = outcome === 'victory' ? `${this.enemyName} dikalahkan.` : 'Party kembali ke jalur aman.';
       const members = outcome === 'victory' ? (extra.partySummary ?? []) : [];
@@ -288,7 +480,7 @@ export class BattlePanel {
       const rewardH = outcome === 'victory' && reward ? 56 + dropLines.length * 22 : 0;
       const h = 132 + memberH + rewardH;
       this.result_ = [
-        ...ui.panel(x, y, w, h, { fill: COLORS.deepPlum, alpha: 0.97, line: COLORS.plumLine, depth: DEPTH + 3 }),
+        battleFrame(ui, x, y, w, h, { depth: DEPTH + 3, active: true }),
         ui.text(ui.dw / 2, y + 26, title, { family: 'display', weight: '700', size: TYPE.display, originX: 0.5, color: COLORS.bitterLime, depth: DEPTH + 4 }),
         ui.text(ui.dw / 2, y + 60, sub, { size: TYPE.body, originX: 0.5, color: COLORS.paperDim, depth: DEPTH + 4 }),
         ...ui.motif(ui.dw / 2, y + 86, 140, 10, DEPTH + 4),
@@ -318,7 +510,6 @@ export class BattlePanel {
           this.result_.push(dt);
           cy += 22;
         }
-        // Animasi urutan E1: EXP naik pelan-pelan -> emas -> drop -> naik level chime
         const stateObj = { exp: 0, gold: 0, ratio: 0 };
         let lastTick = 0;
         this.receiptTweens.push(this.scene.tweens.add({
@@ -377,56 +568,99 @@ export class BattlePanel {
       this.hint('');
       return;
     }
-    const w = 380, x = (ui.dw - w) / 2, y = 84;
+    const w = 380, x = (ui.dw - w) / 2, y = 78;
     const menuRows = extra.phaseRetry ? 3 : 2;
     const h = 118 + 38 * menuRows + 16;
     this.result_ = [
-      ...ui.panel(x, y, w, h, { fill: COLORS.deepPlum, alpha: 0.97, line: COLORS.danger, depth: DEPTH + 3 }),
+      battleFrame(ui, x, y, w, h, { depth: DEPTH + 3, accent: COLORS.danger }),
       ui.text(ui.dw / 2, y + 26, 'KALAH', { family: 'display', weight: '700', size: TYPE.display - 2, originX: 0.5, color: COLORS.danger, depth: DEPTH + 4 }),
       ui.text(ui.dw / 2, y + 64, 'Coba lagi dari sebelum pertarungan.', { size: TYPE.body, originX: 0.5, color: COLORS.paperDim, depth: DEPTH + 4 }),
       ...ui.motif(ui.dw / 2, y + 96, 120, 10, DEPTH + 4),
     ];
     this.hint(extra.hint ?? 'Item dan MP kembali ke checkpoint.');
-    this.menu = new MenuList(this.scene, { ui, x: ui.dw / 2, y: y + h - 86, width: 240, rowHeight: 38, align: 'center', depth: DEPTH + 5, size: TYPE.body + 1,
+    this.menu = new MenuList(this.scene, {
+      ui, x: ui.dw / 2, y: y + h - 86, width: 240, rowHeight: 38, align: 'center', depth: DEPTH + 5, size: TYPE.body + 1, cursor: 'arrow',
       items: [...(extra.phaseRetry ? [{ id: 'retry_phase', label: 'Ulang dari fase meteor' }] : []), { id: 'retry', label: 'Coba Lagi' }, { id: 'title', label: 'Ke Judul' }],
-      onConfirm: item => this.onAction(item.id as 'continue' | 'retry' | 'retry_phase' | 'title') });
+      onConfirm: item => this.onAction(item.id as 'continue' | 'retry' | 'retry_phase' | 'title'),
+    });
   }
-  private result_: Phaser.GameObjects.GameObject[] = [];
+
   private clearReceiptAnims(): void {
     this.receiptTimers.forEach(t => t.remove());
     this.receiptTimers = [];
     this.receiptTweens.forEach(tw => tw.stop());
     this.receiptTweens = [];
   }
+
   private clearResult(): void { this.clearReceiptAnims(); this.result_.forEach(o => o.destroy()); this.result_ = []; }
+
   /** Dipanggil saat retry: hapus kartu hasil. */
   dismissResult(): void { this.clearResult(); this.resultState = null; }
 
   private chooseTarget(engine: BattleEngine, command: Command, sourceMode: 'main' | 'skill' | 'item'): void {
     if (command === 'defend' || command === 'run') { this.onAction(command); return; }
     const kind = targetKind(command, engine.current.id);
-    if (kind === 'allies' || kind === 'self') { this.onAction(command); return; } // seluruh sekutu / diri sendiri: tanpa pilih target
+    if (kind === 'allies' || kind === 'self') { this.onAction(command); return; }
     const ally = kind !== 'enemy';
     const snap = engine.snapshot();
     const candidates = snap.actors.filter(a => a.side === (ally ? 'player' : 'enemy') && (a.hp > 0 || (command === 'potion' && !!snap.revivePotion)) && (kind !== 'yaric' || a.id === 'C01'));
     if (candidates.length === 1) { this.onAction(command, candidates[0]!.id); return; }
-    this.mode = 'target'; this.sourceMode = sourceMode;
-    const items: MenuItem[] = candidates.map(a => ({ id: a.id, label: this.name(a), right: `${a.hp}/${a.stats.HP}`, disabled: !!engine.unavailable(command, a.id), disabledHint: engine.unavailable(command, a.id) ?? undefined }));
-    this.makeMenu(items, item => this.onAction(command, item.id), item => {
-      const a = candidates.find(a => a.id === item.id)!;
-      this.say(item.disabledHint ?? `Target ${this.name(a)}: HP ${a.hp}/${a.stats.HP}.`);
-      this.onTarget(item.id);
+
+    this.mode = 'target';
+    this.sourceMode = sourceMode;
+    this.refresh(engine);
+    this.leftPreview = new MenuList(this.scene, {
+      ui: this.ui, x: LEFT_WIN.x + 8, y: LEFT_WIN.y + 9, width: LEFT_WIN.w - 16, rowHeight: 18, maxRows: 6,
+      depth: DEPTH + 2, size: TYPE.small, cursor: 'arrow', dimmed: true, trackFocus: false,
+      items: this.mainChoices(engine), initialId: sourceMode === 'main' ? this.leftParentId : sourceMode, onConfirm: () => undefined,
     });
+
+    const items: MenuItem[] = candidates.map(a => ({
+      id: a.id,
+      label: this.name(a),
+      right: `${a.hp}/${a.stats.HP}`,
+      tone: a.side === 'player' ? COLORS.jade : COLORS.rose,
+      disabled: !!engine.unavailable(command, a.id),
+      disabledHint: engine.unavailable(command, a.id) ?? undefined,
+    }));
+    this.makeMenu(MID_WIN, items, item => this.onAction(command, item.id), item => {
+      const a = candidates.find(x => x.id === item.id)!;
+      const st = a.statuses.length ? ` · ${a.statuses.map(s => chip(s)).join(', ')}` : '';
+      this.say(item.disabledHint ?? `Target ${this.name(a)}: HP ${a.hp}/${a.stats.HP}${st}.`);
+      this.onTarget(item.id);
+    }, undefined, { rowHeight: 22, maxRows: 5, size: TYPE.small + 0.5 });
     this.onTarget(this.menu!.focusedItem.id);
-    this.say(`Pilih target.`);
-    this.hint('Enter pilih  ·  Esc kembali');
+    const first = candidates[0]!;
+    const st0 = first.statuses.length ? ` · ${first.statuses.map(s => chip(s)).join(', ')}` : '';
+    this.say(`Pilih target: ${this.name(first)} (HP ${first.hp}/${first.stats.HP}${st0}).`);
+    this.hint('Enter pilih target · Esc kembali');
   }
 
-  private makeMenu(items: MenuItem[], confirm: (item: MenuItem) => void, focus?: (item: MenuItem) => void, initialId?: string): void {
+  private makeMenu(
+    win: { x: number; y: number; w: number; h: number },
+    items: MenuItem[],
+    confirm: (item: MenuItem) => void,
+    focus?: (item: MenuItem) => void,
+    initialId?: string,
+    opts: { rowHeight?: number; maxRows?: number; size?: number } = {},
+  ): void {
     this.menu?.destroy();
-    // C7: batasi baris terlihat (maxRows: 5) agar submenu jurus >= 6 item menggulir dengan ▲▼ tanpa menabrak tepi bawah.
-    this.menu = new MenuList(this.scene, { ui: this.ui, ...(initialId ? { initialId } : {}), x: 40, y: BATTLE_BAND.y + 14, width: 204, rowHeight: 24, maxRows: 5, depth: DEPTH + 2, size: TYPE.body, items, onConfirm: confirm, onFocusChange: focus,
-      onDisabledConfirm: item => this.say(item.disabledHint ?? '') });
+    this.menu = new MenuList(this.scene, {
+      ui: this.ui,
+      ...(initialId ? { initialId } : {}),
+      x: win.x + 8,
+      y: win.y + 9,
+      width: win.w - 16,
+      rowHeight: opts.rowHeight ?? 18,
+      maxRows: opts.maxRows ?? 6,
+      depth: DEPTH + 2,
+      size: opts.size ?? TYPE.small,
+      cursor: 'arrow',
+      items,
+      onConfirm: confirm,
+      onFocusChange: focus,
+      onDisabledConfirm: item => this.say(item.disabledHint ?? ''),
+    });
   }
 
   /** Selesai satu aksi pemain pertama: petunjuk kontrol tidak diulang. */

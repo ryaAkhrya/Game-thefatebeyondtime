@@ -215,6 +215,30 @@ export function turnOrder(actors: readonly BattleActor[], includeDown = false): 
   return [...actors].filter(a => includeDown || a.hp > 0).sort((a, b) => effectiveSpd(b) - effectiveSpd(a) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)).map(a => a.id);
 }
 
+/** R2b (P7): slot strip urutan giliran untuk UI (mengekspos sisa ronde ini + pratinjau ronde berikutnya tanpa mengubah mesin). */
+export interface TurnQueueSlot { actorId: string; roundOffset: number; active: boolean }
+export function turnQueuePreview(state: Pick<BattleState, 'actors' | 'order' | 'cursor' | 'outcome' | 'orderLocked'>, limit = 6): TurnQueueSlot[] {
+  if (state.outcome || limit <= 0) return [];
+  const alive = new Set(state.actors.filter(a => a.hp > 0).map(a => a.id));
+  if (alive.size === 0) return [];
+  const out: TurnQueueSlot[] = [];
+  for (let i = state.cursor; i < state.order.length && out.length < limit; i++) {
+    const id = state.order[i]!;
+    if (alive.has(id)) out.push({ actorId: id, roundOffset: 0, active: out.length === 0 });
+  }
+  const natural = turnOrder(state.actors);
+  const locked = state.orderLocked ? state.order.filter(id => alive.has(id)) : natural;
+  for (let round = 1; out.length < limit; round++) {
+    const seq = round === 1 ? locked : natural;
+    if (!seq.length) break;
+    for (const id of seq) {
+      if (out.length >= limit) break;
+      out.push({ actorId: id, roundOffset: round, active: false });
+    }
+  }
+  return out;
+}
+
 const guardMult = (target: BattleActor): number => target.statuses.some(s => s.id === 'chrono_guard') ? CHRONOLITH.guardReduction : 1;
 export function damage(attacker: BattleActor, target: BattleActor, power = 1): number {
   const atk = attacker.stats.ATK * (attacker.statuses.some(s => s.id === 'concord') ? VELTHIA_TUNING.concordMult : attacker.statuses.some(s => s.id === 'atk_up') ? STATUS_MULT.atkUp : 1)
