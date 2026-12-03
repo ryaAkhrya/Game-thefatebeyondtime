@@ -32,3 +32,6 @@ web/public/memories/
 # Phase 9: local anniversary inputs and outputs, outside Vite public/
 /private-build/
 /private/anniversary/
+
+# Skill Claude Code pihak ketiga (lokal, tidak ikut repo)
+.claude/skills/

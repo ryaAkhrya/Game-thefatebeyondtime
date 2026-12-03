@@ -419,3 +419,9 @@ Instruksi GD: "lanjut R5." Rencana dan sub-phase: `docs/production/revision01/R5
 **Catatan jujur:** (1) Velthia V3 tetap bukan gambar seniman; badan turunan dari papan kostum (detail lipatan/list emas asli), kepala digambar tangan di kode, perlu mata GD. Lengan pose cukup kaku (garis 3 px). (2) Frame duduk menghadap depan saja; dari kaki/rok yang dipadatkan, terbaca seperti bersila/jongkok. Yaric di adegan teh masih berdiri. (3) Frame lari = turunan frame jalan (condong + melayang), bukan pose lari baru. (4) Di Bab III Jalan Barat tidak ditangani cerita (pos istirahat tidak bereaksi); ini sesuai alur normal karena Jalan Barat tidak dikunjungi di Bab III, tapi perlu dicatat untuk R6 bila GD ingin area itu tetap bisa dikunjungi. (5) Warga krisis Bab III & Bab IV tetap atlas `town_crisis` (tidak diubah). (6) Kenaikan tinggi atlas eksplorasi = baris tambahan; grid asli byte-identik.
 
 **Berikutnya:** R5c (H2 pakaian Derria mengubah tampilan, K5 varian elit/kroco/bandit + event F6), menunggu review GD atas R5b.
+
+## 4 Desember 2026: pemasangan skill pixel art (bukan phase revisi)
+
+- Terpasang lokal di `.claude/skills/` (di-gitignore): `pixelfx` @ 5294518 (render `fire/torch` berhasil; bagian "publish ke Patch" di SKILL.md dihapus). `spritecast` sempat disalin lalu **dihapus** atas instruksi GD.
+- `claude-code-game-studios` TIDAK dipasang: menunggu keputusan GD.
+- File diubah: `CLAUDE.md` (aturan skill), `.gitignore`, `.vercelignore`, file ini. Belum di-commit.
