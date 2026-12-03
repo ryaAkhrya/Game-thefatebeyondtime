@@ -402,7 +402,7 @@ Instruksi GD: "lanjut R5." Rencana dan sub-phase: `docs/production/revision01/R5
 ### Keputusan GD atas R5a (3 Des 2026)
 (a) Main Menu & gerbang Aveloria: **oke**. Velthia battle V2: **ditolak** ("masih jelek banget, terasa blur; pikselnya harus seperti Yaric"). (b) Derria: **aman 100%, tidak diubah**. Instruksi: eksekusi R5b, lalu commit & push.
 
-### Hasil R5b (Sesi 12, 3–4 Des 2026, Claude Code) — `DONE (MENUNGGU REVIEW GD)`, di-commit & push atas instruksi GD
+### Hasil R5b (Sesi 12, 3–4 Des 2026, Claude Code) — `DONE (MENUNGGU REVIEW GD)`, di-commit & push atas instruksi GD (`60c5d7c`)
 
 | Item | Hasil | File |
 |---|---|---|
