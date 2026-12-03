@@ -428,12 +428,12 @@
     "sha256": "21e294ec43193212108b71a0dce3c2571115dee139de0c4f417f81f0813d2197"
   },
   {
-    "path": "assets/battle/C02_BATTLE_V2.json",
-    "sha256": "38970b97b03482dbb865899e44fdb8e56c0cd77437752220cce40f6fd3932cc5"
+    "path": "assets/battle/C02_BATTLE_V3.json",
+    "sha256": "ce35e698099be97a54ca9005dab52e6a4d8cb460bfd9f095c623840c361657ad"
   },
   {
-    "path": "assets/battle/C02_BATTLE_V2.png",
-    "sha256": "4790a9f157e52a0506bc9d46bf8bcd8807e96e83e7b7453c8aa3ec00001a4526"
+    "path": "assets/battle/C02_BATTLE_V3.png",
+    "sha256": "c7c3494b34191579170d8ce4aeb813d79b1523c7be1d10af0a80a4128b4bd7bb"
   },
   {
     "path": "assets/battle/C03_BATTLE_V2.json",
@@ -597,27 +597,27 @@
   },
   {
     "path": "assets/characters/final/C01_explore.json",
-    "sha256": "02f97d331d99eed988e54093719506e2ab4807e3994ba0f6a2226d7d05242a72"
+    "sha256": "73e6ae9fb4a322a96ab1aa52621ac13ea79a50b8c60c2ffd6c08df9dd399b05a"
   },
   {
     "path": "assets/characters/final/C01_explore.png",
-    "sha256": "e6d58f9408fc43094764347862d43a4c3a94535a105282281ed9ef3faf683534"
+    "sha256": "8b15bc16f1c6b79a7845f2a68c31392b7a262aa6d20ac4ab1b70c883ed9196dc"
   },
   {
     "path": "assets/characters/final/C02_explore.json",
-    "sha256": "4bbd72158863375eaa303e58f0c65963868e644d7f11eba5eac8d776c01d964a"
+    "sha256": "03890f24e21f2c1579f6cb033ecf5fff7dbedbeeda849a0cae6626d70f5a36f3"
   },
   {
     "path": "assets/characters/final/C02_explore.png",
-    "sha256": "a5639ced919482b356ff0bf733c44eddae6b0d3d3bec0253d978682557d1161f"
+    "sha256": "dd3a5d1831241a865d57daf1b23ce860643020adac4b633b89b96ad977db86f4"
   },
   {
     "path": "assets/characters/final/C03_explore.json",
-    "sha256": "cdce4adb0b2085b2b9a082b49ee9bbc003b98f7954bde336f9d8f0dbfbe3632e"
+    "sha256": "4a834b3768a07db50e8894c82041ebd2424bea2f84bf1ddc35431b7022f65373"
   },
   {
     "path": "assets/characters/final/C03_explore.png",
-    "sha256": "f40b59cab0dfad9cf4ca42365a9105e2aea16dee6bc74f9162bbbe9125768b91"
+    "sha256": "c762eaf31d44fe4d8bb7c3e08990e0b25748c8ff89a478012b163925ac3d9014"
   },
   {
     "path": "assets/characters/final/C04_explore.json",
@@ -645,11 +645,11 @@
   },
   {
     "path": "assets/characters/final/C07_explore.json",
-    "sha256": "26e0ad9f5ccacf2a8031e07957295352e9fd7c6f5cff1b50d77477de576f8c59"
+    "sha256": "ecab120203bf7b96359138ad36939fe863bdadedba3024e0ce8ad66e77d22578"
   },
   {
     "path": "assets/characters/final/C07_explore.png",
-    "sha256": "1372754dbc81eac193698be44a48addafdf00e944b7a7d678a39709a04db5cd7"
+    "sha256": "da9e1161f2affb2fdbb2a0d84036c404cbce767118ef8f04bb4e5dbbe6a9b62b"
   },
   {
     "path": "assets/characters/final/C08_explore.json",
@@ -862,6 +862,14 @@
   {
     "path": "assets/environment/town/town_crisis_atlas.png",
     "sha256": "1839bf57232b5212aa1c68f5d2775f1db1f0ad0b80381b825b715c96682f17e4"
+  },
+  {
+    "path": "assets/environment/town/town_residents_atlas.json",
+    "sha256": "00bed96deeabeef19c0ed32a9cdd557e853ad9e4f2d27c206e31a10cdc6b25f8"
+  },
+  {
+    "path": "assets/environment/town/town_residents_atlas.png",
+    "sha256": "0e9cc6cc1863f2a091b4a1e51d3c6551018865f2e9272514aa2a0dfa8d02398b"
   },
   {
     "path": "assets/portraits/C01_ANGRY.png",

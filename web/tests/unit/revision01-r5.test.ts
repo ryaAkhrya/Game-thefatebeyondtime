@@ -55,9 +55,9 @@ describe('R5a B9 — key art Title', () => {
   });
 });
 
-describe('R5a B7 — Velthia battle V2 dari frame samping Phase 10', () => {
-  const meta = JSON.parse(readFileSync(resolve(PUB, 'assets/battle/C02_BATTLE_V2.json'), 'utf8'));
-  const png = readPng(resolve(PUB, 'assets/battle/C02_BATTLE_V2.png'));
+describe('R5b B7 — Velthia battle V3 berkepadatan piksel asli', () => {
+  const meta = JSON.parse(readFileSync(resolve(PUB, 'assets/battle/C02_BATTLE_V3.json'), 'utf8'));
+  const png = readPng(resolve(PUB, 'assets/battle/C02_BATTLE_V3.png'));
   const [fw, fh] = meta.frame_size as [number, number];
   const alpha = (x: number, y: number): number => png.data[(y * png.width + x) * 4 + 3]!;
   const bbox = (fi: number) => {
@@ -66,10 +66,10 @@ describe('R5a B7 — Velthia battle V2 dari frame samping Phase 10', () => {
     return { minX, minY, maxX, maxY, h: maxY - minY + 1, w: maxX - minX + 1 };
   };
 
-  it('manifest memuat V2 di key lama (kode battle tidak berubah) dengan ukuran sel yang sama', () => {
+  it('manifest memuat V3 di key lama (kode battle tidak berubah) dengan ukuran sel yang sama', () => {
     expect(BATTLE_TEXTURE.C02).toBe('C02_BATTLE_V1');
     const m = ASSET_MANIFEST.find(a => a.id === 'C02_BATTLE_V1')!;
-    expect(m.publicPath).toBe('assets/battle/C02_BATTLE_V2.png');
+    expect(m.publicPath).toBe('assets/battle/C02_BATTLE_V3.png');
     expect(meta.frame_size).toEqual([...m.frameSize]);
     expect(meta.atlas_size).toEqual([...m.atlasSize]);
     expect([png.width, png.height]).toEqual(meta.atlas_size);
@@ -110,11 +110,19 @@ describe('R5a B7 — Velthia battle V2 dari frame samping Phase 10', () => {
     expect(top('death_start')).toBeGreaterThan(top('idle_a'));
   });
 
-  it('Scale2x: tidak ada warna baru di luar palet sumber Phase 10', () => {
-    const src = readPng(resolve(PUB, 'assets/characters/final/C02_explore.png'));
-    const pal = new Set<number>();
-    for (let i = 0; i < src.data.length; i += 4) if (src.data[i + 3]) pal.add((src.data[i]! << 16) | (src.data[i + 1]! << 8) | src.data[i + 2]!);
-    for (let i = 0; i < png.data.length; i += 4) if (png.data[i + 3]) expect(pal.has((png.data[i]! << 16) | (png.data[i + 1]! << 8) | png.data[i + 2]!)).toBe(true);
+  it('piksel asli 1:1 (bukan sprite x2): blok 2x2 seragam jarang, outline = tinta Yaric', () => {
+    let uniform = 0, opaque = 0;
+    for (let y = 0; y + 1 < png.height; y += 2) for (let x = 0; x + 1 < png.width; x += 2) {
+      const px = [[x, y], [x + 1, y], [x, y + 1], [x + 1, y + 1]].map(([u, v]) => (v! * png.width + u!) * 4);
+      if (px.some(i => !png.data[i + 3])) continue;
+      opaque++;
+      if (px.every(i => png.data[i] === png.data[px[0]!] && png.data[i + 1] === png.data[px[0]! + 1] && png.data[i + 2] === png.data[px[0]! + 2])) uniform++;
+    }
+    expect(uniform / opaque).toBeLessThan(0.35); // V2 (Scale2x) ±0,8
+    const yaric = readPng(resolve(PUB, 'assets/battle/C01_ATLAS_PIXEL_PASS_V3_3.png'));
+    const has = (img: typeof png, rgb: number): boolean => { for (let i = 0; i < img.data.length; i += 4) if (img.data[i + 3] && ((img.data[i]! << 16) | (img.data[i + 1]! << 8) | img.data[i + 2]!) === rgb) return true; return false; };
+    expect(has(yaric, 0x1e1017)).toBe(true);
+    expect(has(png, 0x1e1017)).toBe(true);
   });
 });
 

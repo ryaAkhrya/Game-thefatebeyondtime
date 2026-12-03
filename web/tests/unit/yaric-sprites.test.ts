@@ -14,7 +14,7 @@ const OUTLINE = ['41,25,27', '43,29,31', '37,27,28'];
 
 interface Anim { frames: number[]; fps: number }
 interface Meta {
-  status: string; cols: number; frame_size: number[]; atlas_size: number[]; pivot: number[];
+  status: string; cols: number; r5b?: { base_rows: number; sit: number[] }; frame_size: number[]; atlas_size: number[]; pivot: number[];
   frames: Record<string, { rect: number[]; pivot: number[]; grid_index: number; kind: string }>;
   anims: Record<(typeof DIRS)[number], Record<(typeof STATES)[number], Anim>>;
   notes: string[]; frames_needing_artist_redraw: string[];
@@ -51,7 +51,9 @@ const uniqueIdx = [...new Set(allIdx)].sort((a, b) => a - b);
 describe('Yaric final atlas: struktur', () => {
   it('dimensi 128x672, 4 kolom x 14 baris, sel 32x48, tetap NEEDS_REVIEW', () => {
     expect(png.width).toBe(COLS * FW);
-    expect(png.height).toBe(ROWS * FH);
+    // R5b: satu baris frame duduk ditempel di bawah 14 baris asli (scripts/r5b_explore_extras.py)
+    expect(meta.r5b?.base_rows ?? ROWS).toBe(ROWS);
+    expect(png.height).toBe((ROWS + (meta.r5b ? 1 : 0)) * FH);
     expect(meta.cols).toBe(COLS);
     expect(meta.frame_size).toEqual([FW, FH]);
     expect(meta.atlas_size).toEqual([png.width, png.height]);

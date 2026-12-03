@@ -2,19 +2,18 @@ import type Phaser from 'phaser';
 import type { CollisionMap } from './Collision';
 import { footBox } from './Collision';
 import type { Interactable } from './Interaction';
-import { drawResident } from './residentArt';
+import { ResidentSprite, residentVariant } from './residentSprites';
 import { RoutineWalker } from './residentRoutine';
 import { activityPose, type ActivityDef, type ActivityPose } from './residentActivities';
 
-const CHILD_SCALE = 0.72;
-
 /**
- * R3 sisa (F7): satu warga beraktivitas (nyangkul, menimba, mengobrol, anak berlari). Grafik kode (residentArt) digambar ulang
- * hanya saat pose berganti. Diam (pose istirahat) saat adegan, malam lonceng, atau pemain berdiri di dekatnya (diajak bicara).
+ * R3 sisa (F7): satu warga beraktivitas (nyangkul, menimba, mengobrol, anak berlari). R5b: sprite atlas `town_residents`
+ * (frame aktivitas tampak samping, anak berjalan dengan animasi jalan 4 frame; anak digambar asli, tanpa skala pecahan). Diam (pose istirahat) saat adegan, malam lonceng, atau pemain berdiri di dekatnya (diajak bicara).
  * Collision dinamis + kotak bicara ikut posisi (anak berlari). Warga pengobrol menampilkan gelembung "…" saat gilirannya.
  */
 export class ActivityResident {
-  readonly graphic: Phaser.GameObjects.Graphics;
+  readonly graphic: Phaser.GameObjects.Sprite;
+  private readonly actor: ResidentSprite;
   private readonly bubble?: Phaser.GameObjects.Graphics;
   private readonly walker?: RoutineWalker;
   private pose: ActivityPose | null = null;
@@ -23,7 +22,8 @@ export class ActivityResident {
 
   constructor(scene: Phaser.Scene, readonly def: ActivityDef, private readonly collision: CollisionMap, private readonly interactables: Interactable[]) {
     this.x = def.x; this.y = def.y;
-    this.graphic = scene.add.graphics().setPosition(def.x, def.y).setDepth(def.y);
+    this.actor = new ResidentSprite(scene, def.x, def.y, residentVariant(def.id));
+    this.graphic = this.actor.sprite;
     if (def.route) this.walker = new RoutineWalker(def.route);
     if (def.kind === 'chat') {
       const b = scene.add.graphics().setDepth(def.y + 400).setVisible(false);
@@ -37,14 +37,13 @@ export class ActivityResident {
   }
 
   private apply(pose: ActivityPose, bob: number): void {
-    if (pose !== this.pose) {
-      this.pose = pose;
-      this.graphic.clear();
-      drawResident(this.graphic, this.def.coat, pose);
-    }
-    const s = this.def.kind === 'child' ? CHILD_SCALE : 1;
-    const flip = this.walker ? this.walker.facingLeft : !!this.def.flip;
-    this.graphic.setScale(flip ? -s : s, s).setPosition(Math.round(this.x), Math.round(this.y) + bob).setDepth(Math.round(this.y));
+    this.pose = pose;
+    const left = this.walker ? this.walker.facingLeft : !!this.def.flip;
+    if (pose === 'child') this.actor.move(this.walker?.moving ? this.walker.heading : 'down', !!this.walker?.moving);
+    else this.actor.pose(pose, left);
+    // anak berlari: gerak kaki dari animasi jalan, bukan lompatan 1 px
+    const dy = pose === 'child' ? 0 : bob;
+    this.graphic.setPosition(Math.round(this.x), Math.round(this.y) + dy).setDepth(Math.round(this.y));
   }
 
   /** `blocked` = adegan/malam; pemain dekat juga menghentikan aktivitas. */

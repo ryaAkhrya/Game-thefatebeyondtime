@@ -8,7 +8,7 @@ import {
 } from '../data/maps/fortress.map.mjs';
 import { FORTRESS_ATLAS_KEY, FORTRESS_GROUND_KEY } from '../data/fortressAssets';
 import { footBox, type Facing } from './Collision';
-import { drawResident } from './residentArt';
+import { ResidentSprite } from './residentSprites';
 import { FollowTrail, facingFrom } from './followTrail';
 import { FOLLOW_SPACING } from './PartyFollowers';
 import { SPRINT_SPEED } from './movement';
@@ -84,7 +84,7 @@ export class FortressView implements AreaView3 {
     if (scene.textures.exists(FORTRESS_GROUND_KEY)) scene.add.image(0, 0, FORTRESS_GROUND_KEY).setOrigin(0, 0).setDepth(-1000);
     else scene.add.rectangle(0, 0, loaded.map.width, loaded.map.height, 0x12101a).setOrigin(0, 0).setDepth(-1000);
     // R2 (P2): NPC Pengingat Jurus di perkemahan kurir (warga code-native DRAFT, sama dengan warga Aveloria).
-    { const r = FORTRESS_STAGE.reminder; drawResident(scene.add.graphics().setPosition(r.x, r.y).setDepth(r.y), 0x5d5672, 'sage'); loaded.collision.setDynamic('resident:move_reminder', footBox(r.x, r.y)); }
+    { const r = FORTRESS_STAGE.reminder; new ResidentSprite(scene, r.x, r.y, 'sage').move('down', false); loaded.collision.setDynamic('resident:move_reminder', footBox(r.x, r.y)); }
     if (scene.textures.exists(ATLAS)) {
       const tex = scene.textures.get(ATLAS);
       for (const p of FORTRESS_PROPS) {

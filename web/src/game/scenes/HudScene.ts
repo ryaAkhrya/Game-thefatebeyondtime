@@ -187,7 +187,7 @@ export class HudScene extends Phaser.Scene {
   showRestMeter(rows: { name: string; hp: [number, number, number]; mp: [number, number, number] }[], ms = 1200): Promise<void> {
     const ui = this.ui;
     const w = 360, rowH = 46, h = 36 + rows.length * rowH;
-    const x = (ui.dw - w) / 2, y = ui.dh * 0.30;
+    const x = (ui.dw - w) / 2, y = ui.dh * 0.13; // R5b: di atas, agar party yang duduk di tengah layar tetap terlihat
     const objs: Phaser.GameObjects.GameObject[] = [...ui.panel(x, y, w, h, { fill: COLORS.night, alpha: 0.92, line: COLORS.plumLine, depth: 14 })];
     objs.push(ui.text(x + 18, y + 10, 'Beristirahat…', { size: TYPE.small, color: COLORS.bitterLime, depth: 15 }));
     const live: { hpT: Phaser.GameObjects.Text; mpT: Phaser.GameObjects.Text; hpB: Phaser.GameObjects.Rectangle; mpB: Phaser.GameObjects.Rectangle; r: (typeof rows)[number] }[] = [];

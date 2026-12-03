@@ -10,8 +10,15 @@ const catalog = resolve(web, 'public-assets.allowlist.json');
 const reviewed = [
   // R5a B5: pohon/semak Aveloria + tanah luar tembok (gen-town-art.mjs aveloria)
   'assets/environment/town/aveloria_atlas.png', 'assets/environment/town/aveloria_atlas.json', 'assets/environment/town/aveloria_ground.png',
-  // R5a B7: Velthia battle dari turnaround Phase 10 (scripts/battle-art/build_c02_r5.py)
-  'assets/battle/C02_BATTLE_V2.png', 'assets/battle/C02_BATTLE_V2.json',
+  // R5b B7 ulang: Velthia battle berkepadatan piksel asli (scripts/battle-art/build_c02_r5b.py); V2 dihapus
+  'assets/battle/C02_BATTLE_V3.png', 'assets/battle/C02_BATTLE_V3.json',
+  // R5b B4: warga tak bernama Bab I-II (gen-town-art.mjs residents)
+  'assets/environment/town/town_residents_atlas.png', 'assets/environment/town/town_residents_atlas.json',
+  // R5b A2 + duduk: baris tambahan atlas eksplorasi final (scripts/r5b_explore_extras.py)
+  'assets/characters/final/C01_explore.png', 'assets/characters/final/C01_explore.json',
+  'assets/characters/final/C02_explore.png', 'assets/characters/final/C02_explore.json',
+  'assets/characters/final/C03_explore.png', 'assets/characters/final/C03_explore.json',
+  'assets/characters/final/C07_explore.png', 'assets/characters/final/C07_explore.json',
 ];
 const entries = new Map(JSON.parse(readFileSync(catalog, 'utf8')).map(e => [e.path, e]));
 let n = 0;

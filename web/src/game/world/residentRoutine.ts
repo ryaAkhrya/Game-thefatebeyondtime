@@ -22,6 +22,8 @@ export class RoutineWalker {
   x: number; y: number;
   private seg = 0; private dir = 1; private wait = 0;
   moving = false; facingLeft = false;
+  /** R5b: arah jalan 4 arah untuk animasi atlas warga (sumbu dominan). */
+  heading: 'left' | 'right' | 'up' | 'down' = 'down';
   constructor(readonly route: RouteDef) { this.x = route.pts[0]![0]; this.y = route.pts[0]![1]; }
   /** Maju `dtMs`. `blocked` = pemain dekat / adegan berlangsung → diam. */
   step(dtMs: number, blocked: boolean): void {
@@ -39,5 +41,6 @@ export class RoutineWalker {
     this.x += (dx / dist) * stepLen; this.y += (dy / dist) * stepLen;
     this.moving = true;
     if (Math.abs(dx) > 0.01) this.facingLeft = dx < 0;
+    this.heading = Math.abs(dx) >= Math.abs(dy) ? (dx < 0 ? 'left' : 'right') : (dy < 0 ? 'up' : 'down');
   }
 }

@@ -75,9 +75,9 @@ export const ASSET_MANIFEST: readonly AtlasAsset[] = [
   // Phase 7 (Agent BA): atlas battle penuh dari desain resmi, dibuat skrip web/scripts/battle-art/build_{c02,b03,m05}.py. DRAFT/NEEDS_REVIEW.
   // Format BattleAtlas penuh (frame_size, frames{rect,pivot,duration_ms}, event) -- dibaca BattleScene lewat `${id}:meta` + fullAtlas().
   ...([
-    // R5a (B7): key tetap C02_BATTLE_V1 (kode battle tidak berubah), file = C02_BATTLE_V2 dari frame samping Phase 10 + Scale2x.
-    ['C02_BATTLE_V1', 'C02', 'characters/C02_Velthia/C02_TURNAROUND_SIDE.png', 'characters/C02_Velthia/C02_BATTLE_ATLAS_DRAFT.json', [116, 112], 13, 'cast', 'C02_BATTLE_V2', 3,
-      'Velthia (tanpa senjata), menghadap KIRI. R5a: 13 pose disusun di grid asli dari frame samping eksplorasi Phase 10, lalu Scale2x + outline 1 px (web/scripts/battle-art/build_c02_r5.py); alias attack=cast. Menggantikan V1 Phase 7 yang blur. Bukan gambar seniman.'],
+    // R5b (B7 ulang): key tetap C02_BATTLE_V1 (kode battle tidak berubah), file = C02_BATTLE_V3 berkepadatan piksel asli (1:1 seperti Yaric).
+    ['C02_BATTLE_V1', 'C02', 'characters/C02_Velthia/C02_TURNAROUND_SIDE.png', 'characters/C02_Velthia/C02_BATTLE_ATLAS_DRAFT.json', [116, 112], 13, 'cast', 'C02_BATTLE_V3', 3,
+      'Velthia (tanpa senjata), menghadap KIRI. R5b: 13 pose berkepadatan piksel asli; badan diturunkan per material dari papan kostum Phase 10, kepala digambar tangan (web/scripts/battle-art/build_c02_r5b.py); alias attack=cast. Menggantikan V2 (x2, terbaca blur). Bukan gambar seniman.'],
     ['B03_BATTLE_V1', 'B03', 'bosses/B03_Chronolith/B03_NEW_CONCEPT_DRAFT.png', 'bosses/B03_Chronolith/B03_BATTLE_ATLAS_DRAFT.json', [192, 140], 13, 'attack', 'B03_BATTLE_V1', 4,
       'Chronolith, menghadap depan; busur+inti. 13 frame termasuk charge (tell), guard, special. Re-pose boneka kertas dari konsep resmi; perlu redraw seniman.'],
     ['M05_BATTLE_V1', 'M05', 'monsters/M05_Oathguard/M05_NEW_CONCEPT_DRAFT.png', 'monsters/M05_Oathguard/M05_BATTLE_ATLAS_DRAFT.json', [160, 128], 10, 'attack', 'M05_BATTLE_V1', 3,

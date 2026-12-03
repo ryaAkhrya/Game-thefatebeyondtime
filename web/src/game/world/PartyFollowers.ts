@@ -1,5 +1,5 @@
 import type Phaser from 'phaser';
-import { playState, registerCharacterAnims, type CharacterAnimMeta } from './CharacterAnims';
+import { playState, registerCharacterAnims, registerSitAnim, type CharacterAnimMeta } from './CharacterAnims';
 import { FollowTrail, facingFrom, type Facing4 } from './followTrail';
 import { SPRINT_SPEED } from './movement';
 import { RunDust } from './runDust';
@@ -12,7 +12,7 @@ export const FOLLOWER_ATLAS: Readonly<Record<string, { key: string; tag: string 
 export const FOLLOW_SPACING = 22;
 const SNAP_DIST = 110;
 
-interface Follower { id: string; sprite: Phaser.GameObjects.Sprite; shadow: Phaser.GameObjects.Ellipse; tag: string; facing: Facing4; dust: RunDust }
+interface Follower { id: string; sprite: Phaser.GameObjects.Sprite; shadow: Phaser.GameObjects.Ellipse; tag: string; facing: Facing4; dust: RunDust; sit: string | null }
 
 /**
  * R3 (B6): follower global. Semua anggota party aktif selain Yaric mengikuti jejak langkah pemain di area yang tidak
@@ -30,13 +30,15 @@ export class PartyFollowers {
     members.forEach((id, k) => {
       const a = FOLLOWER_ATLAS[id];
       if (!a || !scene.textures.exists(a.key)) return;
-      registerCharacterAnims(scene, a.key, a.tag, scene.cache.json.get(`${a.key}:meta`) as CharacterAnimMeta | undefined, 6);
+      const meta = scene.cache.json.get(`${a.key}:meta`) as CharacterAnimMeta | undefined;
+      registerCharacterAnims(scene, a.key, a.tag, meta, 6);
+      const sit = registerSitAnim(scene, a.key, a.tag, meta);
       const d = FOLLOW_SPACING * (k + 1);
       const x = player.x + back[0]! * d, y = player.y + back[1]! * d;
       const shadow = scene.add.ellipse(x, y - 1, 18, 6, 0x20272a, 0.35).setDepth(y - 1);
       const sprite = scene.add.sprite(x, y, a.key, 0).setOrigin(0.5, 47 / 48).setDepth(y);
       playState(sprite, a.tag, 'idle', player.facing, true);
-      this.list.push({ id, sprite, shadow, tag: a.tag, facing: player.facing, dust: new RunDust(scene, area) });
+      this.list.push({ id, sprite, shadow, tag: a.tag, facing: player.facing, dust: new RunDust(scene, area), sit });
       this.trail.push(x, y);
     });
     // jejak awal: dari follower terjauh ke pemain agar sampel pertama tepat di belakang
@@ -46,6 +48,17 @@ export class PartyFollowers {
   }
 
   get ids(): string[] { return this.list.map(f => f.id); }
+
+  private sitting = false;
+  /** R5b: istirahat — follower duduk (frame duduk atlas) di tempatnya, menghadap depan; false = kembali idle. */
+  sit(on: boolean): void {
+    this.sitting = on;
+    for (const f of this.list) {
+      if (on && f.sit) f.sprite.anims.play(f.sit, true);
+      else { f.facing = 'down'; playState(f.sprite, f.tag, 'idle', 'down', true); }
+    }
+  }
+  get isSitting(): boolean { return this.sitting; }
 
   setVisible(v: boolean): void { this.hidden = !v; for (const f of this.list) { f.sprite.setVisible(v); f.shadow.setVisible(v); } }
 
@@ -58,7 +71,7 @@ export class PartyFollowers {
   }
 
   update(player: { x: number; y: number; facing: Facing4 }, moving: boolean, sprinting: boolean, deltaMs: number): void {
-    if (!this.list.length) return;
+    if (!this.list.length || this.sitting) return;
     this.trail.push(player.x, player.y);
     const maxStep = SPRINT_SPEED * 1.15 * (deltaMs / 1000);
     this.list.forEach((f, k) => {

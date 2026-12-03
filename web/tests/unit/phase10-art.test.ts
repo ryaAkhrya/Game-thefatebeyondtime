@@ -23,7 +23,9 @@ describe('Phase 10 reference-led native art',()=>{
     expect(meta.source_sha256).toBe(createHash('sha256').update(readFileSync(resolve(root,meta.source))).digest('hex'));
     const png=readPng(resolve(pub,asset.finalPath!)),audit=colors(png);
     expect(audit.rgb.size).toBeLessThanOrEqual(32);expect([...audit.alpha].sort()).toEqual([0,255]);
-    expect(png.width).toBe(192);expect(png.height).toBe(192);
+    // R5b: baris tambahan di bawah grid Phase 10 (lari 4 baris C02/C03, duduk 1 baris C07); grid asli tetap 4 baris
+    const extra=meta.r5b?(meta.r5b.run?4:1):0;if(meta.r5b)expect(meta.r5b.base_rows).toBe(4);
+    expect(png.width).toBe(192);expect(png.height).toBe(192+extra*48);
   });
   it.each(['C03','M02','M03','B02'])('%s has actual full battle poses and retains the legacy metadata route',id=>{
     const asset=ASSET_MANIFEST.find(a=>a.entity===id&&a.kind==='battle_atlas')!;

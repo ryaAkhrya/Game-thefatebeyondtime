@@ -4,9 +4,9 @@ import { SPRITE_KEYS } from '../data/assetPaths';
 import { getServices, type Services } from '../systems/Services';
 import { getDisplay, DISPLAY_EVENT } from '../systems/DisplayController';
 import { CollisionMap, footBox, moveWithCollision, pointIn, type Facing } from '../world/Collision';
-import { playState } from '../world/CharacterAnims';
+import { playState, registerCharacterAnims, registerSitAnim, type CharacterAnimMeta } from '../world/CharacterAnims';
 import { findInteractable, type Interactable } from '../world/Interaction';
-import { drawResident } from '../world/residentArt';
+import { ResidentSprite, residentVariant, TASK_POSES } from '../world/residentSprites';
 import { FootstepTracker } from '../world/footsteps';
 import { WALK_SPEED, SPRINT_SPEED, approachSpeed } from '../world/movement';
 import { PROC, ROOM_EXIT, ROOM_FLOOR_TOP, ROOM_H, ROOM_SPAWN, ROOM_W, interiorById, roomSolids, type InteriorDef } from '../world/interiors';
@@ -63,8 +63,11 @@ export class InteriorScene extends Phaser.Scene {
     this.interactables = [];
     for (const f of this.def.furniture) if (f.inspect) this.interactables.push({ id: `inspect:${f.f}:${f.x}`, kind: 'object', verb: 'Periksa', x: f.x - 24, y: f.y - 30, w: 48, h: 40 });
     for (const n of this.def.npcs) {
-      const g = this.add.graphics().setPosition(n.x, n.y).setDepth(n.y);
-      drawResident(g, n.coat, n.task);
+      // R5b (B4): warga interior memakai atlas town_residents; pekerja (memilah/menjemur) bergantian dua frame
+      const actor = new ResidentSprite(this, n.x, n.y, residentVariant(n.id));
+      const work = TASK_POSES[n.task];
+      if (work) { let k = 0; actor.pose(work[0]!, false); this.time.addEvent({ delay: 650, loop: true, callback: () => actor.pose(work[++k % work.length]!, false) }); }
+      else actor.move('down', false);
       this.interactables.push({ id: `npc:${n.id}`, kind: 'npc', verb: 'Bicara', x: n.x - 14, y: n.y - 30, w: 28, h: 40 });
     }
     const sprite = this.add.sprite(ROOM_SPAWN.x, ROOM_SPAWN.y, SPRITE_KEYS.yaric, 0).setOrigin(0.5, 47 / 48);
@@ -92,7 +95,13 @@ export class InteriorScene extends Phaser.Scene {
   private playZiraTea(): void {
     this.busy = true;
     const zira = this.textures.exists('C07_CH2_EXPLORE') ? this.add.sprite(262, 186, 'C07_CH2_EXPLORE', 0).setOrigin(0.5, 47 / 48).setDepth(186) : null;
-    if (zira) playState(zira, 'c07', 'idle', 'left', true);
+    if (zira) {
+      // R5b: Zira benar-benar duduk di kursinya (frame duduk atlas), bukan sprite berdiri
+      const meta = this.cache.json.get('C07_CH2_EXPLORE:meta') as CharacterAnimMeta | undefined;
+      registerCharacterAnims(this, 'C07_CH2_EXPLORE', 'c07', meta, 6);
+      const sit = registerSitAnim(this, 'C07_CH2_EXPLORE', 'c07', meta);
+      if (sit) { zira.anims.play(sit, true); this.log.push('zira:sit'); } else playState(zira, 'c07', 'idle', 'left', true);
+    }
     this.player.x = 154; this.player.y = 186; this.player.facing = 'right';
     this.log.push('scene:zira_tea');
     this.time.delayedCall(450, () => void (async () => {

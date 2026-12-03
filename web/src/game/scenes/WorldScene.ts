@@ -38,7 +38,7 @@ import { loadAveloriaC4, AVELORIA_C4_SPAWN } from '../world/aveloriaC4';
 import { AveloriaC4View } from '../world/AveloriaC4View';
 import { DISPLAY_EVENT, getDisplay } from '../systems/DisplayController';
 import { SPRINT_SPEED, WALK_SPEED, approachSpeed } from '../world/movement';
-import { playState, registerCharacterAnims, type AnimState, type CharacterAnimMeta } from '../world/CharacterAnims';
+import { playState, registerCharacterAnims, registerSitAnim, type AnimState, type CharacterAnimMeta } from '../world/CharacterAnims';
 import { VEYRATH_TITLE } from '../dialogue/r2dLines';
 import { PartyFollowers } from '../world/PartyFollowers';
 import { AREA_ENCOUNTERS, EncounterCounter, isWildEncounter, pickWeighted, zoneAt } from '../world/wildEncounters';
@@ -794,7 +794,7 @@ export class WorldScene extends Phaser.Scene {
 
   /**
    * R3 (F11): istirahat beranimasi. Layar meredup, angka HP/MP naik bertahap dengan chime, lalu terang lagi.
-   * `apply` memulihkan data (fungsi rest yang sudah ada). Frame duduk eksplorasi menyusul di R5 (art).
+   * `apply` memulihkan data (fungsi rest yang sudah ada). R5b: Yaric + follower duduk (frame duduk atlas) selama layar redup.
    */
   private async animatedRest(apply: () => void): Promise<void> {
     const gs = this.services.gameState;
@@ -808,12 +808,21 @@ export class WorldScene extends Phaser.Scene {
     });
     this.actionLog.push('rest:animated');
     this.player.facing = 'down';
+    const sitKey = registerSitAnim(this, SPRITE_KEYS.yaric, 'c01', this.cache.json.get(`${SPRITE_KEYS.yaric}:meta`) as CharacterAnimMeta | undefined);
+    this.resting = true;
+    if (sitKey) { this.player.sprite.anims.play(sitKey, true); this.actionLog.push('rest:sit'); }
+    this.followers?.sit(true);
     const cam = this.cameras.main;
     const dim = this.add.rectangle(0, 0, cam.width, cam.height, 0x0d0a14, 1).setOrigin(0, 0).setScrollFactor(0).setDepth(9000).setAlpha(0);
     await new Promise<void>(r => this.tweens.add({ targets: dim, alpha: 0.5, duration: 320, onComplete: () => r() }));
     await this.hud.showRestMeter(rows, 1200);
     await new Promise<void>(r => this.tweens.add({ targets: dim, alpha: 0, duration: 320, onComplete: () => { dim.destroy(); r(); } }));
+    this.resting = false;
+    this.followers?.sit(false);
+    this.syncWalker(this.player, 'idle');
   }
+  /** R5b: true selama istirahat beranimasi (animasi duduk tidak ditimpa idle/jalan). */
+  private resting = false;
 
   /** R3 (F12): Mournfang tidak sudah berdiri di peta; tanah bergetar lalu ia naik dari tanah. */
   private async mournfangEmerge(stage: 'quake' | 'rise'): Promise<void> {
@@ -1062,7 +1071,7 @@ export class WorldScene extends Phaser.Scene {
   private syncWalker(w: Walker, state: AnimState, isNpc = false): void {
     const tag = w.sprite.getData('tag') as string;
     w.state = state;
-    playState(w.sprite, tag, state, w.facing, isNpc);
+    if (!(this.resting && w === this.player)) playState(w.sprite, tag, state, w.facing, isNpc);
     const rx = Math.round(w.x);
     const ry = Math.round(w.y);
     w.sprite.setPosition(rx, ry).setDepth(ry);
@@ -1102,6 +1111,7 @@ export class WorldScene extends Phaser.Scene {
       interactables: this.interactables.map(i => ({ id: i.id, x: Math.round(i.x), y: Math.round(i.y), w: Math.round(i.w), h: Math.round(i.h), enabled: i.enabled !== false })),
       chapter2: this.chapter2?.debug() ?? null,
       followers: this.followers?.debug() ?? [],
+      resting: this.resting, followersSitting: this.followers?.isSitting ?? false, playerAnim: this.player?.sprite.anims.currentAnim?.key ?? null,
       encounter: { steps: this.encCounter.steps, threshold: this.encCounter.threshold, grass: this.grass?.count ?? 0, log: this.encLog.slice(-8), zone: zoneAt(this.loaded.map.id, this.player.x, this.player.y, AREA_ENCOUNTERS[this.loaded.map.id]?.zones ?? [])?.id ?? null },
       speed: Math.round(this.curSpeed),
       dust: dustStats(this),

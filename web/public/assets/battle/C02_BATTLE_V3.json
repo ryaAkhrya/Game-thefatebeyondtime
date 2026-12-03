@@ -2,12 +2,12 @@
  "entity_id": "C02",
  "status": "NEEDS_REVIEW",
  "review": "HUMAN_REVIEW_PENDING",
- "phase": "R5a",
+ "phase": "R5b",
  "facing": "left",
- "source": "web/public/assets/characters/final/C02_explore.png (left_0, left_4; turnaround Phase 10 di resolusi asli)",
- "source_sha256": "a5639ced919482b356ff0bf733c44eddae6b0d3d3bec0253d978682557d1161f",
- "generated_by": "web/scripts/battle-art/build_c02_r5.py",
- "notes": "DRAFT / NEEDS_REVIEW. Pose disusun di grid asli 58x56 dari frame samping Phase 10 (lengan maju/naik digambar ulang dengan palet frame itu sendiri, KO = rotasi 90 derajat tepat), lalu Scale2x (EPX) tanpa warna baru dan outline luar ditipiskan 1 px. Menggantikan C02_BATTLE_V1 (Phase 7, lukisan yang di-area-average = blur). attack = alias cast. Bukan gambar seniman; detail setara sprite eksplorasi x2.",
+ "source": "assets/phase10/references/C02_revision_costume.png (panel depan papan kostum resmi Phase 10)",
+ "source_sha256": "d5e327e8eeec064b359464c5e7340f64070b2b379c2fd20dd17288d211b9903b",
+ "generated_by": "web/scripts/battle-art/build_c02_r5b.py",
+ "notes": "DRAFT / NEEDS_REVIEW. Kepadatan piksel asli (1:1 seperti Yaric battle), tanpa Scale2x. Badan: figur papan kostum diklasifikasi ke material lalu diturunkan per blok ke grid asli dan diwarnai ulang dengan ramp palet tertutup + outline tinta 1 px. Kepala digambar tangan piksel demi piksel (proporsi kepala besar). Lengan pose digambar di grid asli; KO = rotasi 90 derajat tepat. attack = alias cast. Menggantikan C02_BATTLE_V2 (x2, terbaca blur). Bukan gambar seniman.",
  "frame_size": [
   116,
   112
@@ -24,7 +24,8 @@
   "frame_key": "cast",
   "index_0_based": 3
  },
- "palette_size": 27,
+ "palette_size": 26,
+ "block2x2_uniform_share": 0.163,
  "frames": {
   "idle_a": {
    "index_0_based": 0,

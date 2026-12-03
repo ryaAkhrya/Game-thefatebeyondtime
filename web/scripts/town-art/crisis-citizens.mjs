@@ -7,10 +7,10 @@ import { R, INK } from './kit.mjs';
 import { GOLD } from './crisis-props.mjs';
 
 const tri = (a, b, c) => [H(a), H(b), H(c)];
-const SKIN = { a: tri('#8a6149', '#b58a67', '#d2a87f'), b: tri('#7a5340', '#a3745a', '#c28f6e'), c: tri('#9b7458', '#c79a74', '#e0b891') };
-const HAIR = { dark: tri('#2a1d19', '#43302a', '#624636'), black: tri('#1d1625', '#2f2a38', '#4a4455'), grey: tri('#6d6d77', '#908f93', '#b4b1aa'), auburn: tri('#4a2a22', '#7a4630', '#a5663f'), blond: tri('#85603f', '#a98355', '#d0b070') };
+export const SKIN = { a: tri('#8a6149', '#b58a67', '#d2a87f'), b: tri('#7a5340', '#a3745a', '#c28f6e'), c: tri('#9b7458', '#c79a74', '#e0b891') };
+export const HAIR = { dark: tri('#2a1d19', '#43302a', '#624636'), black: tri('#1d1625', '#2f2a38', '#4a4455'), grey: tri('#6d6d77', '#908f93', '#b4b1aa'), auburn: tri('#4a2a22', '#7a4630', '#a5663f'), blond: tri('#85603f', '#a98355', '#d0b070') };
 const cl = (r, i) => [R(r, i), R(r, i + 1), R(r, i + 2)];
-const CLOTH = { teal: cl(AV.teal, 0), earth: cl(AV.earth, 0), plum: cl(AV.plum, 1), slate: cl(AV.slate, 1), grass: cl(AV.grass, 1), wood: cl(AV.wood, 1), stone: cl(AV.stone, 2), rose: [H('#7a4350'), H('#a15a66'), H('#c97b84')], mustard: [H('#7a5a2c'), H('#a87d3c'), H('#c98b3c')], linen: [H('#a89d85'), H('#c9bfa6'), H('#e4dac3')] };
+export const CLOTH = { teal: cl(AV.teal, 0), earth: cl(AV.earth, 0), plum: cl(AV.plum, 1), slate: cl(AV.slate, 1), grass: cl(AV.grass, 1), wood: cl(AV.wood, 1), stone: cl(AV.stone, 2), rose: [H('#7a4350'), H('#a15a66'), H('#c97b84')], mustard: [H('#7a5a2c'), H('#a87d3c'), H('#c98b3c')], linen: [H('#a89d85'), H('#c9bfa6'), H('#e4dac3')] };
 const BOOT = [R(AV.wood, 0), R(AV.wood, 1), R(AV.wood, 2)];
 const TROUSER = { dark: cl(AV.slate, 0), brown: cl(AV.wood, 0), grey: cl(AV.iron, 0), earth: cl(AV.earth, 0) };
 
@@ -33,7 +33,7 @@ function box(c, x, y, w, h, tri3) {
   c.vline(x + w - 1, y, h, tri3[0]); c.hline(x, y + h - 1, w, tri3[0]);
 }
 
-function drawFrame(v, dir, state, i) {
+export function drawFrame(v, dir, state, i, opts = {}) {
   const c = new Canvas(32, 48);
   const skin = SKIN[v.skin], hair = HAIR[v.hair], tun = CLOTH[v.tunic], pan = TROUSER[v.pants];
   const walking = state === 'walk';
@@ -162,8 +162,11 @@ function drawFrame(v, dir, state, i) {
   };
 
   carryBehind();
-  if (back) { legs(); robeSkirt(); arms(); torso(); head(); carryFront(); }
-  else { legs(); robeSkirt(); torso(); arms(); head(); carryFront(); }
+  const arm = () => { if (opts.arm !== false) arms(); };
+  if (back) { legs(); robeSkirt(); arm(); torso(); head(); carryFront(); }
+  else { legs(); robeSkirt(); torso(); arm(); head(); carryFront(); }
+  // R5b: kait opsional untuk frame aktivitas warga Bab I-II (resident-sprites.mjs); krisis tidak memakainya
+  if (opts.extra) opts.extra(c, { bob, skin: SKIN[v.skin], tun: CLOTH[v.tunic], hair: HAIR[v.hair], side, back });
   c.outline(INK);
   return c;
 }

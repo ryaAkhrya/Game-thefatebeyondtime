@@ -22,7 +22,7 @@ import { registerServices, type Services } from './game/systems/Services';
 import { SettingsRepository } from './game/systems/SettingsRepository';
 import { probeStorage } from './game/systems/StorageAdapter';
 import { SaveCoordinator } from './game/systems/SaveCoordinator';
-import { DevModeService } from './game/systems/DevMode';
+import { DevModeService, DEV_PRESETS } from './game/systems/DevMode';
 import { effectiveStats, applyReward, baseStatsAt } from './game/rpg/progression';
 import { HOLLOWLING_REWARD } from './game/rpg/definitions';
 import { CHRONOLITH_REWARD, OATHGUARD_REWARD, TEMPLE_MIXED_REWARD, BOSS_CHECKPOINT, BOSS_CHECKPOINT_FLAG, DUO_REWARD, FIRST_HOLLOWLING_FLAG, FOREST_EDGE_FLAG, MOURNFANG_FLAG, MOURNFANG_REWARD, MOURNFANG_VICTORY_SEEN, VEYRATH_REWARD, type EncounterId } from './game/combat/encounters';
@@ -179,6 +179,14 @@ function boot(): void {
           services.gameState.setPosition(832, 280, 'up', 'forest_1');
           services.gameState.addItem('potion', 1);
           services.gameState.setFlag('reward.c1_chest_potion.claimed');
+          game.scene.getScene('TitleScene').scene.start('WorldScene');
+        },
+        /** R5b: party Yaric+Torvan (Bab II, sesudah Torvan bergabung) di pos istirahat Jalan Barat — uji follower lari & duduk. */
+        westRestParty: () => {
+          services.checkpoints.reset();
+          const data = DEV_PRESETS.find(p => p.id === 'c2_veyrath_intro')!.build();
+          data.area = 'west_road'; data.position = { x: 600, y: 480, facing: 'up' };
+          services.gameState.load(data);
           game.scene.getScene('TitleScene').scene.start('WorldScene');
         },
         mournfang: () => {

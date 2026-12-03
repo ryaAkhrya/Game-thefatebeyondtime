@@ -12,7 +12,19 @@ import type { Facing } from './Collision';
 export type AnimState = 'idle' | 'walk' | 'sprint';
 export interface AnimDef { frames: number[]; fps: number }
 export type DirAnims = Partial<Record<AnimState, AnimDef>>;
-export interface CharacterAnimMeta { cols?: number; anims?: Partial<Record<Facing, DirAnims>> }
+export interface CharacterAnimMeta { cols?: number; anims?: Partial<Record<Facing, DirAnims>>; r5b?: { sit?: number[] } }
+
+/**
+ * R5b: frame duduk (istirahat) dari baris tambahan atlas (scripts/r5b_explore_extras.py, `r5b.sit`). Mengembalikan key animasi
+ * duduk dua frame (napas) atau null bila atlas belum punya frame duduk.
+ */
+export function registerSitAnim(scene: Phaser.Scene, textureKey: string, tag: string, meta: CharacterAnimMeta | undefined | null): string | null {
+  const sit = meta?.r5b?.sit;
+  if (!sit?.length) return null;
+  const key = `${tag}_sit`;
+  if (!scene.anims.exists(key)) scene.anims.create({ key, frames: sit.map(frame => ({ key: textureKey, frame })), frameRate: 2, repeat: -1 });
+  return key;
+}
 
 export const DIRS: readonly Facing[] = ['down', 'left', 'right', 'up'];
 const ROW: Record<Facing, number> = { down: 0, left: 1, right: 2, up: 3 };

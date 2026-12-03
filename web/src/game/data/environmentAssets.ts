@@ -23,6 +23,8 @@ const TOWN_ATLASES: EnvAtlas[] = [
   { key: 'town_liora', image: 'assets/environment/town/liora_atlas.png', json: 'assets/environment/town/liora_atlas.json' },
   // Aveloria krisis Chapter III: retakan, batu/air/api membeku, jam, panji, warga evakuasi (scripts/town-art/crisis-*.mjs)
   { key: 'town_crisis', image: 'assets/environment/town/town_crisis_atlas.png', json: 'assets/environment/town/town_crisis_atlas.json' },
+  // R5b (B4): warga tak bernama Bab I–II (Aveloria, Liora, interior, Pengingat Jurus) — scripts/town-art/resident-sprites.mjs
+  { key: 'town_residents', image: 'assets/environment/town/town_residents_atlas.png', json: 'assets/environment/town/town_residents_atlas.json' },
 ];
 const TOWN_IMAGES: EnvImage[] = [
   { key: 'town_aveloria_ground', url: 'assets/environment/town/aveloria_ground.png' },

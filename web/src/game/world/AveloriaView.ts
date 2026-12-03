@@ -6,7 +6,7 @@ import { footBox, type Facing } from './Collision';
 import { playState, registerCharacterAnims, type CharacterAnimMeta } from './CharacterAnims';
 import type { LoadedMap } from './forest1';
 import type { Interactable } from './Interaction';
-import { drawResident } from './residentArt';
+import { ResidentSprite, residentVariant, TASK_POSES } from './residentSprites';
 import { RESIDENT_ROUTES, RoutineWalker } from './residentRoutine';
 import { ActivityResident } from './ActivityResident';
 import { ACTIVITY_RESIDENTS } from './residentActivities';
@@ -17,7 +17,7 @@ export interface Actor { x: number; y: number; facing: Facing; entity: string; s
 /** Renderer only. Original named-character textures and pivots are preserved. */
 export class AveloriaView {
   private actors = new Map<string, Actor>();
-  private residents: { graphic: Phaser.GameObjects.Graphics; id: string; x: number; y: number }[] = [];
+  private residents: { graphic: Phaser.GameObjects.Sprite; actor: ResidentSprite; task: string; id: string; x: number; y: number }[] = [];
   /** R3 sisa (F7): warga beraktivitas (nyangkul, menimba, mengobrol, anak berlari). */
   private activities: ActivityResident[] = [];
   private gate: Phaser.GameObjects.Image;
@@ -42,10 +42,10 @@ export class AveloriaView {
       this.actors.set(n.id, { ...n, sprite, shadow });
     }
     for (const n of CITIZENS) {
-      // Unnamed residents are replaceable code-native DRAFT sprites, not reused named identities.
-      const g = scene.add.graphics().setPosition(n.x, n.y).setDepth(n.y);
-      drawResident(g, n.color, n.task);
-      this.residents.push({ graphic: g, id: n.id, x: n.x, y: n.y });
+      // Unnamed residents: atlas town_residents (R5b, DRAFT code-native), not reused named identities.
+      const actor = new ResidentSprite(scene, n.x, n.y, residentVariant(n.id));
+      actor.move('down', false);
+      this.residents.push({ graphic: actor.sprite, actor, task: n.task, id: n.id, x: n.x, y: n.y });
       const route = RESIDENT_ROUTES.aveloria!.find(r => r.id === n.id);
       if (route) this.walkers.set(n.id, new RoutineWalker(route));
       loaded.collision.setDynamic(`resident:${n.id}`, footBox(n.x, n.y));
@@ -124,13 +124,20 @@ export class AveloriaView {
     for (const a of this.activities) if (a.graphic.visible) a.update(deltaMs, busy || this.evening, player);
     for (const n of this.residents) {
       const w = this.walkers.get(n.id);
-      if (!w) continue;
+      const work = TASK_POSES[n.task];
+      if (!w) {
+        // warga diam: pose kerja bergantian (memilah), diam saat adegan/malam
+        if (work && !busy && !this.evening) n.actor.pose(work[Math.floor(time / 600) % work.length]!, false);
+        else n.actor.move('down', false);
+        continue;
+      }
       // R3d (F7): warga berjalan di rutenya; diam saat adegan/malam lonceng, menunggu bila pemain dekat (tidak mendorong).
       const near = !!player && Math.hypot(player.x - w.x, player.y - w.y) < 30;
       w.step(deltaMs, busy || this.evening || near);
-      const bob = w.moving && Math.floor(time / 170) % 2 === 0 ? -1 : 0;
-      n.graphic.setPosition(Math.round(w.x), Math.round(w.y) + bob).setDepth(Math.round(w.y)).setScale(w.facingLeft ? -1 : 1, 1);
-      if (n.id === 'sweeper' && !w.moving && !busy && !this.evening) n.graphic.setX(Math.round(w.x) + Math.round(Math.sin(time / 260)));
+      n.graphic.setPosition(Math.round(w.x), Math.round(w.y)).setDepth(Math.round(w.y));
+      // R5b: jalan = animasi 4 frame menurut arah; di titik henti, penyapu menyapu (dua frame sapu)
+      if (!w.moving && work && !busy && !this.evening) n.actor.pose(work[Math.floor(time / 380) % work.length]!, w.facingLeft);
+      else n.actor.move(w.moving ? w.heading : 'down', w.moving);
       if (n.graphic.visible) this.loaded.collision.setDynamic(`resident:${n.id}`, footBox(Math.round(w.x), Math.round(w.y)));
       const it = this.interactables.find(i => i.id === n.id);
       if (it) { it.x = w.x - 12; it.y = w.y - 14; }

@@ -9,7 +9,8 @@ import type { LoadedMap } from './forest1';
 import type { Interactable } from './Interaction';
 import { OATH_PROPS, drawChapter2Ground } from './chapter2Maps';
 import { Forest2Barricade, drawForest2 } from './forest2Art';
-import { drawResident, VEYRATH_ENCOUNTER } from './residentArt';
+import { VEYRATH_ENCOUNTER } from './residentArt';
+import { ResidentSprite, residentVariant } from './residentSprites';
 import { RESIDENT_ROUTES, RoutineWalker } from './residentRoutine';
 import { RunDust } from './runDust';
 import { ActivityResident } from './ActivityResident';
@@ -86,7 +87,9 @@ export class Chapter2View {
   private torvanFacing: Facing = 'right';
   private torvanDust?: RunDust;
   /** R3d (F7): warga Liora yang berpatroli. */
-  private readonly villagers: { g: Phaser.GameObjects.Graphics; task: string; walker: RoutineWalker }[] = [];
+  private readonly villagers: { g: Phaser.GameObjects.Sprite; actor: ResidentSprite; task: string; walker: RoutineWalker }[] = [];
+  /** R5b: warga diam yang bekerja (menjemur kain, dua frame). */
+  private readonly workers: ResidentSprite[] = [];
   private clock = 0;
   /** R3 sisa (F7): warga Liora beraktivitas. */
   private readonly activities: ActivityResident[] = [];
@@ -98,12 +101,14 @@ export class Chapter2View {
       this.zira = scene.add.sprite(480, 320, 'C07_CH2_EXPLORE', 0).setOrigin(0.5, 47 / 48).setDepth(320);
       playState(this.zira, 'c07', 'idle', 'down', true);
       loaded.collision.setDynamic('zira', footBox(480, 320));
-      for (const [x, y, coat, task] of [[428, 584, 0x667057, 'guard'], [348, 464, 0x927859, 'drying']] as const) {
-        const g = scene.add.graphics().setPosition(x, y).setDepth(y);
-        drawResident(g, coat, task);
+      // R5b (B4): penjaga & penjemur kain memakai atlas town_residents (dulu grafik kode)
+      for (const [x, y, task] of [[428, 584, 'guard'], [348, 464, 'drying']] as const) {
+        const actor = new ResidentSprite(scene, x, y, residentVariant(`liora_${task}`));
+        actor.move('down', false);
         loaded.collision.setDynamic(task, footBox(x, y));
         const route = RESIDENT_ROUTES.liora!.find(r => r.id === task);
-        if (route) this.villagers.push({ g, task, walker: new RoutineWalker(route) });
+        if (route) this.villagers.push({ g: actor.sprite, actor, task, walker: new RoutineWalker(route) });
+        else this.workers.push(actor);
       }
       for (const def of ACTIVITY_RESIDENTS.liora) this.activities.push(new ActivityResident(scene, def, loaded.collision, interactables));
     } else {
@@ -189,11 +194,12 @@ export class Chapter2View {
   update(player: { x: number; y: number; facing: Facing }, moving: boolean, delta: number, sprinting = false, busy = false): void {
     this.clock += delta;
     for (const a of this.activities) a.update(delta, busy, player);
+    for (const wk of this.workers) { if (busy) wk.move('down', false); else wk.pose(Math.floor(this.clock / 700) % 2 ? 'dry_1' : 'dry_0', true); }
     for (const v of this.villagers) {
       const w = v.walker;
       w.step(delta, busy || Math.hypot(player.x - w.x, player.y - w.y) < 30);
-      const bob = w.moving && Math.floor(this.clock / 170) % 2 === 0 ? -1 : 0;
-      v.g.setPosition(Math.round(w.x), Math.round(w.y) + bob).setDepth(Math.round(w.y)).setScale(w.facingLeft ? -1 : 1, 1);
+      v.g.setPosition(Math.round(w.x), Math.round(w.y)).setDepth(Math.round(w.y));
+      v.actor.move(w.moving ? w.heading : 'down', w.moving);
       this.loaded.collision.setDynamic(v.task, footBox(Math.round(w.x), Math.round(w.y)));
       const it = this.interactables.find(i => i.id === (v.task === 'guard' ? 'village_guard' : v.task));
       if (it) { it.x = w.x - 20; it.y = w.y - 16; }

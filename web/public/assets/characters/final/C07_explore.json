@@ -13,7 +13,7 @@
   ],
   "atlas_size": [
     192,
-    192
+    240
   ],
   "cols": 6,
   "pivot": [
@@ -589,5 +589,16 @@
     "Four independently drawn views; left/right are not mirrored.",
     "Nearest-neighbor grid preparation, hard alpha and shared 32-color palette.",
     "Walk/idle are deterministic integer-pixel limb/cloth derivatives, not separately generated poses."
-  ]
+  ],
+  "r5b": {
+    "base_rows": 4,
+    "sit": [
+      24,
+      25
+    ],
+    "run": false,
+    "status": "NEEDS_REVIEW",
+    "generated_by": "web/scripts/r5b_explore_extras.py",
+    "note": "Baris tambahan R5b: lari (condong 1 px + fase melayang) dan duduk (badan turun, kaki dipadatkan). Turunan piksel bulat, bukan redraw."
+  }
 }

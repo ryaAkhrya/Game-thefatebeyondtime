@@ -1,5 +1,5 @@
 // Revision 01 — R5 (art spesifik + Main Menu): screenshot review + cek fungsional.
-// Jalankan dari root repo setelah build: node web/tests/e2e/r5-qa.mjs   (filter: R5_ONLY=title,gate,town,liora,battle)
+// Jalankan dari root repo setelah build: node web/tests/e2e/r5-qa.mjs   (filter: R5_ONLY=title,gate,town,liora,battle,residents,rest,tea)
 // R5_OUT=nama-folder untuk menyimpan ke .dev-cache/test-artifacts/<nama> (mis. r5-baseline sebelum perubahan).
 import { spawn } from 'node:child_process';
 import { mkdirSync } from 'node:fs';
@@ -50,6 +50,7 @@ async function dev(page, presetId, battle = false) {
   }
   await page.waitForTimeout(900);
 }
+const hold = async (page, key, ms) => { await page.keyboard.down(key); await page.waitForTimeout(ms); await page.keyboard.up(key); };
 const tp = async (page, x, y) => { await page.evaluate(([tx, ty]) => window.__tfbt.qa.teleport(tx, ty), [x, y]); await page.waitForTimeout(600); };
 
 try {
@@ -98,6 +99,84 @@ try {
         await fresh(page);
         await dev(page, 'c3_chronolith', true);
         await shot(page, `battle_velthia_${tag}`);
+      }
+      // ---------------- R5b
+      if (want('residents')) {
+        await fresh(page);
+        await dev(page, 'c2_start');
+        await tp(page, 520, 900);
+        const poses = new Set();
+        for (let i = 0; i < 14; i++) { ((await world(page)).city?.activities ?? []).forEach(a => poses.add(`${a.id}:${a.pose}`)); await page.waitForTimeout(220); }
+        check('R5b: warga Aveloria beraktivitas berganti pose (atlas)', [...poses].filter(p => p.startsWith('gardener:')).length >= 2 && [...poses].filter(p => p.startsWith('water_drawer:')).length >= 2, [...poses].join(','));
+        await shot(page, `r5b_town_well_${tag}`);
+        await tp(page, 540, 650);
+        await shot(page, `r5b_town_garden_${tag}`);
+        await tp(page, 430, 1030);
+        await page.waitForTimeout(700);
+        await shot(page, `r5b_town_chat_child_${tag}`);
+        await tp(page, 760, 740);
+        await page.waitForTimeout(1200);
+        await shot(page, `r5b_town_sweeper_${tag}`);
+        const cit = (await world(page)).city?.citizens ?? [];
+        check('R5b: warga berjalan di rute (porter/guard/sweeper)', cit.length >= 4, JSON.stringify(cit));
+        await fresh(page);
+        await dev(page, 'c2_liora');
+        await tp(page, 560, 470);
+        await page.waitForTimeout(800);
+        await shot(page, `r5b_liora_children_${tag}`);
+        await tp(page, 400, 300);
+        await shot(page, `r5b_liora_well_${tag}`);
+        await tp(page, 360, 500);
+        await shot(page, `r5b_liora_drying_${tag}`);
+      }
+      if (want('rest')) {
+        await fresh(page);
+        await page.evaluate(() => window.__tfbt.qa.westRestParty());
+        await page.waitForFunction(() => !!window.__tfbt.world() && window.__tfbt.inputLayer() === 'world', null, { timeout: 15000 });
+        await page.waitForTimeout(800);
+        // lari dengan follower Velthia (Shift + panah)
+        await page.keyboard.down('Shift'); await page.keyboard.down('ArrowLeft');
+        await page.waitForTimeout(450);
+        await shot(page, `r5b_follower_run_${tag}`);
+        await page.keyboard.up('ArrowLeft'); await page.keyboard.up('Shift');
+        await page.waitForTimeout(500);
+        await tp(page, 600, 470);
+        await hold(page, 'ArrowUp', 60); await page.waitForTimeout(200);
+        const w0 = await world(page);
+        check('R5b: follower ikut di Jalan Barat', (w0.followers ?? []).length >= 1, JSON.stringify(w0.followers));
+        check('R5b: prompt Beristirahat di api unggun', w0.target === 'west_rest', String(w0.target));
+        await press(page, 'Enter');
+        let sat = false, sitAnim = '';
+        for (let i = 0; i < 30; i++) {
+          const w = await world(page);
+          if (w.resting) { sat = w.followersSitting && /c01_sit/.test(w.playerAnim ?? ''); sitAnim = `${w.playerAnim} followersSitting=${w.followersSitting}`; if (sat) break; }
+          else if (!(w.log ?? []).includes('rest:animated')) await press(page, 'Enter');
+          await page.waitForTimeout(100);
+        }
+        await page.waitForTimeout(500);
+        await shot(page, `r5b_rest_sit_${tag}`);
+        if (!sat) sitAnim += ' log=' + JSON.stringify(((await world(page)).log ?? []).slice(-8)) + ' layer=' + (await page.evaluate(() => window.__tfbt.inputLayer()));
+        check('R5b: istirahat — Yaric & follower duduk', sat, sitAnim);
+        for (let i = 0; i < 30; i++) { const w = await world(page); if (!w.resting && !w.busy) break; if (w.dialogue) await press(page, 'Enter'); await page.waitForTimeout(200); }
+        const w1 = await world(page);
+        check('R5b: sesudah istirahat kembali berdiri', !w1.resting && !w1.followersSitting && !/sit/.test(w1.playerAnim ?? ''), w1.playerAnim);
+      }
+      if (want('tea')) {
+        await fresh(page);
+        await dev(page, 'c2_liora');
+        await page.evaluate(() => window.__tfbt.qa.teleport(480, 352));
+        await hold(page, 'ArrowUp', 60); await page.waitForTimeout(200);
+        await press(page, 'Enter');
+        let inTea = false;
+        for (let i = 0; i < 120; i++) {
+          const it = await page.evaluate(() => window.__tfbt.interior());
+          if (it?.log?.includes('zira:sit')) { inTea = true; break; }
+          await press(page, 'Enter');
+          await page.waitForTimeout(150);
+        }
+        await page.waitForTimeout(400);
+        await shot(page, `r5b_zira_tea_sit_${tag}`);
+        check('R5b: Zira duduk di adegan teh', inTea);
       }
       await context.close();
     }

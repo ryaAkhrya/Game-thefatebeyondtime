@@ -10,7 +10,7 @@
   ],
   "atlas_size": [
     128,
-    672
+    720
   ],
   "grid": {
     "cols": 4,
@@ -1875,5 +1875,16 @@
     "left_*/right_*: 6 baris digandakan dari normalisasi Sprint 1 masih ada pada frame jalan.",
     "sprint down/up: pose kaki hanya angkat blok, bukan keyframe lari sungguhan (ayunan lutut/siku).",
     "back_*: mahkota hasil edit piksel, belum sama persis dengan turnaround belakang (ikal rambut halus)."
-  ]
+  ],
+  "r5b": {
+    "base_rows": 14,
+    "sit": [
+      56,
+      57
+    ],
+    "run": false,
+    "status": "NEEDS_REVIEW",
+    "generated_by": "web/scripts/r5b_explore_extras.py",
+    "note": "Baris tambahan R5b: lari (condong 1 px + fase melayang) dan duduk (badan turun, kaki dipadatkan). Turunan piksel bulat, bukan redraw."
+  }
 }
