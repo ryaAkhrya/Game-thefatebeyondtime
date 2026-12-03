@@ -3,9 +3,10 @@
 Untuk setiap pekerjaan visual pixel art (sprite, animasi, VFX, prop, latar), **wajib panggil skill yang cocok lewat tool Skill sebelum mulai mengerjakan**, lalu render hasilnya dan periksa gambarnya sendiri sebelum dilaporkan selesai.
 
 - **`pixelfx`** (`.claude/skills/pixelfx/`): VFX, efek jurus/hit/status, partikel cuaca dan alam, animasi efek. Hanya Node, gratis.
+- **`pixel-art`** (`.claude/skills/pixel-art/`): menggambar sprite karakter, NPC, musuh, item, dan prop 1:1 tanpa upscale/blur. Pakai sprite proyek (mis. Yaric) sebagai referensi ukuran, outline, dan palet. Jalankan tool-nya dengan `python -I` dari folder skill. Jalur "concept" (image generator luar) hanya dengan persetujuan GD saat itu; jangan meniru karakter Eastward.
 - Jika tidak ada skill yang cocok (misalnya edit atlas yang sudah ada), katakan begitu lalu kerjakan dengan pipeline proyek.
 - Skill **tidak** menimpa keputusan proyek: K1 (cast tetap sprite Phase 10, tanpa redraw penuh), canon, aturan BGM, dan privasi tetap berlaku. Aset baru tetap dicatat di `ASSET_INDEX.md` (sumber/lisensi) dan berstatus NEEDS_REVIEW sampai direview manusia.
-- Folder `.claude/skills/` hanya ada di mesin ini (di-gitignore). Sumber: github.com/patch-gg/pixelfx @ 5294518 (MIT). `spritecast` dibatalkan GD (4 Des); jangan dipasang lagi tanpa instruksi baru.
+- Folder `.claude/skills/` hanya ada di mesin ini (di-gitignore). Sumber: github.com/patch-gg/pixelfx @ 5294518 (MIT), github.com/junyudev/pixel-art @ 2ace363 (kode MIT; data gaya Eastward milik Pixpil). `spritecast` dibatalkan GD (4 Des); jangan dipasang lagi tanpa instruksi baru.
 
 ---
 
