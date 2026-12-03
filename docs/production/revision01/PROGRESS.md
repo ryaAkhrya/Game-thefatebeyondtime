@@ -5,7 +5,7 @@
 
 **Terakhir diperbarui:** 3 Desember 2026  
 **Phase aktif:** `R4 IN_PROGRESS — R4a naskah draft (`R4_NASKAH_DRAFT.md`) menunggu persetujuan GD. R1–R3 selesai & di-push (F9 ditunda ke R5).`  
-**Status keseluruhan:** `R1: DONE` · `R2: DONE (R2c/R2d/Pengingat Jurus selesai 3 Des)` · `R3: DONE kecuali F9 (ditunda ke R5) + sisa kecil di bawah` · `R4: IN_PROGRESS (naskah disetujui, R4b implementasi)` · `R5: PENDING (K1 = opsi a: tetap Phase 10, fix spesifik saja)` · `R6: PENDING`
+**Status keseluruhan:** `R1: DONE` · `R2: DONE (R2c/R2d/Pengingat Jurus selesai 3 Des)` · `R3: DONE kecuali F9 (ditunda ke R5) + sisa kecil di bawah` · `R4: DONE (di-push 53a974d)` · `R5: PENDING (K1 = opsi a: tetap Phase 10, fix spesifik saja)` · `R6: PENDING`
 
 > **Keputusan K1 ulang (Game Director, 2 Des 2026): opsi (a).** Semua cast tetap memakai sprite Phase 10. R5 hanya membenahi yang spesifik dikeluhkan: Derria (B2), Velthia battle blur (B7), warga code-drawn (B4), gerbang Aveloria (B5), plus Main Menu (B9/K10), frame lari (A2), palet outfit (H2), dan monster baru/elit (K5). **Tidak ada redraw cast penuh.**
 
@@ -25,7 +25,7 @@
 | **R1** | Mode Developer (lompat chapter/area + God Mode), bug cepat & fondasi (`A1, A3, B8, C1, C4, C7, E1, F1, F13, G6, H1`, seeded RNG) | `DONE` | Nambo tetap Phase 10 (pilot K1 ditolak) |
 | **R2** | Overhaul battle (`C2, C3, C5, C6, D1–D4`, **Gema Takdir** `K7`, **maks 3 jurus ala Pokémon** `K8`, `D7`, intro Veyrath `D6`) | `R2a DONE · R2b Gate 1 DONE` | Desain: `R2_BATTLE_DESIGN.md` (disetujui). Sisa: R2b poin 3–6, R2c latar per area/VFX, R2d intro boss |
 | **R3** | Dunia, peta, random encounter, interior, follower, aktivitas NPC, **naga jinak fast travel (`K11`)** | `PENDING` | — |
-| **R4** | Narasi & dialog (`G1–G5, G7, G8, K12, K13, D6 lore`) — draft dokumen dulu sebelum masuk kode | `IN_PROGRESS — R4a naskah DISETUJUI GD (3 Des); R4b implementasi berjalan` | `R4_NASKAH_DRAFT.md` |
+| **R4** | Narasi & dialog (`G1–G5, G7, G8, K12, K13, D6 lore`) — draft dokumen dulu sebelum masuk kode | `DONE (53a974d)` | `R4_NASKAH_DRAFT.md` |
 | **R5** | Art spesifik (`B2, B4, B5, B7`), redesign Main Menu `B9/K10`, frame lari, palette Derria `H2`, kroco baru + elit `K5=C` | `PENDING` | K1 = opsi (a): tidak ada redraw cast penuh |
 | **R6** | Polish Bab IV & Ending (`K3`), simulasi difficulty, playthrough QA bebas bug | `PENDING` | — |
 
@@ -345,7 +345,7 @@ Re-baseline penuh suite phase4–phase10 tetap dijadwalkan di R6.
 
 **Keputusan GD atas R4a (3 Des 2026):** (1) naskah disetujui seluruhnya; (2) api unggun yang terlewat karena Terbang diputar di gerbang selatan Aveloria (usulan Claude); (3) Velthia minta dipanggil "Velthia" di akhir C2-09: oke; (4) bunga misterius di makam: oke.
 
-**R4b · Implementasi — `DONE (menunggu review GD in-game)`.** Belum di-commit.
+**R4b · Implementasi — `DONE`.** Di-commit & push ke origin/main atas instruksi GD (`53a974d`, 3 Des 2026).
 
 | Item | Hasil | File |
 |---|---|---|
