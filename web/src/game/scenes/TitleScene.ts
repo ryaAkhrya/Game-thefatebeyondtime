@@ -5,15 +5,19 @@ import { SCENE_KEYS } from '../data/ids';
 import { getServices, type Services } from '../systems/Services';
 import { MenuList, type MenuItem } from '../../ui/components/MenuList';
 import { Ui, TYPE, bindRelayout } from '../../ui/kit/ui';
+import { battleFrame } from '../../ui/components/frame';
+import { SPRITE_KEYS } from '../data/assetPaths';
+import { type PixelLayer, titleArtSize, titleGeometry, paintSky, paintClouds, paintMountains, paintCity, paintForest, paintMist, paintForeground } from './titleArt';
 
 type TitleAction = 'new' | 'continue' | 'settings' | 'controls' | 'replay';
 
 const NO_SAVE_HINT = 'Belum ada data simpan.';
 
 /**
- * Title Screen: komposisi satu bidang, bukan daftar menu di atas latar. Dua siluet (Yaric di kiri dengan greatsword,
- * Velthia di kanan) berdiri berhadapan di antara dua busur terputus yang hampir bertemu. Menu berada di celah di antara
- * mereka. Siluet berasal dari tampak samping turnaround resmi (crop referensi DRAFT) yang diberi nada gelap.
+ * Title Screen (R5a, B9/K10): SATU komposisi pixel art — senja di atas Aveloria dilihat dari bukit, Yaric dan Velthia
+ * berdiri membelakangi pemain (atlas eksplorasi Phase 10), judul di langit, menu berbingkai UI kit di lembah kanan.
+ * Semua lapisan dilukis di titleArt.ts pada resolusi art yang sama lalu dibesarkan dengan kelipatan bulat, jadi tidak
+ * ada lagi siluet crop referensi, busur, atau teks lime yang terasa "ditempel" di atas latar.
  */
 export class TitleScene extends Phaser.Scene {
   private services!: Services;
@@ -22,12 +26,10 @@ export class TitleScene extends Phaser.Scene {
   private status!: Phaser.GameObjects.Text;
   private statusTimer?: Phaser.Time.TimerEvent;
   private releaseInput?: () => void;
-  private bgKey = '';
+  private texKeys: string[] = [];
   private buildCount = 0;
-  private arcs?: Phaser.GameObjects.Graphics;
-  private arcsGeometry = { cx: 0, cy: 0, r: 0, w: 0 };
-  private gapTime = 0;
-  private introDone = false;
+  /** QA: geometri adegan terakhir (koordinat art + skala bulat). */
+  private sceneInfo: { k: number; aw: number; ah: number; yaric: { x: number; y: number }; velthia: { x: number; y: number }; layers: number } | null = null;
   private focusId?: string;
 
   constructor() {
@@ -39,7 +41,6 @@ export class TitleScene extends Phaser.Scene {
     const { router, input, audio, settings } = this.services;
     this.ui = new Ui(this);
     router.arrive(this);
-    this.introDone = false;
     this.build(true);
     bindRelayout(this, () => { this.focusId = this.menu?.focusedItem.id; this.build(false); });
 
@@ -49,7 +50,7 @@ export class TitleScene extends Phaser.Scene {
     });
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       this.releaseInput?.();
-      if (this.bgKey && this.textures.exists(this.bgKey)) this.textures.remove(this.bgKey);
+      this.clearTextures();
     });
 
     // Local review shortcut: non-saving replay of a QA Chapter IV fixture, once per page load.
@@ -72,13 +73,8 @@ export class TitleScene extends Phaser.Scene {
   private build(intro: boolean): void {
     const ui = this.ui;
     const { saves } = this.services;
-    const reduced = !this.services.settings.get('screen_shake') && this.services.settings.get('reduced_flashes');
-    void reduced;
     this.cameras.main.setBackgroundColor(COLORS.night);
-    this.paintBackdrop();
-    this.paintStars();
-    this.paintArcs();
-    this.paintFigures(intro);
+    this.paintScene();
     this.paintTitle(intro);
 
     const hasSave = saves.hasValidSave();
@@ -89,16 +85,22 @@ export class TitleScene extends Phaser.Scene {
       { id: 'settings', action: 'settings', label: 'Pengaturan' },
       { id: 'controls', action: 'controls', label: 'Panduan Kontrol' },
     ];
+    // Menu berbingkai (bingkai emas kusam UI battle) di lembah kanan, seimbang dengan dua tokoh di bukit kiri.
+    const rowH = 30;
+    const panel = { x: 660, y: 300, w: 232, h: items.length * rowH + 30 };
+    const firstMenuObject = this.children.list.length;
+    battleFrame(ui, panel.x, panel.y, panel.w, panel.h, { depth: 19, alpha: 0.94 });
     this.menu = new MenuList(this, {
       ui,
-      x: ui.dw / 2,
-      y: 292,
-      width: 214,
-      rowHeight: 34,
-      align: 'center',
+      x: panel.x + 22,
+      y: panel.y + 15,
+      width: panel.w - 44,
+      rowHeight: rowH,
+      align: 'left',
       family: 'display',
-      size: 15.5,
+      size: 15,
       depth: 20,
+      cursor: 'arrow',
       items,
       initialId: this.focusId,
       onConfirm: (item) => this.activate((item as (typeof items)[number]).action),
@@ -109,15 +111,21 @@ export class TitleScene extends Phaser.Scene {
       },
     });
 
-    this.status = ui.text(ui.dw / 2, items.length > 4 ? 472 : 436, '', { size: TYPE.small, originX: 0.5, color: COLORS.paperDim, depth: 20 });
+    this.status = ui.text(panel.x + panel.w / 2, panel.y + panel.h + 8, '', { size: TYPE.small, originX: 0.5, color: COLORS.paperDim, depth: 20 });
     this.resetStatus();
     ui.text(24, ui.dh - 26, '↑ ↓  pilih        Enter  mulai', { size: TYPE.tiny, color: COLORS.plumMist, depth: 20 });
     ui.text(ui.dw - 24, ui.dh - 26, 'F9  Mode Developer', { size: TYPE.tiny, originX: 1, color: COLORS.plumMist, depth: 20 });
 
     if (intro) {
       this.cameras.main.fadeEffect.reset();
+      this.cameras.main.fadeIn(1300, 8, 5, 12);
+      const menuObjs = this.children.list.slice(firstMenuObject) as unknown as Phaser.GameObjects.Components.Alpha[];
+      for (const o of menuObjs) {
+        const target = o.alpha;
+        o.setAlpha(0);
+        this.tweens.add({ targets: o, alpha: target, duration: 900, delay: 1100, ease: 'Sine.easeOut' });
+      }
     }
-    this.introDone = true;
   }
 
   private activate(action: TitleAction): void {
@@ -179,153 +187,103 @@ export class TitleScene extends Phaser.Scene {
 
   // ------------------------------------------------------------------ latar
 
-  /** Langit malam yang turun ke kabut ungu di cakrawala. Satu tekstur kanvas (gradien halus pada resolusi perangkat). */
-  private paintBackdrop(): void {
-    const { pixelWidth: w, pixelHeight: h } = this.ui.layout;
-    if (this.bgKey && this.textures.exists(this.bgKey)) this.textures.remove(this.bgKey);
-    this.bgKey = `title-bg-${++this.buildCount}`;
-    const tex = this.textures.createCanvas(this.bgKey, w, h)!;
+  private clearTextures(): void {
+    for (const k of this.texKeys) if (this.textures.exists(k)) this.textures.remove(k);
+    this.texKeys = [];
+  }
+
+  /** Lapisan PixelLayer -> tekstur kanvas -> gambar skala bulat k (nearest; config pixelArt). */
+  private layerImage(L: PixelLayer, k: number, depth: number, x = 0): Phaser.GameObjects.Image {
+    const key = `title-art-${++this.buildCount}`;
+    const tex = this.textures.createCanvas(key, L.w, L.h)!;
     const ctx = tex.getContext();
-    const sky = ctx.createLinearGradient(0, 0, 0, h);
-    sky.addColorStop(0, '#0d0912');
-    sky.addColorStop(0.5, '#1d1527');
-    sky.addColorStop(0.78, '#33243f');
-    sky.addColorStop(0.9, '#241a30');
-    sky.addColorStop(1, '#120d19');
-    ctx.fillStyle = sky;
-    ctx.fillRect(0, 0, w, h);
-    // cahaya lembut di celah antara dua tokoh
-    const glow = ctx.createRadialGradient(w / 2, h * 0.58, 0, w / 2, h * 0.58, h * 0.62);
-    glow.addColorStop(0, 'rgba(201,123,132,0.20)');
-    glow.addColorStop(0.45, 'rgba(138,119,160,0.10)');
-    glow.addColorStop(1, 'rgba(60,40,74,0)');
-    ctx.fillStyle = glow;
-    ctx.fillRect(0, 0, w, h);
-    // kabut dasar
-    const fog = ctx.createLinearGradient(0, h * 0.72, 0, h);
-    fog.addColorStop(0, 'rgba(138,119,160,0)');
-    fog.addColorStop(0.5, 'rgba(138,119,160,0.16)');
-    fog.addColorStop(1, 'rgba(29,22,37,0.85)');
-    ctx.fillStyle = fog;
-    ctx.fillRect(0, h * 0.72, w, h * 0.28);
-    // vinyet
-    const vig = ctx.createRadialGradient(w / 2, h / 2, h * 0.45, w / 2, h / 2, h * 0.95);
-    vig.addColorStop(0, 'rgba(10,6,14,0)');
-    vig.addColorStop(1, 'rgba(10,6,14,0.55)');
-    ctx.fillStyle = vig;
-    ctx.fillRect(0, 0, w, h);
+    const img = ctx.createImageData(L.w, L.h);
+    img.data.set(L.data);
+    ctx.putImageData(img, 0, 0);
     tex.refresh();
-    this.add.image(0, 0, this.bgKey).setOrigin(0, 0).setDepth(-10);
+    this.texKeys.push(key);
+    return this.add.image(x, 0, key).setOrigin(0, 0).setScale(k).setDepth(depth);
   }
 
-  /** Bintang jarang, deterministik (bukan acak) supaya tampilan stabil antar sesi. */
-  private paintStars(): void {
-    const ui = this.ui;
-    let seed = 11;
+  /** Lapisan selebar 2× layar yang melayang ke kiri tanpa sambungan (dua salinan berurutan). */
+  private drift(L: PixelLayer, k: number, depth: number, seconds: number, alpha = 1): void {
+    const span = L.w * k;
+    const a = this.layerImage(L, k, depth).setAlpha(alpha);
+    const key = a.texture.key;
+    const b = this.add.image(span, 0, key).setOrigin(0, 0).setScale(k).setDepth(depth).setAlpha(alpha);
+    this.tweens.add({ targets: [a, b], x: `-=${span}`, duration: seconds * 1000, repeat: -1, onRepeat: () => { a.x = 0; b.x = span; } });
+  }
+
+  /** Key art: langit, awan, gunung, kota, hutan, kabut, bukit depan, dua tokoh, kedip bintang/jendela, kunang-kunang. */
+  private paintScene(): void {
+    this.clearTextures();
+    const { pixelWidth, pixelHeight } = this.ui.layout;
+    const { k, aw, ah } = titleArtSize(pixelWidth, pixelHeight);
+    const g = titleGeometry(aw, ah);
+    const calm = !!this.services.settings.get('reduced_flashes');
+    let seed = 7;
     const rnd = (): number => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed / 0x7fffffff; };
-    for (let i = 0; i < 46; i++) {
-      const x = rnd() * ui.dw;
-      const y = rnd() * ui.dh * 0.55;
-      const big = rnd() > 0.86;
-      const star = ui.rect(x, y, big ? 2 : 1.2, big ? 2 : 1.2, big ? COLORS.paper : COLORS.plumMist, big ? 0.7 : 0.55, -9);
-      if (big && !this.services.settings.get('reduced_flashes')) {
-        this.tweens.add({ targets: star, alpha: 0.15, duration: 2600 + rnd() * 2400, yoyo: true, repeat: -1, delay: rnd() * 2000, ease: 'Sine.easeInOut' });
-      }
+
+    this.layerImage(paintSky(g), k, -20);
+    this.drift(paintClouds(g, 3, ah * 0.31, 4), k, -19, 520);
+    this.drift(paintClouds(g, 4, ah * 0.43, 4), k, -18.5, 360);
+    this.layerImage(paintMountains(g), k, -18);
+    const city = paintCity(g);
+    this.layerImage(city.layer, k, -17);
+    this.layerImage(paintForest(g), k, -16);
+    this.drift(paintMist(g), k, -15.5, 240);
+    this.layerImage(paintForeground(g), k, -15);
+
+    // bintang & jendela yang berkedip pelan (Reduced Flashes: diam)
+    const dot = (x: number, y: number, color: number, alpha: number, depth: number): Phaser.GameObjects.Rectangle =>
+      this.add.rectangle(x * k, y * k, k, k, color, alpha).setOrigin(0, 0).setDepth(depth);
+    for (let i = 0; i < 9; i++) {
+      const s = dot(Math.floor(rnd() * aw), Math.floor(rnd() ** 1.5 * g.horizon * 0.5), 0xe6dcf0, 0.85, -19.8);
+      if (!calm) this.tweens.add({ targets: s, alpha: 0.12, duration: 1800 + rnd() * 2600, yoyo: true, repeat: -1, delay: rnd() * 2500, ease: 'Sine.easeInOut' });
     }
-  }
+    city.windows.filter((_, i) => i % 3 === 0).forEach((w) => {
+      const s = dot(w.x, w.y, 0xfff0b0, 0, -16.9);
+      if (!calm) this.tweens.add({ targets: s, alpha: 0.9, duration: 900 + rnd() * 1400, yoyo: true, repeat: -1, delay: rnd() * 4000, hold: 600, ease: 'Sine.easeInOut' });
+    });
 
-  /** Dua busur terputus yang hampir bertemu (motif identitas): mawar di kiri, lime di kanan. Celah "bernapas" pelan. */
-  private paintArcs(): void {
-    const ui = this.ui;
-    this.arcs = this.add.graphics().setDepth(-5);
-    this.arcsGeometry = { cx: ui.u(ui.dw / 2), cy: ui.u(336), r: ui.u(172), w: Math.max(ui.hair, ui.u(1.6)) };
-    this.drawArcs(0);
-    this.gapTime = 0;
-  }
-
-  private drawArcs(t: number): void {
-    const g = this.arcs;
-    if (!g) return;
-    const { cx, cy, r, w } = this.arcsGeometry;
-    const gap = Phaser.Math.DegToRad(11 + Math.sin(t / 2600) * 3.2); // celah di atas dan di bawah
-    g.clear();
-    g.lineStyle(w, COLORS.rose, 0.7);
-    g.beginPath();
-    g.arc(cx, cy, r, Math.PI / 2 + gap, (3 * Math.PI) / 2 - gap, false);
-    g.strokePath();
-    g.lineStyle(w, COLORS.bitterLime, 0.75);
-    g.beginPath();
-    g.arc(cx, cy, r, -Math.PI / 2 + gap, Math.PI / 2 - gap, false);
-    g.strokePath();
-  }
-
-  /**
-   * Siluet. Setiap tokoh = (1) salinan tinted-fill lime/mawar yang digeser beberapa piksel ke arah lawannya sebagai cahaya tepi,
-   * (2) badan siluet nada plum gelap, (3) detail asli sangat samar di atasnya agar jubah/rambut tetap terbaca.
-   */
-  private paintFigures(intro: boolean): void {
-    const ui = this.ui;
-    const ground = 497;
-    const place = (key: string, x: number, h: number, flip: boolean, rim: number, towardX: number, dim: number): Phaser.GameObjects.GameObject[] => {
-      if (!this.textures.exists(key)) return [];
-      const src = this.textures.get(key).getSourceImage() as HTMLImageElement;
-      const scale = ui.u(h) / src.height;
-      const px = ui.u(x);
-      const py = ui.u(ground);
-      const off = Math.max(2, ui.u(2.2)) * towardX;
-      const mk = (ox: number): Phaser.GameObjects.Image => this.add.image(px + ox, py, key).setOrigin(0.5, 1).setScale(scale).setFlipX(flip);
-      const rimImg = mk(off).setTint(rim).setTintMode(Phaser.TintModes.FILL).setAlpha(0.65).setDepth(-3);
-      const body = mk(0).setTint(0x21182b).setTintMode(Phaser.TintModes.FILL).setDepth(-2);
-      const detail = mk(0).setTint(dim).setAlpha(0.26).setDepth(-1);
-      return [rimImg, body, detail];
+    // Yaric & Velthia membelakangi pemain di pelataran bukit (atlas eksplorasi Phase 10, skala art yang sama)
+    const figure = (key: string, anim: string, frames: number[], at: { x: number; y: number }): void => {
+      if (!this.textures.exists(key)) return;
+      if (!this.anims.exists(anim)) this.anims.create({ key: anim, frames: frames.map(f => ({ key, frame: f })), frameRate: 3, repeat: -1 });
+      this.add.ellipse(at.x * k, at.y * k, 16 * k, 4 * k, 0x07050a, 0.45).setDepth(-14.9);
+      this.add.sprite(at.x * k, at.y * k, key, frames[0]).setOrigin(0.5, 47 / 48).setScale(k).setDepth(-14.5).play({ key: anim, startFrame: Math.floor(rnd() * frames.length) });
     };
-    const yaric = place('title_yaric', 292, 336, false, COLORS.bitterLime, 1, 0x4a3a5e);
-    const velthia = place('title_velthia', 672, 352, true, COLORS.rose, -1, 0x54426a);
-    // greatsword tertancap di depan Yaric (bilah asli miring ~23 derajat, diputar tegak, ujung ke tanah)
-    const sword: Phaser.GameObjects.GameObject[] = [];
-    if (this.textures.exists('title_greatsword')) {
-      const src = this.textures.get('title_greatsword').getSourceImage() as HTMLImageElement;
-      const len = ui.u(206);
-      const scale = len / src.height;
-      // titik putar = ujung bilah (kiri-bawah gambar) supaya ujungnya tepat menyentuh tanah
-      const mk = (ox: number): Phaser.GameObjects.Image => this.add.image(ui.u(344) + ox, ui.u(ground + 4), 'title_greatsword').setOrigin(0.07, 0.985).setScale(scale).setRotation(-0.408);
-      sword.push(
-        mk(Math.max(2, ui.u(2.2))).setTint(COLORS.bitterLime).setTintMode(Phaser.TintModes.FILL).setAlpha(0.6).setDepth(-3),
-        mk(0).setTint(0x21182b).setTintMode(Phaser.TintModes.FILL).setDepth(-2),
-        mk(0).setTint(0x4a3a5e).setAlpha(0.3).setDepth(-1),
-      );
+    figure(SPRITE_KEYS.yaric, 'title-yaric-back', [28, 29, 30, 31, 30, 29], g.yaric);
+    figure('C02_CITY_EXPLORE', 'title-velthia-back', [18, 21, 22, 23], g.velthia);
+
+    // kunang-kunang / serbuk cahaya senja melayang di depan bukit
+    if (!calm) for (let i = 0; i < 12; i++) {
+      const x = aw * (0.08 + rnd() * 0.5), y = ah * (0.6 + rnd() * 0.3);
+      const m = this.add.rectangle(x * k, y * k, k, k, rnd() > 0.5 ? 0xf2c879 : 0xd9918a, 0).setOrigin(0, 0).setDepth(-14).setBlendMode(Phaser.BlendModes.ADD);
+      this.tweens.add({ targets: m, y: (y - 14 - rnd() * 18) * k, x: (x + (rnd() - 0.5) * 16) * k, alpha: { from: 0, to: 0.9 }, duration: 3600 + rnd() * 3000, yoyo: true, repeat: -1, delay: rnd() * 4000, ease: 'Sine.easeInOut' });
     }
-    const all = [...yaric, ...velthia, ...sword];
-    if (intro) {
-      all.forEach((o) => {
-        const img = o as Phaser.GameObjects.Image;
-        const target = img.alpha;
-        img.setAlpha(0);
-        this.tweens.add({ targets: img, alpha: target, duration: 1800, delay: 250, ease: 'Sine.easeOut' });
-      });
-    }
+    this.sceneInfo = { k, aw, ah, yaric: g.yaric, velthia: g.velthia, layers: this.texKeys.length };
   }
+
+  /** QA hook: geometri adegan judul. */
+  qaSceneInfo(): typeof this.sceneInfo { return this.sceneInfo; }
 
   private paintTitle(intro: boolean): void {
     const ui = this.ui;
     const cx = ui.dw / 2;
-    const a = ui.text(cx, 36, 'THE FATE', { family: 'display', weight: '700', size: TYPE.title, originX: 0.5, color: COLORS.paper, depth: 20 });
+    const shadow = (t: Phaser.GameObjects.Text): void => { t.setShadow(0, ui.u(2), '#07040b', 0, false, true); };
+    const a = ui.text(cx, 30, 'THE FATE', { family: 'display', weight: '700', size: TYPE.title, originX: 0.5, color: COLORS.paper, depth: 20 });
     (a as unknown as { setLetterSpacing(n: number): void }).setLetterSpacing(ui.u(6));
-    const b = ui.text(cx, 108, 'BEYOND TIME', { family: 'display', weight: '600', size: 25, originX: 0.5, color: COLORS.bitterLime, depth: 20 });
-    (b as unknown as { setLetterSpacing(n: number): void }).setLetterSpacing(ui.u(11));
-    const rule = ui.motif(cx, 150, 168, 14, 20);
+    shadow(a);
+    const b = ui.text(cx, 100, 'BEYOND TIME', { family: 'display', weight: '600', size: 19, originX: 0.5, color: COLORS.goldBright, depth: 20 });
+    (b as unknown as { setLetterSpacing(n: number): void }).setLetterSpacing(ui.u(12));
+    shadow(b);
+    const rule = ui.motif(cx, 136, 120, 12, 20);
     if (intro) {
       for (const o of [a, b, ...rule]) {
         o.setAlpha(0);
-        this.tweens.add({ targets: o, alpha: 1, duration: 1400, delay: 500, ease: 'Sine.easeOut' });
+        this.tweens.add({ targets: o, alpha: 1, duration: 1400, delay: 600, ease: 'Sine.easeOut' });
       }
     }
-  }
-
-  override update(_time: number, delta: number): void {
-    if (!this.introDone || !this.arcs) return;
-    if (this.services.settings.get('reduced_flashes') && false) return;
-    this.gapTime += delta;
-    this.drawArcs(this.gapTime);
   }
 }

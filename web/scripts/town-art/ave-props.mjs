@@ -5,6 +5,14 @@ import { tilePlane } from './kit.mjs';
 import { drawText, textWidth } from './font.mjs';
 import { AV } from './ave-palette.mjs';
 import { frame, plumAwning } from './ave-sprites.mjs';
+import { Canvas as LibCanvas } from '../lib/pixelkit.mjs';
+import { drawBroadleaf, drawCanopy } from '../lib/envTrees.mjs';
+import { forest1Palette } from '../lib/palettes.mjs';
+
+/** R5a (B5): pohon/semak Aveloria memakai pelukis pohon hutan (palet Hutan 1, piksel 1:1, gugusan daun berlapis),
+ * menggantikan mahkota bergumpal blok 4–5 px yang kepadatan pikselnya beda dengan Tepi Hutan. Hasil disalin ke kanvas kota. */
+const FP = forest1Palette();
+const toTown = (lib) => { const c = new Canvas(lib.w, lib.h); c.d.set(lib.d); return c; };
 
 const S = AV.stone, W_ = AV.wood;
 const px = (c, x, y, col) => c.set(x, y, col);
@@ -26,29 +34,41 @@ function trunk(c, cx, base, w, h, ramp = W_) {
   for (let j = 0; j < h; j++) { const fl = j > h - 5 ? Math.floor((j - (h - 5)) / 2) + 1 : 0; for (let i = -Math.floor(w / 2) - fl; i <= Math.floor(w / 2) + fl; i++) c.set(cx + i, base - j, R(ramp, i < -w / 4 ? 3 : i > w / 4 ? 1 : 2)); }
 }
 
-export function avTreeRound() { // pohon pangkas berbentuk bola
-  const c = new Canvas(64, 84), B = 80;
-  trunk(c, 32, B, 6, 26); crown(c, 32, 34, 25, 25, AV.grass, 3, 4);
-  bandShade(c, 8, 44, 48, 18, AV.shadow, 60, 'up');
-  c.outline(INK); return frame('ave_tree_round', c, B);
+export function avTreeRound() { // pohon taman berkubah bulat (taman istana)
+  const lib = drawBroadleaf(FP, {
+    w: 64, h: 84, base: 80,
+    trunk: { cx: 32, h: 30, w: 9, flare: 3, taper: 0.3, mossH: 6 },
+    clumps: [{ x: 32, y: 24, rx: 17, ry: 15 }, { x: 19, y: 34, rx: 13, ry: 11 }, { x: 45, y: 34, rx: 13, ry: 11 }, { x: 32, y: 40, rx: 18, ry: 12 }, { x: 32, y: 50, rx: 13, ry: 7 }],
+  }, 303);
+  return frame('ave_tree_round', toTown(lib), 80);
 }
-export function avTreeTall() { // sipres/poplar kolumnar
-  const c = new Canvas(40, 112), B = 108;
-  trunk(c, 20, B, 4, 12); crown(c, 20, 56, 13, 46, AV.grass, 7, 4);
-  c.outline(INK); return frame('ave_tree_tall', c, B);
+export function avTreeTall() { // sipres/poplar kolumnar: gugusan bertumpuk ramping
+  const lib = drawBroadleaf(FP, {
+    w: 40, h: 112, base: 108,
+    trunk: { cx: 20, h: 22, w: 6, flare: 2, taper: 0.2, moss: false },
+    clumps: [{ x: 20, y: 16, rx: 7, ry: 10 }, { x: 20, y: 32, rx: 10, ry: 13 }, { x: 15, y: 46, rx: 8, ry: 10 }, { x: 25, y: 50, rx: 8, ry: 11 }, { x: 20, y: 62, rx: 12, ry: 14 }, { x: 20, y: 80, rx: 11, ry: 10 }],
+    lumpDen: 40,
+  }, 307);
+  return frame('ave_tree_tall', toTown(lib), 108);
 }
-export function avOak() { // pohon besar di luar tembok
-  const c = new Canvas(116, 120), B = 114;
-  trunk(c, 58, B, 12, 44);
-  for (const [x, y, rx, ry, s] of [[58, 38, 30, 26, 2], [30, 52, 24, 20, 3], [88, 54, 24, 20, 4], [58, 62, 34, 20, 5]]) crown(c, x, y, rx, ry, AV.grass, s, 5);
-  c.outline(INK); return frame('ave_oak', c, B);
+export function avOak() { // pohon besar di luar tembok (spesifikasi ek Hutan 1, seed sendiri)
+  const lib = drawBroadleaf(FP, {
+    w: 124, h: 140, base: 134,
+    trunk: { cx: 62, h: 52, w: 20, flare: 6, knot: [56, 118], mossH: 20 },
+    branches: [[62, 90, 40, 76, 4], [62, 88, 86, 74, 4], [62, 84, 62, 62, 5]],
+    clumps: [
+      { x: 62, y: 34, rx: 26, ry: 22 }, { x: 38, y: 44, rx: 22, ry: 19 }, { x: 86, y: 44, rx: 22, ry: 19 }, { x: 62, y: 52, rx: 28, ry: 22 },
+      { x: 24, y: 66, rx: 20, ry: 16 }, { x: 100, y: 64, rx: 20, ry: 16 }, { x: 44, y: 76, rx: 22, ry: 15 }, { x: 80, y: 76, rx: 22, ry: 15 }, { x: 62, y: 84, rx: 22, ry: 13 },
+    ],
+  }, 313);
+  return frame('ave_oak', toTown(lib), 134);
 }
 export function avBush() {
-  const c = new Canvas(36, 26), B = 24;
-  crown(c, 18, 14, 16, 10, AV.grass, 9, 3); crown(c, 10, 16, 9, 7, AV.grass, 11, 3);
-  c.outline(INK); return frame('ave_bush', c, B);
+  const lib = new LibCanvas(38, 28);
+  drawCanopy(lib, FP, [{ x: 19, y: 12, rx: 11, ry: 8 }, { x: 10, y: 17, rx: 8, ry: 6 }, { x: 28, y: 17, rx: 8, ry: 6 }, { x: 19, y: 19, rx: 11, ry: 6 }], 317, { lumpDen: 40 });
+  lib.outline();
+  return frame('ave_bush', toTown(lib), 25);
 }
-/** Petak pagar-tanaman 48x48 jejak: kotak hedge dengan topiari bola. Dasar di y=47. */
 export function avHedgeBed() {
   const c = new Canvas(56, 80), B = 74;
   // alas batu

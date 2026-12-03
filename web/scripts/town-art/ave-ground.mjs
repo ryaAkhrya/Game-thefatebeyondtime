@@ -4,6 +4,9 @@ import { AV } from './ave-palette.mjs';
 import { R, ashlar, tilePlane, windowBox, INK, bandShade } from './kit.mjs';
 import { drawText, textWidth } from './font.mjs';
 import { castShadows } from './shadow.mjs';
+import { GroundKit } from '../lib/groundKit.mjs';
+import { makeNoise } from '../lib/pixelkit.mjs';
+import { forest1Palette } from '../lib/palettes.mjs';
 
 export const AVE_W = 1280, AVE_H = 1408;
 const P = AV.pave, G = AV.grass, S = AV.stone, E = AV.earth;
@@ -28,13 +31,46 @@ function cobble(x, y, o) { // batu bulat kecil bergeser
   if ((rx === 0 || rx === 6) && (ry === 0 || ry === rh - 2)) k -= 1;
   return R(o.ramp ?? P, Math.round(k));
 }
+// R5a (B5): rumput Aveloria (luar tembok, pinggir kota, taman istana) = bahasa tanah Tepi Hutan: GroundKit + palet Hutan 1,
+// nada rumput berbintik halus + rumpun helai, jalan selatan tanah berpinggiran tak rata. Menggantikan rumput rata bercak besar.
+let FIELD = null;
+/** Sumbu jalan selatan: berkelok pelan di dalam koridor jalan 592–688 (navigasi tidak berubah). */
+const roadCx = (y) => 640 + Math.sin(y / 47) * 4 + Math.sin(y / 19 + 1.3) * 1.5;
+const fieldRoad = (vnoise) => (x, y) => {
+  if (y < 1180) return -99;
+  const wob = (vnoise(x, y, 14, 7) - 0.5) * 7 + (vnoise(x, y, 40, 8) - 0.5) * 9 + (vnoise(x, y, 6, 9) - 0.5) * 3;
+  return 41 + wob * 0.6 - Math.abs(x - roadCx(y));
+};
+function bakeField() {
+  const FP = forest1Palette();
+  const { u, vnoise } = makeNoise(1e9, 1);
+  const kit = new GroundKit(FP, AVE_W, AVE_H, { zs: 1e9, PP: 0, copies: 0, u, vnoise });
+  const road = fieldRoad(vnoise);
+  const sunAt = (x, y) => Math.min(1, 0.62 + (vnoise(x, y, 90, 3) - 0.5) * 0.5 + (1 - Math.min(1, Math.abs(road(x, y)) / 120)) * 0.2);
+  kit.paintBase({
+    grassTone: (x, y) => {
+      const n = vnoise(x, y, 32, 4) * 0.4 + vnoise(x, y, 12, 5) * 0.4 + vnoise(x, y, 5, 6) * 0.2;
+      return Math.max(1, Math.min(6, Math.round(1.6 + sunAt(x, y) * 2.6 + (n - 0.5) * 2.1)));
+    },
+    dirtField: road,
+    dirtTone: (x, y) => {
+      const n = vnoise(x, y, 9, 41) * 0.55 + vnoise(x, y, 4, 43) * 0.45;
+      return Math.max(2, Math.min(4, Math.round(3.5 + (n - 0.5) * 1.9)));
+    },
+  });
+  // jejak roda samar di jalan selatan
+  for (const off of [-12, 12]) for (let y = 1236; y < AVE_H; y++) {
+    if (vnoise(off * 3, y, 22, 61) < 0.58) continue;
+    const x = Math.round(roadCx(y) + off);
+    if (kit.F[y * AVE_W + x] > 8) { kit.set(x, y, FP.dirt[1]); kit.set(x + 1, y, FP.dirt[4]); }
+  }
+  for (const [x, y] of [[612, 1262], [668, 1300], [626, 1350], [660, 1392]]) kit.pebbles(x, y, 3);
+  kit.tufts({ sunAt, dirtField: road });
+  return kit;
+}
 function meadow(x, y) {
-  const n = fbm(x * 0.014, y * 0.014, 3, 2);
-  let k = 2 + (n < 0.3 ? -1 : n > 0.72 ? 1 : 0);
-  const cell = hash(Math.floor(x / 6), Math.floor(y / 6), 9);
-  if (cell > 0.93 && (x % 6) >= 2 && (x % 6) <= 3 && (y % 6) < 3) k += 1;    // helai rumput terang, jarang
-  else if (cell < 0.04 && (y % 6) > 3 && (x % 6) < 3) k -= 1;
-  return R(G, Math.round(k));
+  const col = FIELD.col[y * AVE_W + x];
+  return [col[0], col[1], col[2]];
 }
 /** lempeng tak seragam: tinggi baris dan lebar lempeng bervariasi, dengan bevel. o:{base,seed,rh:[a,b],sw:[a,b],ramp} */
 function slabs(c, x0, y0, w, h, o) {
@@ -117,6 +153,7 @@ function wallFace(c, x, y, w, h, seed) { // sisi selatan sayap istana (dibaking,
 
 export function bakeAveloria(items, frames) {
   const c = new Canvas(AVE_W, AVE_H);
+  FIELD = bakeField();
   paintRect(c, 0, 0, AVE_W, AVE_H, meadow);
 
   // ---------- atap istana (latar belakang ruang pertemuan) ----------
@@ -235,16 +272,6 @@ export function bakeAveloria(items, frames) {
   for (let y = 1104; y < 1180; y++) for (let x = 576; x < 704; x++) { const a = 0.55 * Math.max(0, 1 - Math.abs(y - 1138) / 40); const edge = Math.min(x - 576, 703 - x) < 6 ? 0.15 : 0; const col = c.get(x, y); c.set(x, y, mix(col, AV.shadow, Math.min(0.7, a + edge))); }
   slabs(c, 592, 1184, 96, 52, { base: 2, seed: 121, rh: [10, 14], sw: [18, 28], ramp: P });
   kerb(c, 592, 1184, 96, 52, 'we', 3);
-  for (let y = 1236; y < 1376; y++) {
-    const jl = Math.floor(vnoise(y * 0.08, 1, 5) * 4), jr = Math.floor(vnoise(y * 0.08, 9, 6) * 4);
-    for (let x = 592; x < 688; x++) {
-      if (x < 592 + jl || x >= 688 - jr) { c.set(x, y, hash(x, y >> 1, 4) > 0.5 ? R(E, 1) : R(G, 1)); continue; }
-      const rut = (x >= 614 && x < 619) || (x >= 661 && x < 666);
-      let k = 2 + (rut ? -1 : 0) + (vnoise(x * 0.1, y * 0.06, 8) > 0.72 ? 1 : 0) + (hash(x >> 1, y >> 1, 17) > 0.94 ? 1 : 0);
-      c.set(x, y, R(E, Math.round(k)));
-    }
-  }
-  for (let y = 1236; y < 1376; y += 3) for (const x of [590, 689]) if (hash(x, y, 3) > 0.4) { c.set(x + (x < 600 ? 0 : 0), y, R(G, 3)); c.set(x + (x < 600 ? -1 : 1), y + 1, R(G, 3)); }
   // bunga liar di tepi jalan selatan (gugus kecil, bukan taburan)
   const flowers = [[570, 1290], [548, 1330], [734, 1300], [756, 1350], [520, 1250], [770, 1255]];
   for (const [fx, fy] of flowers) for (let k = 0; k < 6; k++) { const ox = Math.floor(hash(fx, fy + k, 1) * 18) - 9, oy = Math.floor(hash(fx + k, fy, 2) * 10) - 5; c.set(fx + ox, fy + oy, k % 3 === 0 ? AV.rose : AV.cream); c.set(fx + ox, fy + oy + 1, R(G, 1)); }

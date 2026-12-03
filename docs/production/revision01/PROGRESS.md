@@ -4,8 +4,8 @@
 > File ini adalah sumber kebenaran status revisi (6 Phase: R1–R6). Setiap AI yang mengeksekusi pekerjaan **wajib** memperbarui file ini sebelum/sesudah eksekusi dan memberi tahu user apa yang sedang dikerjakan.
 
 **Terakhir diperbarui:** 3 Desember 2026  
-**Phase aktif:** `R4 IN_PROGRESS — R4a naskah draft (`R4_NASKAH_DRAFT.md`) menunggu persetujuan GD. R1–R3 selesai & di-push (F9 ditunda ke R5).`  
-**Status keseluruhan:** `R1: DONE` · `R2: DONE (R2c/R2d/Pengingat Jurus selesai 3 Des)` · `R3: DONE kecuali F9 (ditunda ke R5) + sisa kecil di bawah` · `R4: DONE (di-push 53a974d)` · `R5: PENDING (K1 = opsi a: tetap Phase 10, fix spesifik saja)` · `R6: PENDING`
+**Phase aktif:** `R5 IN_PROGRESS — R5a SELESAI, MENUNGGU REVIEW GD (belum di-commit). Berikutnya R5b. Rencana: R5_ART_PLAN.md`  
+**Status keseluruhan:** `R1: DONE` · `R2: DONE (R2c/R2d/Pengingat Jurus selesai 3 Des)` · `R3: DONE kecuali F9 (ditunda ke R5) + sisa kecil di bawah` · `R4: DONE (di-push 53a974d)` · `R5: IN_PROGRESS (R5a selesai, menunggu review GD; K1 = opsi a)` · `R6: PENDING`
 
 > **Keputusan K1 ulang (Game Director, 2 Des 2026): opsi (a).** Semua cast tetap memakai sprite Phase 10. R5 hanya membenahi yang spesifik dikeluhkan: Derria (B2), Velthia battle blur (B7), warga code-drawn (B4), gerbang Aveloria (B5), plus Main Menu (B9/K10), frame lari (A2), palet outfit (H2), dan monster baru/elit (K5). **Tidak ada redraw cast penuh.**
 
@@ -368,3 +368,33 @@ Run kedua playthrough (dengan screenshot momen R4) **57/57 PASS** (593 s); label
 
 **Sisa/catatan untuk review:** (1) Narasi C1-08 "berdiri di dekat jendela, belum menoleh" belum dipentaskan — sprite Velthia tetap di meja menghadap pemain (bisa disesuaikan saat R5/R6 atau narasinya diganti). (2) Zira di dalam rumah memakai sprite eksplorasi berdiri (bukan pose duduk). **Catatan:** penyesuaian kecil naskah — baris Zira "satu di pojok itu" → "dua-duanya di halaman" (ukiran memang di halaman). Baris DRAFT Bab III yang diubah tetap bertanda sumber `DRAFT_IMPL` di kode (teks sudah R4).
 
+
+---
+
+## Phase R5 — Art Spesifik & Main Menu (Sesi 11, 3 Des 2026, Claude Code) — `IN_PROGRESS`
+
+Instruksi GD: "lanjut R5." Rencana dan sub-phase: `docs/production/revision01/R5_ART_PLAN.md` (R5a → R5b → R5c → R5d). Sesi ini mengerjakan **R5a** lalu berhenti untuk review GD (art wajib direview manusia; pelajaran pilot Nambo).
+
+**Baseline sebelum perubahan:** `.dev-cache/test-artifacts/r5-baseline/` (Title 1920/1366, gerbang Aveloria, alun-alun & kios Derria, Liora, battle Chronolith dengan Velthia) lewat skrip baru `web/tests/e2e/r5-qa.mjs`.
+
+**Temuan audit awal:**
+- B7: sprite battle Velthia masih versi **Phase 7** (`C02_BATTLE_V1`, lukisan tampak samping yang dipose ulang lalu di-*area-average*), tidak pernah diganti di Phase 10. Turnaround Phase 10 Velthia ada (`assets/phase10/sources/C02_turnaround.png`) dengan resolusi asli ±52 px tinggi; Yaric battle ±94 px → sprite baru = pose di grid asli lalu Scale2x.
+- B5: lapangan selatan gerbang = rumput rata dengan bercak besar, jalan persegi, pohon berpiksel 2×.
+- B9: Title = siluet crop referensi + busur + teks lime → kesan "tempelan".
+- B2: atlas Derria Phase 10 penuh piksel derau tunggal di blus/wajah ("burik").
+
+### Hasil R5a — `DONE (MENUNGGU REVIEW GD)`, belum di-commit
+
+| Item | Hasil | File |
+|---|---|---|
+| **B9/K10 Main Menu** | Satu komposisi pixel art: senja di atas Aveloria dilihat dari bukit. Semua lapisan dilukis di resolusi art yang sama (tinggi ±256–270 px, skala bulat: 1080p = 4×, 768p = 3×). Yaric & Velthia berdiri membelakangi pemain (atlas eksplorasi Phase 10, animasi idle belakang). Awan & kabut melayang pelan, bintang & jendela kota berkedip, kunang-kunang (diam bila Reduced Flashes). Judul paper + "BEYOND TIME" emas (bukan lime besar). Menu dipindah ke bingkai emas kusam UI battle di lembah kanan, kursor panah. Siluet crop referensi, busur, dan glow tidak dipakai lagi. Logika menu tidak berubah | `scenes/titleArt.ts` (baru), `scenes/TitleScene.ts` |
+| **B5 luar gerbang** | Pohon/semak Aveloria (`ave_oak`, `ave_tree_round`, `ave_tree_tall`, `ave_bush`) dilukis ulang dengan pelukis pohon Hutan 1 (piksel 1:1, gugusan daun berlapis), menggantikan mahkota blok 4–5 px. Rumput dasar Aveloria = GroundKit + palet Hutan 1 (bahasa Tepi Hutan: nada berbintik halus + rumpun helai); jalan selatan tanah berkelok dengan pinggiran tak rata + jejak roda putus-putus. Tata letak & tabrakan tidak berubah | `scripts/town-art/ave-props.mjs`, `scripts/town-art/ave-ground.mjs` |
+| **B7 Velthia battle** | `C02_BATTLE_V2`: 13 pose disusun di grid asli dari frame samping Phase 10 → Scale2x (tanpa warna baru, tanpa blur) → outline luar 1 px. Tinggi ±92 px (Yaric ±94). Ukuran sel, urutan frame, pivot, durasi, event sama dengan V1 → kode battle tidak berubah (manifest key tetap, file → V2). Tangan di pinggul diganti lengan menggantung rapi (di x2 tangan asli terbaca seperti lubang) | `scripts/battle-art/build_c02_r5.py` (baru), `data/assetManifest.ts` |
+| **B2 Derria** | **Tidak diubah, perlu konfirmasi GD.** Audit: atlas Phase 10 bersih dan konsisten dengan cast lain (rasio piksel terisolasi 31% vs Yaric 41%, potret juga konsisten). Versi sebelum Phase 10 adalah placeholder kotak polos, kemungkinan itulah yang dikeluhkan. Perbandingan: `docs/production/revision01/r5/C09_DERRIA_COMPARE.png` | — |
+| Allowlist | Skrip persetujuan eksplisit R5 (bukan enumerasi direktori), teks di-hash dalam LF | `scripts/approve-r5-assets.mjs` (baru), `public-assets.allowlist.json` |
+
+**Verifikasi:** `npm --prefix web run verify` exit 0 — tsc 0 error, **79 file / 1703 tes** (baru: `revision01-r5.test.ts` 10 tes: skala bulat & geometri judul, alpha keras/deterministik, TitleScene bebas siluet/busur/lime, kontrak atlas Velthia V2 + manifest + palet sumber Phase 10, pohon Aveloria memakai ramp daun Hutan 1 — dicek membedakan: atlas lama 0%, baru >90%), build OK, privacy PASS 342 file. Browser `node web/tests/e2e/r5-qa.mjs` (baru) 3/3 PASS, 0 error konsol. Screenshot: `.dev-cache/test-artifacts/r5/` (sesudah) dan `r5-baseline/` (sebelum). **Lembar review GD:** `docs/production/revision01/r5/R5A_REVIEW_SHEET.png`.
+
+**Catatan jujur:** (1) Velthia V2 = sprite eksplorasi ×2 plus pose; detailnya masih di bawah Yaric battle (gambar asli ±94 px), tapi tajam dan sejiwa dengan Phase 10. Detail lebih tinggi butuh redraw (di luar K1 opsi a). (2) Seleksi menu di Title tetap lime (gaya UI battle yang sudah disetujui) agar seluruh UI konsisten. (3) Hint "F9 Mode Developer" masih tampil di Title (gating build publik = R6). (4) Tes metrik "blok seragam" sempat ditulis lalu dibuang karena tidak membedakan atlas lama vs baru; diganti cek palet. (5) Suite e2e lama yang memotret Title (phase*, sprint1) akan berbeda visual; re-baseline tetap R6.
+
+**Pertanyaan untuk GD sebelum R5b:** (a) Main Menu, gerbang, Velthia: setuju arahnya? (b) Derria: apakah keluhan "burik" masih berlaku untuk versi sekarang (lihat lembar perbandingan)? Kalau ya, bagian mana?

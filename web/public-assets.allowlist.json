@@ -428,6 +428,14 @@
     "sha256": "21e294ec43193212108b71a0dce3c2571115dee139de0c4f417f81f0813d2197"
   },
   {
+    "path": "assets/battle/C02_BATTLE_V2.json",
+    "sha256": "38970b97b03482dbb865899e44fdb8e56c0cd77437752220cce40f6fd3932cc5"
+  },
+  {
+    "path": "assets/battle/C02_BATTLE_V2.png",
+    "sha256": "4790a9f157e52a0506bc9d46bf8bcd8807e96e83e7b7453c8aa3ec00001a4526"
+  },
+  {
     "path": "assets/battle/C03_BATTLE_V2.json",
     "sha256": "b6d9a5b69e0d687cafe9848cc4c9b8d96b22c5299e3835f2f563537cf35bd800"
   },
@@ -817,15 +825,15 @@
   },
   {
     "path": "assets/environment/town/aveloria_atlas.json",
-    "sha256": "dd39a42ddf9add129860a7379435d80f50c295d5750e95ea2a203e4aa1f0c3da"
+    "sha256": "f08d9e7cbf438dd5353edc274cd8f543a6a8b3f041c3e8e0963442e901022028"
   },
   {
     "path": "assets/environment/town/aveloria_atlas.png",
-    "sha256": "21709ecdcc2ae2d6553c140e0e5b85bd141b8fb0581060962d09fc1a2d09aed8"
+    "sha256": "f99f208655f1af97c824c363fd238d6fdcc2abfbb5d5f9c0616052db171fc614"
   },
   {
     "path": "assets/environment/town/aveloria_ground.png",
-    "sha256": "b80c58e9ebc02772c11999de524740cfd94dfb612098a76dff300d593bdb89dd"
+    "sha256": "8606fab150a9717b954b68da027f76ae5f5cf51395ac235d030e03fd4ee0fb1f"
   },
   {
     "path": "assets/environment/town/liora_atlas.json",
