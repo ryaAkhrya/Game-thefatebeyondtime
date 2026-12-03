@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import { COLORS, css } from '../../game/config/palette';
 import type { IntentEvent } from '../../game/core/InputManager';
-import { YARIC_NEW_MOVE_CONFUSED_LINE } from '../../game/dialogue/r2bLines';
+import { nextYaricNewMoveLine } from '../../game/dialogue/r2bLines';
 import { resolvePendingMove, type RpgResult } from '../../game/rpg/actions';
 import { isPartyId, PLAYER_MOVES, type MoveInfo } from '../../game/rpg/moves';
 import { moveBlurb, moveMeta } from '../../game/rpg/newMoveQueue';
@@ -80,6 +80,7 @@ export function playYaricKokBisa(
   let finished = false;
   let bubbleShown = false;
   let lineShown = false;
+  const kokBisa = nextYaricNewMoveLine(); // R4: varian bergilir, dipilih sekali per momen
   let canConfirm = false;
   let resolvePromise!: () => void;
   const promise = new Promise<void>(res => { resolvePromise = res; });
@@ -157,7 +158,7 @@ export function playYaricKokBisa(
     const tx = boxX + 100;
     lineObjs.push(
       ui.text(tx, boxY + 14, partyName('C01', opts.known), { family: 'display', weight: '700', size: TYPE.heading, color: COLORS.goldBright, depth: d }),
-      ui.text(tx, boxY + 40, YARIC_NEW_MOVE_CONFUSED_LINE.text, { size: TYPE.dialogue, color: COLORS.paper, width: boxX + boxW - 20 - tx, leading: 2, depth: d }),
+      ui.text(tx, boxY + 40, kokBisa.text, { size: TYPE.dialogue, color: COLORS.paper, width: boxX + boxW - 20 - tx, leading: 2, depth: d }),
       ui.text(boxX + boxW - 16, boxY + boxH - 10, 'Enter ▶', { size: TYPE.small, color: COLORS.paperDim, originX: 1, originY: 1, depth: d }),
     );
     lineObjs.forEach(put);

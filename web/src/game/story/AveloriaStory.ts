@@ -1,4 +1,5 @@
-import { BELL_FIRST, BELL_SECOND, CITIZEN_TEXT, CITY_ARCHIVE, CITY_AUDIENCE, CITY_GATE, CITY_VISTA, DERRRIA_GREETING, REPORTS, draft } from '../dialogue/aveloria';
+import { BELL_FIRST, BELL_SECOND, CITIZEN_TEXT, CITY_ARCHIVE, CITY_AUDIENCE, CITY_GATE, CITY_VISTA, DERRIA_GREETING, DERRIA_GREETING_REPEAT, REPORTS, draft } from '../dialogue/aveloria';
+import { isKnown } from './known';
 import type { GameState } from '../systems/GameState';
 import type { StoryAction } from './Chapter1Story';
 import { CITY_FLAG as F } from './aveloriaFlags';
@@ -35,7 +36,7 @@ export class AveloriaStory {
       : [{ type: 'cityStage', stage: 'archive' }, { type: 'dialogue', script: CITY_ARCHIVE }, { type: 'setFlag', flag: F.archive }];
     if (id === 'velthia' && this.has(F.archive)) return this.has(F.complete) ? [{ type: 'chapterEnd' }]
       : this.has(F.velthia) ? this.say('C1-08-REPEAT', 'C02', 'NEUTRAL', 'Mari ke halaman. Aku ingin memastikan penjaga menerima instruksiku.') : this.audience();
-    if (id === 'derrria' && this.has(F.gate)) return [{ type: 'dialogue', script: DERRRIA_GREETING }, { type: 'shop' }];
+    if (id === 'derrria' && this.has(F.gate)) return [{ type: 'dialogue', script: isKnown('C09', this.state.snapshot()?.flags) ? DERRIA_GREETING_REPEAT : DERRIA_GREETING }, { type: 'shop' }];
     if (id === 'reports' && this.has(F.gate)) return [{ type: 'dialogue', script: REPORTS }];
     if (id === 'palace_door') return this.has(F.archive) ? [] : [{ type: 'toast', text: 'Temui Azie di timur plaza dulu.' }];
     if (id === 'city_sign') return [{ type: 'dialogue', script: { id: 'C1-CITY-SIGN', nodes: [draft('C1-CITY-SIGN-X001', 'SYSTEM', undefined, 'Utara: istana. Timur: arsip dan laporan. Barat: pasar.')] } }];

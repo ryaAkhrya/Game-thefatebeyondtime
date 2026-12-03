@@ -6,6 +6,7 @@ import { speakerLabel } from '../../game/dialogue/speaker';
 import type { Services } from '../../game/systems/Services';
 import { SCENE_KEYS } from '../../game/data/ids';
 import { UNKNOWN_LABEL, isNameKnown } from '../../game/story/identity';
+import { knownFlag } from '../../game/story/known';
 import { FONT, TYPE, Ui } from '../kit/ui';
 import { uiSfx } from '../kit/sfx';
 
@@ -85,6 +86,7 @@ export class DialogueBox {
   private blink = 0;
   private hasPortraitNow = false;
   private shown = false;
+  private whisperLine = '';
 
   constructor(
     private readonly scene: Phaser.Scene,
@@ -212,7 +214,12 @@ export class DialogueBox {
     if (!this.shown) { this.chrome.forEach((o) => (o as Phaser.GameObjects.Rectangle).setVisible(true)); this.shown = true; }
     const line = r.currentLine;
     const choice = r.choice;
-    const known = isNameKnown(this.services.gameState.snapshot()?.flags);
+    // R4 (G5/K13): baris perkenalan membuka label nama tokoh itu (flag tersimpan di save) sejak baris ini.
+    if (line?.reveals && !this.services.gameState.hasFlag(knownFlag(line.reveals))) this.services.gameState.setFlag(knownFlag(line.reveals));
+    // R4 (K12): bisikan samar memutar SFX gaib pelan sekali per baris
+    if (line?.whisper && this.whisperLine !== line.id) { this.whisperLine = line.id; this.services.audio.playSfx('SFX_ECHO_MEMORY', { volume: 0.35, rate: 0.85 }); }
+    const flags = this.services.gameState.snapshot()?.flags;
+    const known = isNameKnown(flags);
     const top = L.panelBottom - L.panelH;
 
     // portrait: potongan dada yang tumbuh dari tepi atas panel
@@ -227,7 +234,7 @@ export class DialogueBox {
     }
     const textX = hasPortrait ? L.textXWithPortrait : L.textXWithout;
 
-    const label = line ? speakerLabel(line, known) : '';
+    const label = line ? speakerLabel(line, known, flags) : '';
     const showName = label.length > 0 && !choice;
     this.nameText.setVisible(showName);
     if (showName) this.nameText.setText(label).setPosition(ui.u(textX), ui.u(top + L.nameY)).setColor(css(label === UNKNOWN_LABEL ? COLORS.paperDim : COLORS.bitterLime));
@@ -254,8 +261,9 @@ export class DialogueBox {
       this.choiceTexts.forEach((t) => t.setVisible(false));
       const thought = line?.kind === 'thought';
       this.body.setVisible(true).setPosition(ui.u(textX), ui.u(top + (showName ? L.bodyYNamed : L.bodyYUnnamed))).setText(r.visibleText);
-      this.body.setColor(css(line?.kind === 'system' ? COLORS.bitterLime : thought ? COLORS.paperDim : COLORS.paper));
-      this.body.setFontStyle(thought ? 'italic 400' : '400');
+      const whisper = !!line?.whisper;
+      this.body.setColor(css(whisper ? COLORS.paperDim : line?.kind === 'system' ? COLORS.bitterLime : thought ? COLORS.paperDim : COLORS.paper));
+      this.body.setFontStyle(thought || whisper ? 'italic 400' : '400').setAlpha(whisper ? 0.7 : 1);
     }
   }
 

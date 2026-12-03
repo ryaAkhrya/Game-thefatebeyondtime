@@ -72,7 +72,7 @@ export type StoryAction =
   /** R2 (P2): buka overlay NPC Pengingat Jurus. */
   | { type: 'moveReminder' }
   /** R3c: masuk interior rumah (overlay InteriorScene). */
-  | { type: 'enterInterior'; id: string }
+  | { type: 'enterInterior'; id: string; scene?: 'zira_tea' }
   /** R3e: pementasan naga di Tebing Angin. */
   | { type: 'dragonEvent'; stage: 'arrive' | 'shard' | 'calm' }
   /** R3e: Terbang bersama Sayap Senja ke tujuan `dest` (lihat world/flight.ts). */

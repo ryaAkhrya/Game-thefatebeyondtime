@@ -1,6 +1,6 @@
 // Dialog Chapter I, beat C1-01..C1-03.
 // Sumber utama: DIALOGUE_EVENTS.json (line_id, teks, ekspresi, pause_ms) + docs/narrative/scripts/CHAPTER_I_SCRIPT.md.
-// Teks MASIH DRAFT (belum direview Game Director) tetapi tidak ditulis ulang. tests/unit/dialogue-data.test.ts
+// R4 (3 Des 2026): C1-02 memakai naskah R4 yang disetujui Game Director (R4_NASKAH_DRAFT.md). tests/unit/dialogue-data.test.ts
 // membandingkan setiap baris dengan DIALOGUE_EVENTS.json, sehingga data ini tidak bisa menyimpang diam-diam.
 //
 // Catatan editorial:
@@ -9,6 +9,7 @@
 // - Pilihan jawaban C1-02 adalah "PILIHAN FLAVOR" naskah: kedua opsi bermuara ke jawaban Nambo yang sama.
 
 import type { DialogueLine, DialogueScript, ExpressionId } from './types';
+import { revealFor } from './reveals';
 
 const P = (cid: string, dir: string, ex: ExpressionId): string => `assets/characters/${dir}/${cid}_EXPRESSION_${ex}.png`;
 const Y = (ex: ExpressionId): string => P('C01', 'C01_Yaric', ex);
@@ -62,31 +63,34 @@ export const C1_01_JOURNAL: DialogueScript = {
 export const C1_02_MEET: DialogueScript = {
   id: 'C1-02-MEET',
   nodes: [
-    nambo('C1-02-L001', 'SURPRISED', 'Hei. Kau dari arah sana?'),
-    yaric('C1-02-L002', 'NEUTRAL', 'Kayaknya.', 'speech', 250),
-    nambo('C1-02-L003', 'SURPRISED', 'Kayaknya?'),
-    yaric('C1-02-L004', 'CONFUSED', 'Aku baru bangun. Nggak ingat gimana bisa sampai di sini.', 'speech', 250),
+    nambo('C1-02-L001', 'SURPRISED', 'Hei! Kamu dari arah sana?'),
+    yaric('C1-02-L002', 'NEUTRAL', 'Kayaknya. …Iya. Mungkin.', 'speech', 250),
+    nambo('C1-02-L003', 'SURPRISED', 'Mungkin?'),
+    yaric('C1-02-L004', 'CONFUSED', 'Aku baru bangun. Di tanah. Dan aku nggak ingat gimana bisa sampai di sini.', 'speech', 250),
     nambo('C1-02-L005', 'SURPRISED', 'Ada yang sakit?'),
-    yaric('C1-02-L006', 'NEUTRAL', 'Cuma kepalaku. Tapi bukan karena luka, kayaknya.', 'speech', 250),
-    nambo('C1-02-L007', 'SURPRISED', 'Namamu siapa?'),
-    yaric('C1-02-L008', 'NEUTRAL', 'Nah, itu juga yang lagi kucari.', 'speech', 250),
-    nambo('C1-02-L009', 'NEUTRAL', 'Wah. Harimu lagi berat, ya.'),
+    yaric('C1-02-L006', 'NEUTRAL', 'Kepala. Tapi bukan benjol. Rasanya kayak lemari yang isinya diambil semua.', 'speech', 250),
+    nambo('C1-02-L007', 'SURPRISED', 'Wah. Namamu siapa?'),
+    yaric('C1-02-L008', 'CONFUSED', 'Itu… juga termasuk isi lemarinya.', 'speech', 250),
+    nambo('C1-02-L009', 'NEUTRAL', 'Harimu lagi berat, ya.'),
     yaric('C1-02-L010', 'CONFUSED', 'Kamu selalu nenangin orang kayak gitu?', 'speech', 250),
-    nambo('C1-02-L011', 'HAPPY', 'Biasanya berhasil.'),
+    { ...nambo('C1-02-L011', 'HAPPY', 'Biasanya berhasil. Aku Nambo. Pengembara. Biasanya aku yang paling tahu jalan.'), ...revealFor('C1-02-L011') },
     {
       type: 'choice',
       id: 'C1-02-CHOICE-ASK',
       speaker: 'C01',
       options: [
         { id: 'town', text: 'Ada kota dekat sini?', expression: 'NEUTRAL' },
-        { id: 'way', text: 'Kau bisa tunjukkan jalan?', expression: 'NEUTRAL' },
+        { id: 'way', text: 'Kamu bisa tunjukin jalan?', expression: 'NEUTRAL' },
       ],
     },
-    nambo('C1-02-L012', 'NEUTRAL', 'Ikuti jalan sampai gerbang batu. Namanya Aveloria. Di sana ada tabib, penjaga, dan lebih banyak orang yang mungkin bisa membantu.'),
+    nambo('C1-02-L012', 'NEUTRAL', 'Ikuti jalan ini terus sampai gerbang batu. Itu Aveloria. Ada tabib, ada penjaga, dan banyak orang yang lebih pintar dariku.'),
     yaric('C1-02-L013', 'CONFUSED', 'Kamu nggak ikut?', 'speech', 250),
     nambo('C1-02-L014', 'SURPRISED', 'Aku lagi nyari jalan yang tadi kulewati. Tapi kok pohon yang sama muncul dua kali, ya?'),
-    yaric('C1-02-L015', 'NEUTRAL', 'Jangan-jangan kamu nyasar.', 'speech', 250),
+    yaric('C1-02-L015', 'NEUTRAL', '…Jangan-jangan kamu yang nyasar.', 'speech', 250),
     nambo('C1-02-L016', 'NEUTRAL', 'Bisa jadi. Tapi aku cukup yakin tadi pohonnya yang pindah.'),
+    nambo('C1-02-L017', 'CONCERNED', 'Oh, satu lagi. Kalau ketemu makhluk hitam berasap, jangan diajak ngobrol. Aku udah coba.'),
+    yaric('C1-02-L018', 'CONFUSED', 'Terus?', 'speech', 250),
+    nambo('C1-02-L019', 'HAPPY', 'Aku masih di sini, kan? Berarti larinya berhasil.'),
   ],
 };
 

@@ -84,10 +84,10 @@ try {
     w = await world(page);
     check(`${tag} Veyrath: plakat nama "Penjaga yang Tak Pulang"`, w.nameplates.includes('Veyrath|Penjaga yang Tak Pulang'), JSON.stringify(w.nameplates));
     check(`${tag} Veyrath: sudah bangkit (tidak redup)`, w.chapter2?.veyrathDormant === false);
-    await page.waitForFunction(() => window.__tfbt.world()?.dialogue?.script === 'R2D-VEYRATH', null, { timeout: 8000 });
+    await page.waitForFunction(() => window.__tfbt.world()?.dialogue?.script === 'C2-07-INTRO', null, { timeout: 8000 });
     const ok = await advanceUntil(page, () => window.__tfbt.activeScenes().includes('BattleScene'), {
-      'R2D-V-02': resolve(outDir, `veyrath_line_foe_${width}.png`),
-      'R2D-V-05': resolve(outDir, `veyrath_line_torvan_${width}.png`),
+      'C2-07-X001': resolve(outDir, `veyrath_line_foe_${width}.png`),
+      'C2-07-L004': resolve(outDir, `veyrath_line_torvan_${width}.png`),
     });
     check(`${tag} Veyrath: dialog selesai lalu battle boss dimulai`, ok);
     await page.waitForFunction(() => window.__tfbt.battle()?.encounter === 'veyrath', null, { timeout: 12000 });

@@ -153,6 +153,7 @@ function boot(): void {
     state: () => gameState.snapshot(),
     stats: () => gameState.isActive ? effectiveStats(gameState.snapshot()!) : null,
     saveStatus: () => ({ safe: services.checkpoints.isSafe, pending: services.checkpoints.hasPendingAutosave, message: services.checkpoints.lastMessage }),
+    interior: () => (game.scene.isActive('InteriorScene') ? (game.scene.getScene('InteriorScene') as import('./game/scenes/InteriorScene').InteriorScene).debugState() : null),
     shop: () => game.scene.isActive('ShopScene') ? (game.scene.getScene('ShopScene') as import('./game/scenes/ShopScene').ShopScene).debugState() : null,
     world: () => (game.scene.isActive('WorldScene') || game.scene.isPaused('WorldScene') ? (game.scene.getScene('WorldScene') as import('./game/scenes/WorldScene').WorldScene).debugState() : null),
     qa: new URLSearchParams(location.search).has('qa')

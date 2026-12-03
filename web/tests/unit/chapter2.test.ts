@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { chapter2Script, C2_AZIE, C2_DUO_INTRO, C2_DUO_OUTRO, C2_FAREWELL, C2_FRAGMENT_A, C2_FRAGMENT_B, C2_RETURN, C2_TORVAN, C2_VEYRATH_INTRO, C2_VEYRATH_OUTRO, C2_ZIRA } from '../../src/game/dialogue/chapter2';
+import { chapter2Script, C2_AZIE, C2_DUO_INTRO, C2_DUO_OUTRO, C2_FAREWELL, C2_FRAGMENT_A, C2_FRAGMENT_B, C2_RETURN, C2_TORVAN, C2_VEYRATH_INTRO, C2_VEYRATH_OUTRO, C2_ZIRA, c2ZiraTea } from '../../src/game/dialogue/chapter2';
 import { CITY_FLAG } from '../../src/game/story/aveloriaFlags';
 import { C2 } from '../../src/game/story/chapter2Flags';
 import { Chapter1Story } from '../../src/game/story/Chapter1Story';
@@ -34,12 +34,12 @@ function doTurn(e: BattleEngine, command: Command, targetId?: string) {
 describe('Chapter II source, story and world', () => {
   const root = resolve(__dirname, '../../../');
   const source = JSON.parse(readFileSync(resolve(root, 'DIALOGUE_EVENTS.json'), 'utf8')) as { scene_id: string; line_id: string; spoken_text: string; emotion_id: string; pause_ms: number; portrait_asset_path: string }[];
-  const scripts = [C2_AZIE, C2_FAREWELL, C2_ZIRA, chapter2Script('C2-04'), C2_TORVAN, C2_DUO_INTRO, C2_DUO_OUTRO,
+  const scripts = [C2_AZIE, C2_FAREWELL, C2_ZIRA, c2ZiraTea(false), chapter2Script('C2-04'), C2_TORVAN, C2_DUO_INTRO, C2_DUO_OUTRO,
     C2_VEYRATH_INTRO, C2_VEYRATH_OUTRO, C2_FRAGMENT_A, C2_FRAGMENT_B, C2_RETURN];
-  it('plays all 97 source dialogue lines once, byte-for-byte in text, expression, pause and portrait', () => {
+  it('plays all 168 source dialogue lines (R4) once, byte-for-byte in text, expression, pause and portrait', () => {
     const rows = scripts.flatMap(s => s.nodes).filter(n => n.type === 'line' && n.source === 'DIALOGUE_EVENTS');
     const ids = rows.map(n => n.id);
-    expect(ids).toHaveLength(97); expect(new Set(ids).size).toBe(97);
+    expect(ids).toHaveLength(168); expect(new Set(ids).size).toBe(168);
     for (const n of rows) {
       if (n.type !== 'line') continue;
       const original = source.find(s => s.line_id === n.id)!;
@@ -60,7 +60,8 @@ describe('Chapter II source, story and world', () => {
     expect(story.interact('azie', { wrapCount: 0 }).map(a => a.type)).toEqual(['dialogue', 'setFlag']);
     const d = gs.snapshot()!; d.flags[C2.depart] = true; d.flags[C2.farewell] = true; d.area = 'liora'; gs.load(d); story = new Chapter1Story(gs);
     expect(story.interact('liora_to_forest', { wrapCount: 0 })[0]).toMatchObject({ type: 'toast' });
-    expect(story.interact('zira', { wrapCount: 0 }).map(a => a.type)).toEqual(['dialogue', 'setFlag']);
+    // R4 (G3): salam di halaman lalu masuk Rumah Zira (adegan teh menaikkan flag di InteriorScene)
+    expect(story.interact('zira', { wrapCount: 0 })).toMatchObject([{ type: 'dialogue' }, { type: 'enterInterior', id: 'lio_house_nw', scene: 'zira_tea' }]);
   });
   it('village and woodland have traversable landmarks, branch, collisions and exits', () => {
     expect(buildLiora().id).toBe('liora'); expect(buildForest2().id).toBe('forest_2');

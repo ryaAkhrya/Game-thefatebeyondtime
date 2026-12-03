@@ -6,7 +6,7 @@ export const DERRRIA_DEFAULT_STOCK: Readonly<Record<string, number>> = { potion:
 /** ASSUMPTION DRAFT stock/pricing uses existing item prices. No free grant or restock on reload. */
 export function derrriaShop(data: GameStateData): Shop {
   // R3 (F4): Dupa Penolak ditambahkan; save lama yang sudah punya stok tersimpan mendapat stok awal dupa sekali (tanpa restock).
-  return { id: 'derrria', name: 'Kios Derrria', stock: { ...DERRRIA_DEFAULT_STOCK, ...structuredClone(data.world.shops?.derrria ?? {}) } };
+  return { id: 'derrria', name: 'Kios Derria', stock: { ...DERRRIA_DEFAULT_STOCK, ...structuredClone(data.world.shops?.derrria ?? {}) } };
 }
 /** Inventory, gold and stock commit in the same validated snapshot. Preview remains pure. */
 export function tradeWithDerrria(data: GameStateData, mode: 'buy' | 'sell', id: string): ShopResult {

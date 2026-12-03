@@ -27,7 +27,7 @@ async function startServer() {
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const results = [];
 const check = (name, ok, detail = '') => { results.push({ name, ok: !!ok, detail }); console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${detail ? ' -> ' + detail : ''}`); };
-const report = { startedAt: new Date().toISOString(), steps: [], areas: [], teleports: [], softlocks: [], encounters: [], battles: [], notes: [] };
+const report = { startedAt: new Date().toISOString(), steps: [], areas: [], teleports: [], softlocks: [], encounters: [], battles: [], notes: [], r4Labels: {} };
 
 let page;
 const W = () => page.evaluate(() => window.__tfbt.world());
@@ -71,6 +71,24 @@ async function handleBattle() {
   }
   last = null; // kembali dari battle = posisi dipulihkan, bukan teleport
 }
+/** R4: momen naskah yang di-screenshot untuk review GD (label "???" → nama, tawa Velthia, teh, bisikan, api unggun). */
+const R4_SHOTS = {
+  'C1-02-L001': 'c1_nambo_unknown', 'C1-02-L011': 'c1_nambo_reveal', 'C1-06-L001': 'c1_talric_unknown', 'C1-06-L013': 'c1_talric_reveal',
+  'C1-07-L002': 'c1_azie_reveal', 'C1-08-X001': 'c1_velthia_window', 'C1-08-L001': 'c1_velthia_unknown', 'C1-08-L006': 'c1_velthia_reveal', 'C1-08-L038': 'c1_velthia_laugh',
+  'C2-03-L001': 'c2_zira_unknown', 'C2-03-L005': 'c2_zira_reveal', 'C2-03-L014': 'c2_zira_tea', 'C2-03-L038': 'c2_zira_fate',
+  'C2-04-X007': 'c2_yaric_claim_1', 'C2-04-X008': 'c2_yaric_claim_2', 'C2-04-X003': 'c2_whisper', 'C2-05-L002': 'c2_torvan_unknown', 'C2-05-L010': 'c2_torvan_reveal',
+  'C2-07-X006': 'c2_veyrath_last', 'C2-07-L007': 'c2_veyrath_pulang', 'R4-CF-00': 'c2_campfire', 'R4-CF-00G': 'c2_campfire_gate', 'R4-CF-19': 'c2_campfire_fear',
+  'C2-09-L030': 'c2_velthia_soup', 'C2-09-L050': 'c2_velthia_saja',
+};
+/** R4: adegan di dalam rumah (teh Zira) — sesudah dialog, jalan ke keset pintu (x 184–232) lalu turun. */
+async function leaveInterior() {
+  const r = await page.evaluate(() => window.__tfbt.interior?.());
+  if (!r || r.busy) { await sleep(200); return; }
+  report.interiors = [...(report.interiors ?? []), { id: r.id, log: r.log }];
+  const dx = 208 - r.x;
+  if (Math.abs(dx) > 14) await key(dx > 0 ? 'ArrowRight' : 'ArrowLeft', Math.round(Math.abs(dx) / 92 * 1000));
+  await key('ArrowDown', 1800); await sleep(500);
+}
 async function settle(label, maxMs = 60000) {
   const t0 = Date.now();
   let lastSig = '', still = Date.now();
@@ -81,8 +99,10 @@ async function settle(label, maxMs = 60000) {
     const w = await W().catch(() => null);
     if (sc.includes('EndingScene')) return 'ending';
     if (w && !w.busy && ly === 'world' && !w.dialogue && !sc.includes('TransitionScene_cover')) { await observe(label); return 'idle'; }
-    if (ly === 'interior') { await key('Escape'); await sleep(200); continue; }
+    if (ly === 'interior') { await leaveInterior(); continue; }
     if (['pause', 'rpg-menu', 'settings', 'save-load', 'journal', 'move-reminder', 'shop'].includes(ly)) { await key('Escape'); await sleep(250); continue; }
+    const dl = w?.dialogue;
+    if (dl && R4_SHOTS[dl.line] && dl.state !== 'typing') { report.r4Labels[dl.line] = dl.label; await shot(`r4_${R4_SHOTS[dl.line]}`); delete R4_SHOTS[dl.line]; }
     if (w?.dialogue || ['dialogue', 'slice-end', 'story-transition', 'new-move', 'choice'].includes(ly) || !w) { await key('Enter'); await sleep(260); }
     else await sleep(150);
     const sig = JSON.stringify([sc, ly, w?.x, w?.y, w?.dialogue?.line, w?.busy]);
@@ -344,6 +364,10 @@ try {
     await step('C2 pulang: Hutan Lama → Liora (berjalan)', async () => (await W()).area === 'liora', () => walkArea('forest2_west_exit', 'pulang ke Liora'));
     await step('C2 pulang: Liora → Jalan Barat', async () => (await W()).area === 'west_road', () => walkArea('liora_south_exit', 'ke Jalan Barat'));
     await step('C2 pulang: Jalan Barat → Aveloria', async () => (await W()).area === 'aveloria', () => walkArea('west_to_aveloria', 'ke Aveloria'));
+    // R4 (G7): api unggun Torvan diputar saat melewati pos istirahat Jalan Barat (atau cadangan di gerbang Aveloria)
+    await step('R4 api unggun Torvan sudah diputar', flag('r4.c2_campfire'), () => settle('api unggun'));
+    // R4 (G5): semua tokoh Bab I–II sudah dikenal lewat baris perkenalan (bukan derivasi save lama)
+    await step('R4 label nama terbuka lewat perkenalan', async () => { const f = (await S()).flags; return ['C02', 'C03', 'C05', 'C06', 'C07', 'C08'].every(id => f[`known.${id}`]); }, () => settle('label'));
     await step('C2 lapor Velthia → Bab II selesai', async () => (await S()).chapter === 'III', () => interact('velthia'));
 
     // ===================== BAB III =====================

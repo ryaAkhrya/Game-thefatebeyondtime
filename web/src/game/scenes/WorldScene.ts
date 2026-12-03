@@ -19,10 +19,11 @@ import { journalNotes } from '../story/journal';
 import { CITY_FLAG } from '../story/aveloriaFlags';
 import { loadAveloria } from '../world/aveloria';
 import { AveloriaView } from '../world/AveloriaView';
+import { R4_TORVAN_FLIGHT, TORVAN_FLIGHT_SEEN } from '../dialogue/r4Lines';
 import { derrriaShop } from '../rpg/derrria';
 import { loadForest2, loadLiora } from '../world/chapter2Maps';
 import { Chapter2View } from '../world/Chapter2View';
-import { FOREST2_SPAWN, LIORA_SPAWN, RETURN_SPAWN } from '../story/chapter2Flags';
+import { C2, FOREST2_SPAWN, LIORA_SPAWN, RETURN_SPAWN } from '../story/chapter2Flags';
 import { joinTorvan, joinVelthia, restChapter2Party, restChapter3Party, restChapter4Party, restOnWestRoad, returnToAveloria } from '../rpg/party';
 import { loadTemple, TEMPLE_BATTLE_RETURN, TEMPLE_FROM_FOREST } from '../world/templeMaps';
 import { TempleView } from '../world/TempleView';
@@ -583,7 +584,7 @@ export class WorldScene extends Phaser.Scene {
       case 'enterInterior':
         this.actionLog.push(`interior:${a.id}`);
         this.hud.showPrompt(null);
-        this.services.router.openOverlay(this, SCENE_KEYS.Interior, { id: a.id });
+        this.services.router.openOverlay(this, SCENE_KEYS.Interior, { id: a.id, scene: a.scene });
         break;
       case 'moveReminder':
         this.actionLog.push('moveReminder');
@@ -619,6 +620,10 @@ export class WorldScene extends Phaser.Scene {
         const dest = flyDestinations(snap).find(d => d.id === a.dest);
         if (!dest || !flyAvailability(snap).ok) { this.hud.toast(flyAvailability(snap).reason ?? 'Tidak bisa terbang sekarang.'); break; }
         this.actionLog.push(`fly:${dest.id}`);
+        // R4 (lore naga): komentar Torvan sekali, saat pertama Terbang bersama
+        if (snap.chapter === 'II' && snap.flags[C2.torvan] && !snap.flags[TORVAN_FLIGHT_SEEN]) {
+          await this.hud.playDialogue(R4_TORVAN_FLIGHT); gameState.setFlag(TORVAN_FLIGHT_SEEN);
+        }
         await this.dragonFlyBy(true);
         this.registry.set('r3.flyArrival', true);
         await this.runAction({ type: 'changeArea', area: dest.area, at: dest.at });
@@ -929,7 +934,11 @@ export class WorldScene extends Phaser.Scene {
   }
 
   /** R3c: keluar dari interior → menghadap ke bawah di depan pintu. */
-  faceAfterInterior(face: 'up' | 'down' = 'down'): void { if (this.player) this.player.facing = face; }
+  faceAfterInterior(face: 'up' | 'down' = 'down'): void {
+    if (this.player) this.player.facing = face;
+    // R4 (G3): adegan di dalam rumah bisa menaikkan flag cerita (teh Zira) → segarkan pintu keluar & tujuan
+    if (this.hud?.ready) { this.applyFlagState(); this.hud.setObjective(this.story.objective()); }
+  }
 
   /** R3e: dipanggil PauseScene (menu Terbang). Dieksekusi pada frame dunia berikutnya yang aman. */
   requestFly(dest: string): void { this.pendingFly = dest; }

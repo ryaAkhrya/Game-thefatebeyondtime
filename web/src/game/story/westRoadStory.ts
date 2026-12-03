@@ -4,6 +4,8 @@ import { c2Draft } from '../dialogue/chapter2';
 import { AVELORIA_FROM_WEST, LIORA_FROM_WEST } from '../world/westRoad';
 import { DRAGON_TAMED } from '../world/flight';
 import { R3_DRAGON_MEET, R3_DRAGON_REST, R3_DRAGON_TAME } from '../dialogue/r3Lines';
+import { CAMPFIRE_SEEN, campfireScript } from '../dialogue/r4Lines';
+import { C2 } from './chapter2Flags';
 
 /** R3 sisa (F3): bungkusan pengelana di pos istirahat (1 Dupa Penolak, sekali). */
 export const WEST_REST_PACK_FLAG = 'r3.west_rest_pack';
@@ -42,6 +44,10 @@ export class WestRoadStory {
   trigger(id: string): StoryAction[] {
     if (id === 'west_to_aveloria') return [{ type: 'changeArea', area: 'aveloria', at: { ...AVELORIA_FROM_WEST } }];
     if (id === 'west_to_liora') return [{ type: 'changeArea', area: 'liora', at: { ...LIORA_FROM_WEST } }];
+    // R4 (G7): melewati pos istirahat saat pulang membawa fragmen bersama Torvan → api unggun (sekali)
+    if (id === 'west_campfire' && this.has(C2.fragments) && this.has(C2.torvan) && !this.has(C2.complete) && !this.has(CAMPFIRE_SEEN)) return [
+      { type: 'dialogue', script: campfireScript({ atGate: false, dragonTamed: this.has(DRAGON_TAMED) }) }, { type: 'setFlag', flag: CAMPFIRE_SEEN },
+    ];
     // R3e (K11): naga muda terluka pecahan retakan waktu; dicabut → jinak → Terbang terbuka. Sekali saja.
     if (id === 'cliff_enter' && !this.has(DRAGON_TAMED)) return [
       { type: 'dragonEvent', stage: 'arrive' }, { type: 'dialogue', script: R3_DRAGON_MEET },

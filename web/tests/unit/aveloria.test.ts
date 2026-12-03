@@ -76,15 +76,17 @@ describe('source dialogue, acting and spoiler boundaries', () => {
       }
     });
   }
-  it('all 43 source lines are retained in their original order', () => {
+  it('all 82 source lines (R4: C1-06..09 disetujui GD) are retained in their original order', () => {
     const scripts = [CITY_GATE, CITY_ARCHIVE, CITY_AUDIENCE, BELL_FIRST, BELL_SECOND];
     const ids = scripts.flatMap(s => s.nodes.filter(n => n.type === 'line' && n.source === 'DIALOGUE_EVENTS').map(n => n.id));
     expect(ids).toEqual(original.filter((n: { scene_id: string }) => ['C1-06', 'C1-07', 'C1-08', 'C1-09'].includes(n.scene_id)).map((n: { line_id: string }) => n.line_id));
-    expect(ids).toHaveLength(43);
+    expect(ids).toHaveLength(82);
   });
   it('Velthia has flavor choice, amusement, concern and authority; no forced love', () => {
     expect(CITY_AUDIENCE.nodes.some(n => n.type === 'choice')).toBe(true);
-    expect(new Set(CITY_AUDIENCE.nodes.filter(n => n.type === 'line' && n.speaker === 'C02').map(n => n.type === 'line' ? n.expression : ''))).toEqual(new Set(['STERN', 'AMUSED', 'WORRIED']));
+    // R4 (G2): kikuk → saling mengusik → tertawa (AMUSED) → tegas lagi; tanpa VULNERABLE (belum akrab)
+    expect(new Set(CITY_AUDIENCE.nodes.filter(n => n.type === 'line' && n.speaker === 'C02').map(n => n.type === 'line' ? n.expression : ''))).toEqual(new Set(['STERN', 'NEUTRAL', 'AMUSED', 'SURPRISED']));
+    expect(CITY_AUDIENCE.nodes.filter(n => n.type === 'line' && n.speaker === 'C02').length).toBeGreaterThanOrEqual(28);
     const text = JSON.stringify([CITY_AUDIENCE, BELL_FIRST, BELL_SECOND]); expect(text).not.toMatch(/Yudis|Torvan|Heart of Time|pencipta dunia|penyebab.*segel|jatuh cinta/);
   });
   it('DRAFT bridge makes both signals understandable without audio and includes the investigation', () => {

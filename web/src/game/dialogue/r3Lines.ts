@@ -2,7 +2,7 @@ import type { DialogueLine, DialogueScript } from './types';
 
 /** R3 (F12) DRAFT_IMPL — baris Yaric saat tanah bergetar sebelum Mournfang muncul. Naskah final di R4. */
 export const R3_MOURNFANG_QUAKE: DialogueScript = { id: 'R3-MOURNFANG-QUAKE', nodes: [
-  { type: 'line', id: 'R3-MF-01', speaker: 'C01', expression: 'SURPRISED', kind: 'speech', source: 'DRAFT_IMPL', pauseMs: 300, text: 'Eh… gempa? …Tanahnya kenapa?' },
+  { type: 'line', id: 'R3-MF-01', speaker: 'C01', expression: 'SURPRISED', kind: 'speech', source: 'R4', pauseMs: 300, text: 'Eh— gempa? Tanahnya… kok kayak napas?' },
 ] };
 
 /**
@@ -27,7 +27,7 @@ export const R3_DRAGON_MEET: DialogueScript = { id: 'R3-DRAGON-MEET', nodes: [
 ] };
 
 export const R3_DRAGON_TAME: DialogueScript = { id: 'R3-DRAGON-TAME', nodes: [
-  narr('R3-DR-07', 'Pecahan itu retak di tanganmu, lalu memudar seperti debu cahaya.'),
+  { ...narr('R3-DR-07', 'Pecahan itu dingin dan berdenyut di tanganmu, seperti jam yang jatuh tapi masih berdetak. Lalu ia retak dan memudar seperti debu cahaya.'), source: 'R4' },
   beast('R3-DR-08', '???', '…Rrr.'),
   say('R3-DR-09', 'C01', 'HAPPY', 'Udah nggak sakit, kan? Warnamu kayak langit sore… Sayap Senja. Boleh kupanggil begitu?'),
   beast('R3-DR-10', DRAGON_NAME, '…Krrrk!'),
@@ -63,3 +63,16 @@ export const R3_OATH_NOTE_2: DialogueScript = { id: 'R3-OATH-NOTE-2', nodes: [
   narr('R3-ON2-01', 'Potongan catatan lain, dipaku di tiang lapuk: "Hari ke-… Tak ada lagi yang lewat. Tapi sumpah tak kenal hari libur. Aku tetap di pos."'),
   narr('R3-ON2-02', 'Di bawahnya ada goresan yang jauh lebih baru, seperti tulisan penebang: "Jangan dekati zirah di ujung jalan."'),
 ] };
+
+/**
+ * R4 (D6): makam sesudah Veyrath kalah — seikat bunga segar muncul (benih Torvan sebagai pencipta dunia; disetujui GD).
+ * Sekali saja, bila Torvan di party.
+ */
+const r4 = (l: DialogueLine): DialogueLine => ({ ...l, source: 'R4' });
+export const R4_GRAVE_FLOWERS: DialogueScript = { id: 'R4-GRAVE-FLOWERS', nodes: [
+  r4(narr('R4-GF-01', 'Di depan pedang berkarat kini ada seikat bunga liar yang masih segar.')),
+  r4(torvan('R4-GF-02', 'Kuburannya masih kosong. Tapi kayaknya sekarang dia udah bisa pulang.')),
+  r4(say('R4-GF-03', 'C01', 'CONFUSED', 'Kamu yang naruh bunganya?')),
+  r4({ ...torvan('R4-GF-04', 'Bukan. …Tadi belum ada, ya?'), expression: 'MISCHIEVOUS' }),
+] };
+

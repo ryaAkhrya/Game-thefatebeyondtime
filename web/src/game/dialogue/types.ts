@@ -37,7 +37,14 @@ export interface DialogueLine {
   /** Path portrait sumber di assets/ (sesuai DIALOGUE_EVENTS.json); salinan runtime diturunkan dari ID. */
   portrait?: string;
   /** Asal teks, untuk audit editorial. */
-  source: 'DIALOGUE_EVENTS' | 'CHAPTER_I_SCRIPT' | 'CHAPTER_II_SCRIPT' | 'REUSE' | 'DRAFT_IMPL';
+  source: 'DIALOGUE_EVENTS' | 'CHAPTER_I_SCRIPT' | 'CHAPTER_II_SCRIPT' | 'REUSE' | 'DRAFT_IMPL' | 'R4';
+  /**
+   * R4 (G5/K13): baris ini memperkenalkan nama tokoh. Saat baris tampil, label tokoh itu berhenti menjadi "???"
+   * (flag `known.<id>`; untuk C01 = `identity.name_known`). Dimulai dari baris ini sendiri.
+   */
+  reveals?: CharacterId;
+  /** R4 (K12): bisikan samar — teks redup miring + SFX gaib pelan. */
+  whisper?: boolean;
 }
 
 export interface ChoiceOption {
@@ -70,7 +77,7 @@ export const DISPLAY_NAMES: Readonly<Record<string, string>> = {
   C06: 'Talric',
   C07: 'Zira',
   C08: 'Nambo',
-  C09: 'Derrria',
+  C09: 'Derria',
   SYSTEM: '',
 };
 

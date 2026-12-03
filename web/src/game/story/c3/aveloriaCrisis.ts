@@ -3,7 +3,8 @@ import {
   C3_NPC_CITIZEN_3, C3_NPC_CITIZEN_4, C3_NPC_EVAC_DONE, C3_NPC_NOBLE, C3_NPC_TALRIC_BUSY, C3_NPC_TORVAN_HELPING, C3_TALRIC_EVAC, C3_TORVAN_STAYS,
   C3_VELTHIA_REFUSES,
 } from '../../dialogue/chapter3';
-import { DERRRIA_GREETING, REPORTS, draft } from '../../dialogue/aveloria';
+import { DERRIA_GREETING, DERRIA_GREETING_REPEAT, REPORTS, draft } from '../../dialogue/aveloria';
+import { isKnown } from '../known';
 import type { DialogueScript } from '../../dialogue/types';
 import type { GameState } from '../../systems/GameState';
 import type { StoryAction } from '../Chapter1Story';
@@ -84,7 +85,7 @@ export class AveloriaCrisisStory {
     if (id === 'guard' && this.has(C3.evacDone)) return [{ type: 'dialogue', script: C3_NPC_EVAC_DONE }];
     const citizen = CITIZEN_LINES[id];
     if (citizen) return [{ type: 'dialogue', script: citizen }];
-    if (id === 'derrria') return [{ type: 'dialogue', script: DERRRIA_GREETING }, { type: 'shop' }];
+    if (id === 'derrria') return [{ type: 'dialogue', script: isKnown('C09', this.state.snapshot()?.flags) ? DERRIA_GREETING_REPEAT : DERRIA_GREETING }, { type: 'shop' }];
     if (id === 'reports') return [{ type: 'dialogue', script: REPORTS }];
     if (id === 'city_sign') return [{ type: 'dialogue', script: { id: 'C3-CITY-SIGN', nodes: [draft('C3-CITY-SIGN-X001', 'SYSTEM', undefined, 'Utara: istana. Timur: arsip dan laporan. Barat: pasar.')] } }];
     return [];

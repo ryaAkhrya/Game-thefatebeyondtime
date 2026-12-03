@@ -12,6 +12,10 @@ import { WALK_SPEED, SPRINT_SPEED, approachSpeed } from '../world/movement';
 import { PROC, ROOM_EXIT, ROOM_FLOOR_TOP, ROOM_H, ROOM_SPAWN, ROOM_W, interiorById, roomSolids, type InteriorDef } from '../world/interiors';
 import type { HudScene } from './HudScene';
 import type { DialogueScript } from '../dialogue/types';
+import { c2ZiraTea } from '../dialogue/chapter2';
+import { C2 } from '../story/chapter2Flags';
+import { DRAGON_TAMED } from '../world/flight';
+import { journalNotes } from '../story/journal';
 
 /**
  * R3c (F8): interior rumah sebagai overlay. Dunia di-pause di depan pintu; keset bawah = keluar. Tanpa follower (party
@@ -30,11 +34,14 @@ export class InteriorScene extends Phaser.Scene {
   private readonly steps = new FootstepTracker();
   private releaseInput?: () => void;
   private log: string[] = [];
+  /** R4 (G3): adegan khusus saat masuk (teh di Rumah Zira). */
+  private sceneMode?: 'zira_tea';
 
   constructor() { super(SCENE_KEYS.Interior); }
 
-  init(data: { id: string; returnTo?: SceneKey }): void {
+  init(data: { id: string; returnTo?: SceneKey; scene?: 'zira_tea' }): void {
     this.def = interiorById(data.id)!;
+    this.sceneMode = data.scene;
     this.returnTo = data.returnTo ?? SCENE_KEYS.World;
     this.busy = false; this.leaving = false; this.speed = 0; this.log = [];
   }
@@ -75,6 +82,28 @@ export class InteriorScene extends Phaser.Scene {
     // HUD (dialog, prompt E, toast) harus di atas ruangan
     this.scene.bringToTop(SCENE_KEYS.Hud);
     this.hud?.toast(this.def.name, 1600);
+    if (this.sceneMode === 'zira_tea') this.playZiraTea();
+  }
+
+  /**
+   * R4 (G3): Zira mengajak minum teh. Zira duduk di kursi kanan meja, pemain di kursi kiri; dialog teh (C2-03 L014–L044) lalu
+   * flag `story.c2_zira` (Jurnal diperbarui). Sesudahnya pemain bebas keluar; Zira kembali ke ukirannya di halaman.
+   */
+  private playZiraTea(): void {
+    this.busy = true;
+    const zira = this.textures.exists('C07_CH2_EXPLORE') ? this.add.sprite(262, 186, 'C07_CH2_EXPLORE', 0).setOrigin(0.5, 47 / 48).setDepth(186) : null;
+    if (zira) playState(zira, 'c07', 'idle', 'left', true);
+    this.player.x = 154; this.player.y = 186; this.player.facing = 'right';
+    this.log.push('scene:zira_tea');
+    this.time.delayedCall(450, () => void (async () => {
+      const gs = this.services.gameState;
+      await this.hud.playDialogue(c2ZiraTea(gs.hasFlag(DRAGON_TAMED)));
+      const before = journalNotes(gs.snapshot()!.flags).length;
+      if (gs.setFlag(C2.zira)) this.log.push(`flag:${C2.zira}`);
+      if (journalNotes(gs.snapshot()!.flags).length > before) this.hud.showJournalToast();
+      this.services.checkpoints.requestAutosave();
+      this.busy = false;
+    })());
   }
 
   /** Lantai, dinding belakang (jendela + cahaya), bayangan dinding — dilukis sekali per gaya. */

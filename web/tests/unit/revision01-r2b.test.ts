@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { GEMA_UI } from '../../src/game/combat/gemaInfo';
-import { YARIC_NEW_MOVE_CONFUSED_LINE } from '../../src/game/dialogue/r2bLines';
+import { YARIC_NEW_MOVE_CONFUSED_LINE, YARIC_NEW_MOVE_LINES, nextYaricNewMoveLine } from '../../src/game/dialogue/r2bLines';
 import { resolvePendingMove } from '../../src/game/rpg/actions';
 import { HOLLOWLING_REWARD } from '../../src/game/rpg/definitions';
 import { PLAYER_MOVES } from '../../src/game/rpg/moves';
@@ -88,9 +88,12 @@ describe('R2b Poin 5: antrean & keputusan Jurus Baru', () => {
     const modal = src('ui/components/NewMoveModal.ts');
     for (const m of Object.values(PLAYER_MOVES)) expect(modal.includes(`'${m.name}'`), m.name).toBe(false);
   });
-  it('baris "kok bisa?" di file data, DRAFT_IMPL, tanpa nama Yaric', () => {
-    expect(YARIC_NEW_MOVE_CONFUSED_LINE.source).toBe('DRAFT_IMPL');
-    expect(YARIC_NEW_MOVE_CONFUSED_LINE.text).not.toMatch(/yaric/i);
+  it('baris "kok bisa?" di file data (R4: tiga varian bergilir), tanpa nama Yaric', () => {
+    expect(YARIC_NEW_MOVE_CONFUSED_LINE.source).toBe('R4');
+    expect(YARIC_NEW_MOVE_LINES).toHaveLength(3);
+    for (const l of YARIC_NEW_MOVE_LINES) expect(l.text).not.toMatch(/yaric/i);
+    const seen = [nextYaricNewMoveLine(), nextYaricNewMoveLine(), nextYaricNewMoveLine()].map(l => l.id);
+    expect(new Set(seen).size).toBe(3);
     expect(src('ui/components/NewMoveModal.ts')).not.toContain('Tanganku');
   });
 });

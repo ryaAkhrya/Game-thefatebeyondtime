@@ -93,6 +93,7 @@ export function buildWestRoad(): ForestMap {
       { id: 'west_to_aveloria', x: WEST_W - 22, y: 340, w: 22, h: 420 },
       { id: 'west_to_liora', x: 0, y: 340, w: 22, h: 420 },
       { id: 'cliff_enter', x: 966, y: 236, w: 90, h: 10 }, // R3e: naik ke Tebing Angin
+      { id: 'west_campfire', x: WEST_REST.x + 40, y: 340, w: 12, h: 420 }, // R4 (G7): pita melintang jalan di pos istirahat
     ],
   } as ForestMap;
 }

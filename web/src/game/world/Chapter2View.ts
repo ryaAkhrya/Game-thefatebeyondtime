@@ -36,7 +36,7 @@ function softFogTexture(scene: Phaser.Scene): string {
  * R3 sisa (D6): makam penjaga + dua catatan sumpah. Batu penanda patah & papan catatan = frame atlas Hutan Lama yang sudah ada;
  * pedang berkarat & bunga liar = grafik kode kecil. DRAFT (art R5).
  */
-function drawOathProps(scene: Phaser.Scene): void {
+function drawOathProps(scene: Phaser.Scene): Phaser.GameObjects.Graphics {
   const atlas = 'forest2_props';
   const has = (f: string): boolean => scene.textures.exists(atlas) && scene.textures.get(atlas).has(f);
   const meta = scene.cache.json.get(`${atlas}:meta`) as { frames: Record<string, { pivot: { y: number } }> } | undefined;
@@ -60,6 +60,12 @@ function drawOathProps(scene: Phaser.Scene): void {
   // papan catatan sumpah
   put('note_stand', note1.x, note1.y);
   put('note_stand', note2.x, note2.y, true);
+  // R4 (D6): seikat bunga segar di depan pedang — tampil sesudah Veyrath kalah (Chapter2View.apply)
+  const bouquet = scene.add.graphics().setPosition(grave.x + 6, grave.y + 4).setDepth(grave.y + 3).setVisible(false);
+  bouquet.fillStyle(0x2f5a2e); bouquet.fillRect(-1, -4, 1, 5); bouquet.fillRect(1, -5, 1, 6); bouquet.fillRect(3, -4, 1, 5);
+  bouquet.fillStyle(0xd8c070); bouquet.fillRect(-2, 0, 7, 1); // ikatan
+  for (const [fx, fy, c] of [[-2, -6, 0xf2d6e4], [1, -7, 0xffffff], [4, -6, 0xc9b6f0], [0, -5, 0xf6e27a]] as const) { bouquet.fillStyle(c); bouquet.fillRect(fx, fy, 2, 2); }
+  return bouquet;
 }
 
 /** Renderer only. All named sprites are the existing DRAFT atlases, with their original pivots. */
@@ -70,6 +76,7 @@ export class Chapter2View {
   private barricade?: { setVisible(value: boolean): unknown };
   private veyrathFog: Phaser.GameObjects.GameObject[] = [];
   private veyrathDormant = false;
+  private graveBouquet?: Phaser.GameObjects.Graphics;
   private followX = 684;
   private followY = 496;
   private joined = false;
@@ -106,10 +113,11 @@ export class Chapter2View {
       playState(this.torvan, 'c03', 'idle', 'right', true);
       this.veyrath = scene.add.sprite(VEYRATH_HOME.x, VEYRATH_HOME.y, VEYRATH_ENCOUNTER.key).setOrigin(0.5, VEYRATH_ENCOUNTER.pivotY / VEYRATH_ENCOUNTER.size).setDepth(296);
       this.barricade = new Forest2Barricade(scene); // palisade log pile, art in forest2Art.ts
-      drawOathProps(scene);
+      this.graveBouquet = drawOathProps(scene);
     }
   }
   apply(flags: Record<string, boolean>): void {
+    this.graveBouquet?.setVisible(!!flags[C2.veyrath]);
     this.joined = !!flags[C2.torvan];
     if (this.loaded.map.id === 'forest_2') {
       this.loaded.collision.setDynamic('torvan', this.joined ? null : footBox(684, 496));

@@ -22,19 +22,25 @@ describe('R2d §10.1: intro sinematik Veyrath', () => {
     const d = preset('c2_veyrath_intro');
     expect(validateGameStateData(d)).not.toBeNull();
     const actions = new Chapter2Story(stateOf(d)).trigger('forest2_veyrath');
-    expect(types(actions)).toEqual(['bossIntro:start', 'dialogue:R2D-VEYRATH', `flag:${C2.veyrathIntro}`, 'bossIntro:end', 'battle:veyrath']);
+    expect(types(actions)).toEqual(['bossIntro:start', 'dialogue:C2-07-INTRO', `flag:${C2.veyrathIntro}`, 'bossIntro:end', 'battle:veyrath']);
   });
   it('sesudah kalah: tanpa sinematik ulang, satu baris lalu battle', () => {
     const d = preset('c2_veyrath_intro'); d.flags[C2.veyrathIntro] = true;
     expect(validateGameStateData(d)).not.toBeNull();
-    expect(types(new Chapter2Story(stateOf(d)).trigger('forest2_veyrath'))).toEqual(['dialogue:R2D-VEYRATH-REPEAT', 'battle:veyrath']);
+    expect(types(new Chapter2Story(stateOf(d)).trigger('forest2_veyrath'))).toEqual(['dialogue:C2-07-REPEAT', 'battle:veyrath']);
   });
-  it('naskah mengikuti §10.1 dan berstatus DRAFT_IMPL', () => {
+  it('R4 (D6): intro = kanon C2-07 L001–L006 diselingi tiga ucapan zirah; naskah R4 disetujui GD', () => {
     expect(VEYRATH_TITLE).toEqual({ name: 'Veyrath', subtitle: 'Penjaga yang Tak Pulang' });
-    expect(R2D_VEYRATH_INTRO.nodes).toHaveLength(6);
-    for (const s of [R2D_VEYRATH_INTRO, R2D_VEYRATH_REPEAT, R2D_OATHGUARD_INTRO]) for (const n of s.nodes) expect(n.type === 'line' && n.source).toBe('DRAFT_IMPL');
-    const veyrathLines = R2D_VEYRATH_INTRO.nodes.filter(n => n.type === 'line' && n.label === 'Veyrath');
-    expect(veyrathLines).toHaveLength(2);
+    expect(R2D_VEYRATH_INTRO.nodes).toHaveLength(9);
+    const canon = R2D_VEYRATH_INTRO.nodes.filter(n => n.type === 'line' && n.source === 'DIALOGUE_EVENTS').map(n => n.id);
+    expect(canon).toEqual(['C2-07-L001', 'C2-07-L002', 'C2-07-L003', 'C2-07-L004', 'C2-07-L005', 'C2-07-L006']);
+    for (const s of [R2D_VEYRATH_INTRO, R2D_VEYRATH_REPEAT]) for (const n of s.nodes) expect(n.type === 'line' && ['DIALOGUE_EVENTS', 'R4'].includes(n.source)).toBe(true);
+    expect(R2D_VEYRATH_INTRO.nodes.filter(n => n.type === 'line' && n.label === 'Veyrath')).toHaveLength(3);
+    expect(JSON.stringify(R2D_VEYRATH_INTRO)).not.toMatch(/Varlgrim|segel/i);
+    // Oathguard: "???" sampai Velthia menyebut namanya (G5)
+    const o = R2D_OATHGUARD_INTRO.nodes;
+    expect(o[0]!.type === 'line' && o[0]!.label).toBe('???');
+    expect(o[1]!.type === 'line' && o[1]!.text).toContain('Oathguard');
   });
 });
 

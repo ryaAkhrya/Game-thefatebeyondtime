@@ -28,9 +28,9 @@ const lines: DialogueLine[] = ALL_CHAPTER1_SCRIPTS.flatMap((s) => s.nodes.filter
 describe('Data dialog Chapter I vs DIALOGUE_EVENTS.json', () => {
   const fromEvents = lines.filter((l) => l.source === 'DIALOGUE_EVENTS' || l.source === 'REUSE');
 
-  it('mencakup semua baris C1-01..C1-03 dari JSON (23 baris), tidak ada yang hilang', () => {
+  it('mencakup semua baris C1-01..C1-03 dari JSON (26 baris, R4), tidak ada yang hilang', () => {
     const wanted = events.filter((e) => ['C1-01', 'C1-02', 'C1-03'].includes(e.scene_id)).map((e) => e.line_id);
-    expect(wanted).toHaveLength(23);
+    expect(wanted).toHaveLength(26);
     const have = new Set(lines.map((l) => l.id));
     for (const id of wanted) expect(have.has(id), id).toBe(true);
   });

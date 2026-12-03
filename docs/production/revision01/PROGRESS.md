@@ -4,8 +4,8 @@
 > File ini adalah sumber kebenaran status revisi (6 Phase: R1–R6). Setiap AI yang mengeksekusi pekerjaan **wajib** memperbarui file ini sebelum/sesudah eksekusi dan memberi tahu user apa yang sedang dikerjakan.
 
 **Terakhir diperbarui:** 3 Desember 2026  
-**Phase aktif:** `R2 SELESAI (R2c, R2d, NPC Pengingat Jurus) · R3 SELESAI (R3a–R3e; F9 perluasan Liora ditunda ke R5) — di-commit & push atas instruksi GD (3 Des), review visual GD terbuka. Berikutnya: R4`  
-**Status keseluruhan:** `R1: DONE` · `R2: DONE (R2c/R2d/Pengingat Jurus selesai 3 Des)` · `R3: DONE kecuali F9 (ditunda ke R5) + sisa kecil di bawah` · `R4: PENDING` · `R5: PENDING (K1 = opsi a: tetap Phase 10, fix spesifik saja)` · `R6: PENDING`
+**Phase aktif:** `R4 IN_PROGRESS — R4a naskah draft (`R4_NASKAH_DRAFT.md`) menunggu persetujuan GD. R1–R3 selesai & di-push (F9 ditunda ke R5).`  
+**Status keseluruhan:** `R1: DONE` · `R2: DONE (R2c/R2d/Pengingat Jurus selesai 3 Des)` · `R3: DONE kecuali F9 (ditunda ke R5) + sisa kecil di bawah` · `R4: IN_PROGRESS (naskah disetujui, R4b implementasi)` · `R5: PENDING (K1 = opsi a: tetap Phase 10, fix spesifik saja)` · `R6: PENDING`
 
 > **Keputusan K1 ulang (Game Director, 2 Des 2026): opsi (a).** Semua cast tetap memakai sprite Phase 10. R5 hanya membenahi yang spesifik dikeluhkan: Derria (B2), Velthia battle blur (B7), warga code-drawn (B4), gerbang Aveloria (B5), plus Main Menu (B9/K10), frame lari (A2), palet outfit (H2), dan monster baru/elit (K5). **Tidak ada redraw cast penuh.**
 
@@ -25,7 +25,7 @@
 | **R1** | Mode Developer (lompat chapter/area + God Mode), bug cepat & fondasi (`A1, A3, B8, C1, C4, C7, E1, F1, F13, G6, H1`, seeded RNG) | `DONE` | Nambo tetap Phase 10 (pilot K1 ditolak) |
 | **R2** | Overhaul battle (`C2, C3, C5, C6, D1–D4`, **Gema Takdir** `K7`, **maks 3 jurus ala Pokémon** `K8`, `D7`, intro Veyrath `D6`) | `R2a DONE · R2b Gate 1 DONE` | Desain: `R2_BATTLE_DESIGN.md` (disetujui). Sisa: R2b poin 3–6, R2c latar per area/VFX, R2d intro boss |
 | **R3** | Dunia, peta, random encounter, interior, follower, aktivitas NPC, **naga jinak fast travel (`K11`)** | `PENDING` | — |
-| **R4** | Narasi & dialog (`G1–G5, G7, G8, K12, K13, D6 lore`) — draft dokumen dulu sebelum masuk kode | `PENDING` | — |
+| **R4** | Narasi & dialog (`G1–G5, G7, G8, K12, K13, D6 lore`) — draft dokumen dulu sebelum masuk kode | `IN_PROGRESS — R4a naskah DISETUJUI GD (3 Des); R4b implementasi berjalan` | `R4_NASKAH_DRAFT.md` |
 | **R5** | Art spesifik (`B2, B4, B5, B7`), redesign Main Menu `B9/K10`, frame lari, palette Derria `H2`, kroco baru + elit `K5=C` | `PENDING` | K1 = opsi (a): tidak ada redraw cast penuh |
 | **R6** | Polish Bab IV & Ending (`K3`), simulasi difficulty, playthrough QA bebas bug | `PENDING` | — |
 
@@ -333,4 +333,38 @@ Simulasi battle (harness R2, 200 seed): Veyrath dengan plafon (139 EXP, L3) perc
 Re-baseline penuh suite phase4–phase10 tetap dijadwalkan di R6.
 
 **Sisa terbuka / catatan untuk GD:** encounter liar Bab II opsional sepenuhnya (lihat di atas); Chronolith L5 ±98% percobaan pertama (sejak Phase 8, untuk R6); F9 Mode Developer masih aktif di build publik (R6); F9 perluasan Liora & art baru tetap R5.
+
+---
+
+## Phase R4 — Narasi & Dialog (Sesi 10, 3 Des 2026) — `IN_PROGRESS`
+
+**R4a · Naskah draft (dokumen saja, belum ada kode diubah).** File: `docs/production/revision01/R4_NASKAH_DRAFT.md`.
+- Cakupan: G1 (nada Yaric), G2 (C1-08 Velthia ±45 baris), G3 (Zira + teh di rumah), G4/K12 (batu nama + bisikan samar), G5/K13 (label `???` semua cast + ejaan Derria, audit titik perkenalan), G6 sisa (baris yang menyebut tujuan terang-terangan), G7 (api unggun Torvan di pos Jalan Barat + C2-09 diperluas), G8 (pass editorial Bab I–III), D6 lore Veyrath (intro digabung kanon C2-07 + penutup "boleh pulang"), lore naga.
+- Bab IV & Ending tidak disentuh (R6).
+- **Gate:** persetujuan GD atas naskah → baru R4b (implementasi: data dialog + `DIALOGUE_EVENTS.json`, flag `known.Cxx` + derivasi save lama, adegan teh interior Zira, api unggun, tes kesetaraan dialog diperbarui, playthrough otomatis).
+
+**Keputusan GD atas R4a (3 Des 2026):** (1) naskah disetujui seluruhnya; (2) api unggun yang terlewat karena Terbang diputar di gerbang selatan Aveloria (usulan Claude); (3) Velthia minta dipanggil "Velthia" di akhir C2-09: oke; (4) bunga misterius di makam: oke.
+
+**R4b · Implementasi — `DONE (menunggu review GD in-game)`.** Belum di-commit.
+
+| Item | Hasil | File |
+|---|---|---|
+| Data dialog | Naskah R4 masuk `DIALOGUE_EVENTS.json` root + salinan `aveloria/chapter2/chapter3.lines.json` (format file dipertahankan byte-per-byte untuk baris lama). 299 → 412 baris: 185 tetap, 114 diubah, 113 baru; Bab IV/Ending/toko identik. ID adegan tetap berurutan L001… | `DIALOGUE_EVENTS.json`, `dialogue/*.lines.json` |
+| G5/K13 label `???` | Baris bertanda `reveals` membuka label saat tampil (flag `known.C0x`, C01 = `identity.name_known`). Save lama: diturunkan dari flag progres (rantai Nambo→Talric→Azie→Velthia→Zira→Torvan). Derria: sapaan pertama selalu memperkenalkan diri. Oathguard `???` sampai disebut Velthia. Nama tampil "Derria"/"Kios Derria"; ID internal `derrria` (save `world.shops`) sengaja tidak diubah | `story/known.ts` (baru), `dialogue/reveals.ts` (baru), `dialogue/speaker.ts`, `ui/components/DialogueBox.ts`, `dialogue/types.ts`, `rpg/derrria.ts` |
+| G1/G8 nada | Bab I–III sesuai naskah (Nambo, Hollowling, Mournfang, gerbang, arsip, Bab II, tabel Bab III) | `chapter1.ts`, `firstHollowling.ts`, `mournfang.ts`, `chapter3.ts`, `r3Lines.ts` |
+| G2 Velthia | C1-08 = 51 baris kanon + narasi jendela/ketuk meja/penutup + pilihan flavor | `dialogue/aveloria.ts` |
+| G3 Zira | Salam di halaman (L001–013) → masuk Rumah Zira (InteriorScene mode `zira_tea`: Zira duduk di meja) → teh (L014–044, +3 baris naga bila Sayap Senja jinak) → flag `story.c2_zira` + toast Jurnal + autosave; dunia menyegarkan tujuan & pintu utara saat keluar | `chapter2.ts` (`c2ZiraTea`), `scenes/InteriorScene.ts`, `story/Chapter2Story.ts`, `scenes/WorldScene.ts` |
+| G4/K12 batu nama | Dua baris GD verbatim; label "Yaric" terbuka di baris kedua; bisikan samar = teks redup miring + `SFX_ECHO_MEMORY` pelan | `chapter2.ts`, `DialogueBox.ts` |
+| G6 sisa | Dua baris ulang Velthia tidak lagi menyebut tujuan | `Chapter2Story.ts` |
+| G7 | Api unggun di pos Jalan Barat (pita pemicu melintang jalan, sekali, flag `r4.c2_campfire`); cadangan di gerbang selatan Aveloria bila terlewat karena Terbang (keputusan GD); C2-09 diperluas 51 baris | `dialogue/r4Lines.ts` (baru), `world/westRoad.ts`, `story/westRoadStory.ts`, `Chapter2Story.ts` |
+| D6 Veyrath | Intro = kanon C2-07 L001–006 diselingi 3 ucapan zirah (skrip `C2-07-INTRO`); penutup "Kamu boleh pulang"; seikat bunga di makam (grafik kode) + dialog bunga misterius sekali (`r4.grave_flowers`) | `chapter2.ts`, `r2dLines.ts` (alias), `r3Lines.ts`, `world/Chapter2View.ts` |
+| Lore naga | Narasi pecahan "jam yang jatuh tapi masih berdetak"; Zira (kondisional); Torvan sekali saat pertama Terbang (`r4.torvan_flight`) | `r3Lines.ts`, `r4Lines.ts`, `WorldScene.ts` |
+| "Kok bisa?" | 3 varian bergilir | `r2bLines.ts`, `ui/components/NewMoveModal.ts` |
+| QA hook | `window.__tfbt.interior()`; autopilot berjalan keluar rumah lewat keset, cek flag api unggun & `known.*`, screenshot momen R4 | `src/main.ts`, `tests/e2e/r3-playthrough-qa.mjs`, `tests/e2e/r2d-qa.mjs` |
+
+**Verifikasi:** `npm --prefix web run verify` exit 0 — tsc 0 error, **78 file / 1693 test** (baru: `revision01-r4.test.ts` 18 tes; tes lama yang mengunci naskah lama diperbarui: aveloria, chapter2, dialogue-data, sprint1, revision01-r2b, revision01-r2d), build OK, privacy PASS 340 file. Playthrough otomatis Bab I–III tanpa preset `r3-playthrough-qa.mjs` **57/57 PASS** (588 s, 0 softlock; teh Zira `scene:zira_tea → flag:story.c2_zira`; 2 kandidat teleport = spawn awal Bab II & event naga, sudah ada sebelum R4).
+
+Run kedua playthrough (dengan screenshot momen R4) **57/57 PASS** (593 s); label tercatat persis sesuai naskah (mis. `C1-08-L001 ???` → `C1-08-L006 Velthia`, `C2-04-X007 ???` → `C2-04-X008 Yaric`, `C2-04-X003 Suara`). `r2d-qa.mjs` **8/8 PASS** (intro Veyrath gabungan). Screenshot review GD: `.dev-cache/test-artifacts/r3-playthrough/r4_*.png` (24 file).
+
+**Sisa/catatan untuk review:** (1) Narasi C1-08 "berdiri di dekat jendela, belum menoleh" belum dipentaskan — sprite Velthia tetap di meja menghadap pemain (bisa disesuaikan saat R5/R6 atau narasinya diganti). (2) Zira di dalam rumah memakai sprite eksplorasi berdiri (bukan pose duduk). **Catatan:** penyesuaian kecil naskah — baris Zira "satu di pojok itu" → "dua-duanya di halaman" (ukiran memang di halaman). Baris DRAFT Bab III yang diubah tetap bertanda sumber `DRAFT_IMPL` di kode (teks sudah R4).
 

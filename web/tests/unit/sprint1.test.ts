@@ -73,11 +73,15 @@ describe('Identitas Yaric: tidak bocor sebelum pengungkapan', () => {
     const first = story.interact('forest2_marker');
     expect(first.map(a => a.type === 'dialogue' ? a.script.id : a.type === 'setFlag' ? `flag:${a.flag}` : a.type)).toEqual(
       ['C2-04-STONE', 'C2-04-NAME-ECHO', `flag:${IDENTITY_FLAG}`, 'C2-04-NAME-FOUND', `flag:${C2.forest}`]);
+    // R4 (G4/K12): narasi → pikiran → dua baris klaim GD (label nama terbuka di baris kedua) → bisikan samar
     const echo = lines([C2_NAME_ECHO]);
-    expect(echo.find(l => l.id === 'C2-04-X004')!.speaker).toBe('C01');
-    expect(echo.map(l => speakerLabel(l, false))).toEqual(['', 'Suara', '']);
-    expect(lines([C2_NAME_FOUND]).map(l => speakerLabel(l, true))).toEqual([TRUE_NAME]);
-    for (const l of lines([C2_NAME_ECHO, C2_NAME_FOUND])) expect(l.source).toBe('DRAFT_IMPL');
+    expect(echo.map(l => speakerLabel(l, false))).toEqual(['', '', '???', TRUE_NAME]);
+    expect(echo.map(l => l.text).slice(2)).toEqual(['Yaric..? Nama yang bagus, kuambil saja sebagai identitasku.', 'Mulai sekarang, namaku Yaric, haha.']);
+    expect(echo[3]!.reveals).toBe('C01');
+    const found = lines([C2_NAME_FOUND]);
+    expect(found.map(l => speakerLabel(l, true))).toEqual(['', 'Suara', TRUE_NAME]);
+    expect(found.find(l => l.label === 'Suara')!.whisper).toBe(true);
+    for (const l of lines([C2_NAME_ECHO, C2_NAME_FOUND])) expect(l.source).toBe('R4');
     state.setFlag(IDENTITY_FLAG); state.setFlag(C2.forest);
     expect(story.interact('forest2_marker').map(a => a.type)).toEqual(['dialogue']); // ulang tidak mengulang pengungkapan
   });
