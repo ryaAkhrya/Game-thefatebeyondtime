@@ -8,6 +8,8 @@ import type { LoadedMap } from './forest1';
 import type { Interactable } from './Interaction';
 import { drawResident } from './residentArt';
 import { RESIDENT_ROUTES, RoutineWalker } from './residentRoutine';
+import { ActivityResident } from './ActivityResident';
+import { ACTIVITY_RESIDENTS } from './residentActivities';
 
 const ROW: Record<Facing, number> = { down: 0, left: 1, right: 2, up: 3 };
 export interface Actor { x: number; y: number; facing: Facing; entity: string; sprite: Phaser.GameObjects.Sprite; shadow: Phaser.GameObjects.Ellipse }
@@ -16,6 +18,8 @@ export interface Actor { x: number; y: number; facing: Facing; entity: string; s
 export class AveloriaView {
   private actors = new Map<string, Actor>();
   private residents: { graphic: Phaser.GameObjects.Graphics; id: string; x: number; y: number }[] = [];
+  /** R3 sisa (F7): warga beraktivitas (nyangkul, menimba, mengobrol, anak berlari). */
+  private activities: ActivityResident[] = [];
   private gate: Phaser.GameObjects.Image;
   private bell: Phaser.GameObjects.Image;
   private doorClosed: Phaser.GameObjects.Image;
@@ -46,6 +50,7 @@ export class AveloriaView {
       if (route) this.walkers.set(n.id, new RoutineWalker(route));
       loaded.collision.setDynamic(`resident:${n.id}`, footBox(n.x, n.y));
     }
+    for (const def of ACTIVITY_RESIDENTS.aveloria) this.activities.push(new ActivityResident(scene, def, loaded.collision, interactables));
   }
   apply(flags: Record<string, boolean>): void {
     const lioraExit = this.interactables.find(i => i.id === 'liora_exit');
@@ -94,6 +99,8 @@ export class AveloriaView {
   }
   /** Warga grafis Bab I disembunyikan (Bab III menggantinya dengan sprite warga krisis). */
   setResidentsVisible(visible: boolean): void {
+    for (const a of this.activities) a.setVisible(visible);
+    for (const it of this.interactables) if (this.activities.some(a => a.def.id === it.id)) it.enabled = visible;
     for (const r of this.residents) {
       r.graphic.setVisible(visible);
       this.loaded.collision.setDynamic(`resident:${r.id}`, visible ? footBox(r.x, r.y) : null);
@@ -114,6 +121,7 @@ export class AveloriaView {
       onComplete: () => { this.bell.setAngle(0); resolve(); } }));
   }
   update(time: number, busy: boolean, player?: { x: number; y: number }, deltaMs = 16): void {
+    for (const a of this.activities) if (a.graphic.visible) a.update(deltaMs, busy || this.evening, player);
     for (const n of this.residents) {
       const w = this.walkers.get(n.id);
       if (!w) continue;
@@ -132,6 +140,7 @@ export class AveloriaView {
   debug(): unknown {
     return { phase: this.phase, evening: this.evening, bellNumber: this.bellNumber, clock: '21:00', bellAngle: this.bell.angle,
       safeZone: true, npcs: Object.fromEntries([...this.actors].map(([id, n]) => [id, { x: n.x, y: n.y, facing: n.facing, texture: n.sprite.texture.key, originY: n.sprite.originY, anim: n.sprite.anims.currentAnim?.key ?? null }])),
-      citizens: this.residents.map(n => ({ id: n.id, working: !this.evening, x: Math.round(n.graphic.x), y: Math.round(n.graphic.y), walking: !!this.walkers.get(n.id)?.moving })) };
+      citizens: this.residents.map(n => ({ id: n.id, working: !this.evening, x: Math.round(n.graphic.x), y: Math.round(n.graphic.y), walking: !!this.walkers.get(n.id)?.moving })),
+      activities: this.activities.map(a => a.debug()) };
   }
 }

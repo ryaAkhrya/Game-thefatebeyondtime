@@ -5,6 +5,8 @@ import { AVELORIA_FROM_WEST, LIORA_FROM_WEST } from '../world/westRoad';
 import { DRAGON_TAMED } from '../world/flight';
 import { R3_DRAGON_MEET, R3_DRAGON_REST, R3_DRAGON_TAME } from '../dialogue/r3Lines';
 
+/** R3 sisa (F3): bungkusan pengelana di pos istirahat (1 Dupa Penolak, sekali). */
+export const WEST_REST_PACK_FLAG = 'r3.west_rest_pack';
 /** R3b (F3): flag peti cabang selatan Jalan Barat (sekali). */
 export const WEST_CHEST_FLAG = 'r3.west_chest';
 
@@ -24,6 +26,14 @@ export class WestRoadStory {
     if (id === 'west_sign') return say('R3-WEST-SIGN', 'Barat: Liora. Timur: Aveloria. Utara: Tebing Angin — "jangan naik saat angin senja."');
     if (id === 'west_chest') return this.has(WEST_CHEST_FLAG) ? [{ type: 'toast', text: 'Peti ini sudah kosong.' }]
       : [{ type: 'giveItem', item: 'potion', count: 2, flag: WEST_CHEST_FLAG }, { type: 'toast', text: 'Mendapat 2 Potion.' }];
+    // R3 sisa (F3): pos istirahat — memakai istirahat beranimasi yang sama dengan Hutan Lama/Benteng (bisa diulang)
+    if (id === 'west_rest') return [
+      ...say('R3-WEST-REST', 'Bara api unggun pengelana masih hangat. Duduk sebentar di bangku kayu…'),
+      { type: 'restParty' }, { type: 'toast', text: 'HP dan MP pulih.' },
+    ];
+    if (id === 'west_rest_pack') return this.has(WEST_REST_PACK_FLAG) ? [{ type: 'toast', text: 'Bungkusan itu sudah kosong.' }]
+      : [...say('R3-WEST-PACK', 'Bungkusan kain di samping api. Ada secarik catatan: "Untuk siapa pun yang lewat. Nyalakan kalau rumput mulai berisik."'),
+        { type: 'giveItem', item: 'warding_item', count: 1, flag: WEST_REST_PACK_FLAG }, { type: 'toast', text: 'Mendapat 1 Dupa Penolak.' }];
     if (id === 'cliff_view' && this.has(DRAGON_TAMED)) return [{ type: 'dialogue', script: R3_DRAGON_REST }];
     if (id === 'cliff_view') return say('R3-CLIFF', 'Angin di tebing ini berputar aneh. Ada bekas cakar besar di batu, dan sisik yang berkilau seperti senja.');
     return [];

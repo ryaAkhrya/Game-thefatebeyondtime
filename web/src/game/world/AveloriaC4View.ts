@@ -4,6 +4,7 @@ import { AveloriaView } from './AveloriaView';
 import type { AreaView3 } from './AreaView3';
 import type { LoadedMap } from './forest1';
 import type { Interactable } from './Interaction';
+import { ACTIVITY_IDS } from './residentActivities';
 import { npcInteractRect } from './aveloriaC4';
 import {
   C4_ATLAS, C4_AVE_ATLAS, C4_CRISIS_ATLAS, C4_FOCUS, C4_GATE_GUARD, C4_HIDE_AVE, C4_ITEMS, C4_NAMED, C4_OBJECTS, C4_RESIDENTS,
@@ -155,7 +156,7 @@ export class AveloriaC4View implements AreaView3 {
       }
     }
     // base.apply mengaktifkan kembali sebagian interaksi Bab I-II: matikan lagi (warga grafis lama, meja laporan, portal Liora, pintu istana)
-    for (const id of ['liora_exit', 'reports', 'palace_door', 'porter', 'vendor', 'sweeper', 'guard']) { const it = this.interactables.find(i => i.id === id); if (it) it.enabled = false; }
+    for (const id of ['liora_exit', 'reports', 'palace_door', 'porter', 'vendor', 'sweeper', 'guard', ...ACTIVITY_IDS.aveloria]) { const it = this.interactables.find(i => i.id === id); if (it) it.enabled = false; }
     this.syncInteractables();
     const stage = flags[C4.complete] ? 'complete' : flags[C4.returnSeen] ? 'seen' : 'arrived';
     this.setDusk(stage, !this.firstApply);

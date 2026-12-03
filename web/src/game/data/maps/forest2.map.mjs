@@ -29,6 +29,10 @@ export const FOREST2_EXTRA_SOLIDS = [
   { x: 1136, y: 340, w: 22, h: 10 }, // pecahan waktu (fragmen B)
   { x: 1105, y: 400, w: 14, h: 8 }, // papan "Jalan lama"
   { x: 944, y: 418, w: 22, h: 12 }, // batu pipih di bibir selatan jalur jaga
+  // R3 sisa (D6): makam penjaga & dua catatan sumpah (posisi = OATH_PROPS di world/chapter2Maps.ts)
+  { x: 632, y: 386, w: 32, h: 10 }, // makam penjaga (648,396)
+  { x: 469, y: 494, w: 14, h: 6 }, // catatan sumpah 1 (476,500)
+  { x: 893, y: 234, w: 14, h: 6 }, // catatan sumpah 2 (900,240)
 ];
 const FIXTURE_INTERACTABLES = [
   ['forest2_marker', 336, 504, 40, 32], ['torvan', 660, 480, 48, 40], ['forest2_second_marker', 880, 352, 48, 32], ['forest2_rest', 800, 344, 40, 32],

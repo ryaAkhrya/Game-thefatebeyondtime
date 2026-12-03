@@ -42,7 +42,7 @@ export interface GameStateData {
   storyBeat: 'C1-01' | 'C1-02' | 'C1-03' | 'C1-04' | 'C1-04-DONE' | 'C1-05' | 'C1-05-DONE' | 'SLICE-DONE' | 'C1-06' | 'C1-07' | 'C1-08' | 'C1-09' | 'C1-DONE'
     | 'C2-01' | 'C2-02' | 'C2-03' | 'C2-04' | 'C2-05' | 'C2-06' | 'C2-07' | 'C2-08' | 'C2-09' | 'C2-DONE' | C3Beat | C4Beat | 'M-01' | 'M-02' | 'M-03' | 'E-01' | 'GAME-DONE';
   /** Optional extension of v2: old saves have never opened a persistent shop. */
-  world: { forestWrapCount: number; shops?: Record<string, Record<string, number>>; lastChapter2EncounterSec?: number };
+  world: { forestWrapCount: number; shops?: Record<string, Record<string, number>>; lastChapter2EncounterSec?: number; /** R3 (F4): sisa langkah Dupa Penolak (tanpa field = tidak aktif). */ wardSteps?: number };
   playtimeSec: number;
 }
 
@@ -167,6 +167,8 @@ export function validateGameStateData(raw: unknown): GameStateData | null {
   if (!record(r.world) || !integer(r.world.forestWrapCount, 0, 1000000)) return null;
   const lastChapter2EncounterSec = r.world.lastChapter2EncounterSec;
   if (lastChapter2EncounterSec !== undefined && ((r.chapter !== 'II' && r.chapter !== 'III') || typeof lastChapter2EncounterSec !== 'number' || !Number.isFinite(lastChapter2EncounterSec) || lastChapter2EncounterSec < 0 || lastChapter2EncounterSec > (r.playtimeSec as number))) return null;
+  const wardSteps = r.world.wardSteps;
+  if (wardSteps !== undefined && !integer(wardSteps, 1, 999)) return null;
   if (!['C1-01', 'C1-02', 'C1-03', 'C1-04', 'C1-04-DONE', 'C1-05', 'C1-05-DONE', 'SLICE-DONE', 'C1-06', 'C1-07', 'C1-08', 'C1-09', 'C1-DONE', 'C2-01', 'C2-02', 'C2-03', 'C2-04', 'C2-05', 'C2-06', 'C2-07', 'C2-08', 'C2-09', 'C2-DONE', ...C3_BEATS, ...C4_BEATS, 'M-01', 'M-02', 'M-03', 'E-01', 'GAME-DONE'].includes(String(r.storyBeat))) return null;
   if ((r.area === 'forest_edge' || flags[FOREST_EDGE_FLAG] || flags[BOSS_CHECKPOINT_FLAG] || flags[MOURNFANG_FLAG]) && !flags[FIRST_HOLLOWLING_FLAG]) return null;
   if (flags['reward.mournfang.rpg'] && !flags[MOURNFANG_FLAG]) return null;
@@ -264,7 +266,7 @@ export function validateGameStateData(raw: unknown): GameStateData | null {
     ...(partyVitals ? { partyVitals } : {}),
     rpg,
     storyBeat: storyBeatFor(flags),
-    world: { forestWrapCount: r.world.forestWrapCount, ...(shops ? { shops } : {}), ...(lastChapter2EncounterSec !== undefined ? { lastChapter2EncounterSec } : {}) },
+    world: { forestWrapCount: r.world.forestWrapCount, ...(shops ? { shops } : {}), ...(lastChapter2EncounterSec !== undefined ? { lastChapter2EncounterSec } : {}), ...(wardSteps !== undefined ? { wardSteps: wardSteps as number } : {}) },
     playtimeSec: r.playtimeSec,
   };
 }
@@ -333,6 +335,8 @@ export class GameState {
 
   tick(seconds: number): void { if (this.data && Number.isFinite(seconds) && seconds > 0) this.data.playtimeSec += Math.min(seconds, 0.1); }
   setWrapCount(count: number): void { if (integer(count, 0, 1000000)) this.need().world.forestWrapCount = count; }
+  /** R3 (F4): sisa langkah Dupa Penolak; 0 menghapus field. */
+  setWardSteps(steps: number): void { const w = this.need().world; if (integer(steps, 1, 999)) w.wardSteps = steps; else delete w.wardSteps; }
 
   setPosition(x: number, y: number, facing: Facing, area?: AreaId): void {
     const d = this.need();

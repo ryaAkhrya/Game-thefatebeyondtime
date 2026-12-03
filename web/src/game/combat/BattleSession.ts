@@ -99,7 +99,7 @@ export class BattleSession {
     : this.encounter === 'fortress_riftborn' ? C4.fightCourt : this.encounter === 'fortress_gravorn' ? C4.fightHall : this.encounter === 'fortress_guardpost' ? C4.fightGuard
     : this.encounter === 'fortress_rift' ? C4.fightRift : this.encounter === 'fortress_aegis_trial' ? C4.aegisTrial : this.encounter === 'varlgrim' ? C4.varlgrim : FIRST_HOLLOWLING_FLAG; }
   private get reward(): Reward {
-    if (isWildEncounter(this.encounter)) return wildReward(this.encounter);
+    if (isWildEncounter(this.encounter)) return wildReward(this.encounter, { exp: this.checkpoint.rpg.characters.C01!.exp, flags: this.checkpoint.flags, chapter: this.checkpoint.chapter });
     return this.encounter === 'mournfang' ? MOURNFANG_REWARD : this.encounter === 'duo_tutorial' ? DUO_REWARD
       : this.encounter === 'forest2_patrol' ? PATROL_REWARD : this.encounter === 'veyrath' ? VEYRATH_REWARD
       : this.encounter === 'temple_oathguard' ? OATHGUARD_REWARD : this.encounter === 'temple_mixed' ? TEMPLE_MIXED_REWARD : this.encounter === 'chronolith' ? CHRONOLITH_REWARD

@@ -158,6 +158,9 @@ function boot(): void {
     qa: new URLSearchParams(location.search).has('qa')
       ? {
         teleport: (x: number, y: number) => (game.scene.getScene('WorldScene') as import('./game/scenes/WorldScene').WorldScene).qaTeleport(x, y),
+        // R3 sisa: autopilot playthrough (hanya baca; berjalan tetap dengan tombol)
+        grid: (cell = 8) => (game.scene.getScene('WorldScene') as import('./game/scenes/WorldScene').WorldScene).qaGrid(cell),
+        mapInfo: () => (game.scene.getScene('WorldScene') as import('./game/scenes/WorldScene').WorldScene).qaMap(),
         encounter: () => {
           services.checkpoints.reset();
           services.gameState.startNewGame();

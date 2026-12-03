@@ -267,7 +267,7 @@ QA R3b: unit `revision01-r3b.test.ts` 6/6; browser `r3-qa.mjs` 16/16 (termasuk j
 
 **Catatan regresi:** suite e2e lama per-phase (phase4–phase10) mengunci perilaku yang sengaja diubah R3 (mis. Mournfang sudah berdiri di peta, papan "Ke Liora" langsung ke Liora, teleport laporan Bab II). Suite revisi (`r1`, `r2b-gate1/2`, `r2c`, `r2d`, `r2-reminder`, `r3`) adalah acuan aktif; re-baseline suite lama dijadwalkan di R6.
 
-### Sisa kecil R3 (ditemukan saat membaca ulang analisis sebelum commit; BELUM dikerjakan)
+### Sisa kecil R3 (ditemukan saat membaca ulang analisis sebelum commit) — dikerjakan di Sesi 9, lihat bagian berikut (F9 dev mode di build publik tetap terbuka → R6)
 - A2: partikel debu saat lari.
 - F3: pos istirahat di Jalan Barat.
 - F4: item penolak encounter (`warding_item`) dan simulasi kurva EXP dengan encounter liar.
@@ -275,4 +275,62 @@ QA R3b: unit `revision01-r3b.test.ts` 6/6; browser `r3-qa.mjs` 16/16 (termasuk j
 - Gate R3 "playthrough Bab I–III tanpa teleport": belum ada playthrough utuh dari awal sampai akhir; QA baru per fitur.
 - Regresi browser Bab IV & Ending sesudah R2/R3 belum dijalankan (unit test lulus).
 - Mode Developer (F9) masih aktif di build publik.
+
+
+## R3 sisa (Sesi 9, 3 Des 2026, Claude Code) — `DONE` (di-commit & push atas instruksi GD 3 Des, review visual GD masih terbuka)
+
+Instruksi GD: kerjakan sisa R3 (A2 debu lari, F3 pos istirahat, F4 `warding_item` + simulasi EXP, F7 variasi warga, D6 prop foreshadowing Veyrath), lalu playthrough Bab I–III otomatis dan regresi Bab IV/Ending. F9 & art baru tetap R5. Tidak commit/push.
+
+### Kode (langkah 1–5) — `DONE`, `verify` hijau (akhir sesi: 77 file / 1672 tes, build OK, privacy PASS)
+| Item | Hasil | File |
+|---|---|---|
+| A2 debu lari | Kepulan 2–3 blok piksel tiap ±18 px saat lari, warna menurut permukaan (tanah/rumput/batu), maks 36 partikel hidup. Pemain, follower generik, Torvan (Hutan Lama), Velthia (Benteng). Snap/teleport tidak memancarkan | `world/runDust.ts` (baru), `scenes/WorldScene.ts`, `world/{PartyFollowers,Chapter2View,FortressView}.ts` |
+| F3 pos istirahat | Pelataran tanah di utara jalan Jalan Barat (600,446), di luar zona rumput: api unggun berkedip + bara (grafik kode), bangku kayu tumbang & tunggul (atlas hutan), alas tidur (atlas Hutan Lama). **Beristirahat** = istirahat beranimasi yang sudah ada (bisa diulang, semua anggota). **Bungkusan pengelana** = 1 Dupa Penolak sekali (flag `r3.west_rest_pack`) | `world/westRoad.ts`, `world/westRestArt.ts` (baru), `story/westRoadStory.ts`, `rpg/party.ts` (`restOnWestRoad`) |
+| F4 `warding_item` | **Dupa Penolak** (DRAF: 120 langkah, beli 15/jual 7). Dipakai dari Tas untuk seluruh party; menahan encounter liar, tidak memengaruhi battle cerita. Sisa langkah berkurang hanya saat berjalan di zona rumput yang aktif, toast saat habis. Disimpan opsional `world.wardSteps` (1..999, schema tetap 2; save lama sah). Dijual Derria (stok awal 3; save lama dengan stok tersimpan ikut mendapat 3 sekali) + 1 di pos istirahat | `rpg/warding.ts` (baru), `rpg/{definitions,inventory,actions,derrria}.ts`, `systems/GameState.ts`, `scenes/RpgMenuScene.ts`, `scenes/WorldScene.ts` |
+| F4 simulasi EXP | Lihat tabel di bawah. Hasil: tanpa pembatas, jalur realistis membawa party ke ±L6 di akhir Bab II dan L9 sebelum Varlgrim. **Plafon EXP liar per tahap** (EXP liar tidak pernah mendorong melewati plafon; hadiah naskah tetap boleh): Bab I 48, Bab II sebelum Veyrath 93, sesudah Veyrath 234 | `world/wildEncounters.ts` (`WILD_EXP_CEILING`, `wildReward(id, {exp,flags,chapter})`), `combat/BattleSession.ts` |
+| F7 aktivitas warga | Aveloria (5): tukang kebun nyangkul di petak istana, penimba di sumur plaza, dua warga ngobrol berpasangan (gelembung "…" bergiliran), anak berlari. Liora (6): pekerja ladang nyangkul, penimba sumur, pasangan ngobrol, dua anak berkejaran. Pose grafik kode baru di `residentArt.ts` (cangkul naik/turun/istirahat, tarik tali/ember, gestur, anak skala 0,72). Diam saat adegan/malam lonceng/pemain mendekat. Bisa diajak bicara (DRAFT_IMPL). Disembunyikan & nonaktif di Aveloria krisis (Bab III) dan Bab IV | `world/residentActivities.ts`, `world/ActivityResident.ts` (baru), `world/{residentArt,AveloriaView,Chapter2View,aveloria,chapter2Maps,aveloriaC4,AveloriaC4View}.ts`, `story/{AveloriaStory,Chapter2Story}.ts` |
+| D6 foreshadowing Veyrath | Hutan Lama, sebelum boss: **makam penjaga** di tikungan Torvan (penanda patah diperkecil + pedang berkarat + bunga liar), **catatan sumpah #1** di jalur penebang, **#2** di jalur jaga lama (sebelum pemicu Veyrath, dengan goresan penebang "Jangan dekati zirah di ujung jalan"). Bila Torvan sudah bergabung, makam memicu legenda "penjaga yang nggak pernah pulang" (benih baris Torvan di intro Veyrath). Teks DRAFT_IMPL, tidak menyinggung Varlgrim | `world/chapter2Maps.ts` (`OATH_PROPS`), `data/maps/forest2.map.mjs` (solid), `world/Chapter2View.ts`, `dialogue/r3Lines.ts`, `story/Chapter2Story.ts` |
+
+**Simulasi EXP (level Yaric; `tests/unit/revision01-r3-sisa.test.ts`)**
+
+| Skenario | pra-Mournfang | pra-Veyrath | akhir Bab II (EXP) | pra-Chronolith | akhir Bab III | pra-Varlgrim | pasca |
+|---|---|---|---|---|---|---|---|
+| Tanpa encounter liar (jalur wajib) | 2 | 3 | 4 (183) | 4 | 6 | 7 | 9 |
+| Realistis (±13 liar Bab I–II + semua opsional, benteng minimum) | 2 | 3 | 4 (234) | 5 | 7 | 8 | 9 |
+| Grinding 20× tiap segmen + semua opsional + benteng penuh | 2 | 3 | 4 (234) | 5 | 7 | 9 | 10 |
+
+Simulasi battle (harness R2, 200 seed): Veyrath dengan plafon (139 EXP, L3) percobaan pertama 87% = sama dengan jalur lama; **sebelum plafon diturunkan**, Veyrath L4 = 95,5% (di atas target R2 75–90%), karena itu plafon pra-Veyrath 93. Chronolith dengan plafon (284 EXP, L5) 98,5% = sama dengan jalur lama semua-opsional (251 EXP, L5). **Catatan untuk R6:** Chronolith pada L5 sudah ±98% percobaan pertama sejak Phase 8 (bukan akibat encounter liar). Pra-Varlgrim L9 hanya pada grinding + benteng penuh; PROGRESSION_LEVEL10 mencatat Varlgrim diverifikasi di L9. Laporan: `.dev-cache/r2-balance-overlevel.json`.
+
+**Penyesuaian tes (bukan perubahan perilaku):** `tests/unit/helpers/fakeScene.ts` ditambah `setScale/clear/fillTriangle/fillRoundedRect` (mock scene untuk view krisis/Bab IV yang kini membuat warga beraktivitas); solid makam/catatan dimasukkan ke salinan geometri `forest2.map.mjs` (dikunci `forestart.test.ts`). Tes baru: `revision01-r3-sisa.test.ts` (18), kasus "kelewat level" di `r2-balance.test.ts` (2).
+
+### Perbaikan dari playthrough & review screenshot (Sesi 9)
+| Temuan | Jenis | Perbaikan |
+|---|---|---|
+| Handoff Bab III → IV melempar `GameState: data tidak valid` bila pemain pernah melawan **patroli opsional Hutan Lama** (atau `duo_tutorial`): `world.lastChapter2EncounterSec` terbawa ke Bab IV, padahal validasi save hanya mengizinkannya di Bab II–III → game macet di layar akhir Bab III | **Bug sungguhan** (sejak Phase 8, bukan akibat R3) | `rpg/party.ts` `enterChapter4` membuang penanda itu; tes regresi di `revision01-r3-sisa.test.ts` |
+| Pemicu `forest2_west_exit` (pulang Hutan Lama → Liora) hanya 10 px; kaki baru bisa berdiri di x≥104 → zona sentuh 2 px | Bug rawan (pemain yang menahan ← tetap lolos, tapi sangat sempit) | Lebar 10 → 20 px (`world/chapter2Maps.ts`); titik muncul x=152 tetap di luar pemicu |
+| Ujung bangku kayu menutupi api unggun di pos istirahat | Visual | Kayu digeser 46 px ke kiri (`world/westRoad.ts`) |
+
+### QA (langkah 6–7) — `DONE`
+**Playthrough otomatis Bab I–III** (`tests/e2e/r3-playthrough-qa.mjs`, port 4211; autopilot BFS di grid pijakan + panah/Shift, battle diselesaikan hook `battleWin`, **tanpa preset dan tanpa teleport QA**). Laporan: `.dev-cache/test-artifacts/r3-playthrough/report.json`, screenshot per tonggak di folder yang sama.
+- Hasil run akhir sebelum perbaikan handoff: **53/53 langkah cerita lolos** dari layar judul sampai `chapter.3_complete` (±9 menit waktu nyata). Dua FAIL meta: "softlock" di layar akhir Bab III dan pageerror `data tidak valid` → keduanya bug handoff di atas (sudah diperbaiki). **Playthrough ulang sesudah perbaikan (build akhir): 55/55 PASS** — 53/53 langkah, 0 softlock, 0 error konsol, handoff Bab IV berjalan (±8,7 menit).
+- **Softlock:** tidak ada selain bug handoff di atas. Semua perpindahan area dilakukan dengan berjalan (Aveloria → Jalan Barat → Liora → Hutan Lama → kembali → Aveloria → Kuil).
+- **Teleport (lompatan posisi >80 px tanpa ganti area):** 3 kandidat, semuanya wajar: `city_bells` (pergantian Bab I → II, pemain dipindah ke arsip), `cliff_enter` (cutscene penjinakan naga menggeser pemain ±89 px), satu `walk` di Aveloria 83 px (pintu interior/kamera); run akhir: satu `walk` 51 px di Hutan Bab I tepat setelah pemicu jalur semak (`story.c1_loop`) — kemungkinan jeda sampling autopilot saat pemicu, perlu dilihat sekilas saat review GD. Tidak ada teleport laporan Bab II.
+- **Rate encounter liar:** 1–2 encounter di rumput hutan Bab I (±24–26 langkah rumput per encounter = wajar). **Nol encounter di Jalan Barat dan Hutan Lama** karena autopilot (seperti pemain yang terburu-buru) berjalan di jalan tanah, sedangkan rumput tinggi ada di luar jalan. Ini sesuai desain R3a (rumput = opsional), tetapi berarti pemain yang tidak menjelajah tidak bertemu monster liar sama sekali di Bab II → **untuk keputusan GD/R6:** tambah petak rumput yang memotong jalan atau biarkan opsional. Simulasi EXP sudah menghitung kedua kasus.
+- Autopilot: kegagalan awal semuanya masalah skrip, bukan game (grid di-cache sebelum gerbang terbuka; salinan peti di balik titik wrap lorong berulang; pemicu tepi 2 px; pemicu yang sudah diinjak saat dunia sibuk) — sudah ditangani di skrip.
+
+**QA fitur R3 sisa** (`tests/e2e/r3-sisa-qa.mjs`, port 4212, 1920×1080): **22/22 PASS** (debu jalan vs lari, debu memudar, debu Jalan Barat; pos istirahat & bungkusan sekali; istirahat beranimasi; Dupa Penolak 120 langkah, tanpa encounter, berkurang hanya di rumput; 5 warga Aveloria & 6 Liora beraktivitas, pose berganti, anak berlari, bisa diajak bicara; makam + legenda Torvan, catatan #1/#2; tanpa error konsol). Screenshot diperiksa manual: `.dev-cache/test-artifacts/r3-sisa/`.
+
+**Suite browser aktif** (dari root, sesudah build): r1-qa 8/8, r2b-gate1-qa 17/17, r2b-gate2-qa 49/49, r2c-qa 45/45, r2d-qa 8/8, r2-reminder-qa 23/23, r3-qa 22/22 → **172/172 PASS**, tanpa error konsol. Log: `.dev-cache/test-artifacts/suites/`.
+
+**Regresi Bab IV & Ending** (suite lama; dijalankan dari `web/` dengan `E2E_URL` ke `vite preview` port 5173):
+| Suite | Hasil | Klasifikasi |
+|---|---|---|
+| phase9 (Modern Interlude, Epilog, kredit) | 90/90 PASS | — |
+| phase10 (revisi cast, ending pacing) | 52/52 PASS | — |
+| ending-preview | 9/9 PASS (harus memakai **dev server**: `?preview=ending` sengaja hanya aktif di dev; di build produksi tes timeout) | Catatan cara jalan, bukan bug |
+| phase8 (Bab IV) | 101 PASS / 10 FAIL apa adanya | **Tes usang:** (1) `finishBattle` hanya menekan Enter sekali, padahal layar hasil R2b punya beberapa langkah (EXP/naik level/jurus baru) → 9 skenario berikutnya ikut gagal berantai; (2) cek `skills.length`/"membelanjakan poin jurus" — sistem poin jurus dihapus (K8); (3) cek garis tanah boss 1920 — panggung battle diganti di R2c. (4) cek "boss berdiri di garis tanah": rumus `footY` di debug memakai ukuran sel (termasuk padding), sedangkan sejak R2c sprite diletakkan menurut kaki terukur — screenshot `p8_varlgrim_intro.png` menunjukkan Varlgrim & Yaric menapak di garis yang sama. **Verifikasi alur (salinan sementara, sudah dihapus):** dengan `finishBattle` menekan Enter sampai dunia + tanpa cek poin jurus → 136 PASS (Gerbang Luar, puzzle segel, uji Perlindungan, koridor, checkpoint hijau); strategi battle lama phase8 kalah 3× melawan Varlgrim (stat Varlgrim dinaikkan di R2a; harness unit `smartC4` yang sudah diselaraskan tetap menang) → **perlu playtest manusia Varlgrim di R6**. Dengan Varlgrim diselesaikan `battleWin` → 148 PASS: Heart of Time dua pengunci, ingatan Aveloria C4-05, pengungkapan Torvan, C4-07 verbatim, kembali ke Aveloria pascaruntuh semuanya hijau. **Tidak ada bug sungguhan Bab IV/Ending yang ditemukan.** |
+
+Re-baseline penuh suite phase4–phase10 tetap dijadwalkan di R6.
+
+**Sisa terbuka / catatan untuk GD:** encounter liar Bab II opsional sepenuhnya (lihat di atas); Chronolith L5 ±98% percobaan pertama (sejak Phase 8, untuk R6); F9 Mode Developer masih aktif di build publik (R6); F9 perluasan Liora & art baru tetap R5.
 

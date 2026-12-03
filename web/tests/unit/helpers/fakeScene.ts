@@ -27,6 +27,12 @@ export class FakeObj {
   fillStyle(): this { return this; }
   fillRect(): this { return this; }
   fillEllipse(): this { return this; }
+  // R3 sisa (F7): warga beraktivitas menggambar ulang pose & dicerminkan lewat skala; gelembung bicara
+  scaleX = 1; scaleY = 1;
+  setScale(x: number, y?: number): this { this.scaleX = x; this.scaleY = y ?? x; return this; }
+  clear(): this { return this; }
+  fillTriangle(): this { return this; }
+  fillRoundedRect(): this { return this; }
   destroy(): void { this.destroyed = true; }
   get active(): boolean { return !this.destroyed; }
 }

@@ -7,6 +7,7 @@ import { FOREST2_EXTRA_SOLIDS } from '../data/maps/forest2.map.mjs';
 import { LIORA_ITEMS, decorSolids } from '../data/maps/town.layout.mjs';
 import { drawTown } from './townArt';
 import { INTERIORS, doorInteractableId, doorRect } from './interiors';
+import { ACTIVITY_RESIDENTS } from './residentActivities';
 
 /** DRAFT layout: a lived-in village and an observed, branching woodland. 32 px map grid. */
 const VILLAGE_SOLIDS: Rect[] = [
@@ -40,6 +41,8 @@ export function buildLiora(): ForestMap {
     { id: 'drying_worker', kind: 'npc', verb: 'Bicara', x: 328, y: 452, w: 40, h: 36 },
     { id: 'liora_to_forest', kind: 'sign', verb: 'Ke Hutan 2', x: 460, y: 112, w: 40, h: 24 },
     { id: 'liora_to_city', kind: 'sign', verb: 'Ke Aveloria', x: 460, y: 624, w: 40, h: 24 },
+    // R3 sisa (F7): warga beraktivitas
+    ...ACTIVITY_RESIDENTS.liora.map(n => ({ id: n.id, kind: 'npc' as const, verb: 'Bicara', x: n.x - 12, y: n.y - 14, w: 24, h: 28 })),
     // R3c (K9): semua rumah Liora bisa dimasuki
     ...INTERIORS.filter(d => d.area === 'liora').map(d => ({ id: doorInteractableId(d.id), kind: 'object' as const, verb: 'Masuk', ...doorRect(d) })),
   ];
@@ -52,6 +55,17 @@ export function loadLiora(): LoadedMap {
   return { map, footRects: VILLAGE_SOLIDS, interactables: map.interactables.map(i => ({ ...i })),
     collision: new CollisionMap(map.width, map.height, map.walkable, VILLAGE_SOLIDS) };
 }
+/**
+ * R3 sisa (D6, R2_BATTLE_DESIGN §10.1): foreshadowing Veyrath sebelum boss — makam penjaga di tikungan Torvan dan dua potongan
+ * catatan sumpah (jalur penebang, jalur jaga lama sebelum pemicu Veyrath). Prop memakai atlas Hutan Lama + pedang grafik kode.
+ * Teks DRAFT_IMPL (naskah final R4); tidak menyinggung Varlgrim.
+ */
+export const OATH_PROPS = {
+  grave: { x: 648, y: 396 },
+  note1: { x: 476, y: 500 },
+  note2: { x: 900, y: 240 },
+} as const;
+/** Jejak kakinya ada di FOREST2_EXTRA_SOLIDS (data/maps/forest2.map.mjs, sumber geometri bersama). */
 export function buildForest2(): ForestMap {
   const m = base('forest_2', 1280, 768, { ...FOREST2_SPAWN });
   m.walkable = [
@@ -74,9 +88,13 @@ export function buildForest2(): ForestMap {
     { id: 'fragment_b', kind: 'object', verb: 'Periksa fragmen', x: 1128, y: 320, w: 40, h: 32 },
     { id: 'forest2_return', kind: 'sign', verb: 'Ke Liora', x: 112, y: 544, w: 40, h: 32 },
     { id: 'forest2_to_city', kind: 'sign', verb: 'Kembali melapor', x: 1080, y: 384, w: 64, h: 32 },
+    // R3 sisa (D6): foreshadowing Veyrath
+    { id: 'oath_grave', kind: 'object', verb: 'Periksa makam', x: OATH_PROPS.grave.x - 24, y: OATH_PROPS.grave.y - 20, w: 48, h: 36 },
+    { id: 'oath_note_1', kind: 'object', verb: 'Baca catatan', x: OATH_PROPS.note1.x - 18, y: OATH_PROPS.note1.y - 16, w: 36, h: 32 },
+    { id: 'oath_note_2', kind: 'object', verb: 'Baca catatan', x: OATH_PROPS.note2.x - 18, y: OATH_PROPS.note2.y - 16, w: 36, h: 32 },
   ];
   m.triggers = [
-    { id: 'forest2_west_exit', x: 96, y: 480, w: 10, h: 160 }, // R3b: kembali ke Liora dengan berjalan ke barat
+    { id: 'forest2_west_exit', x: 96, y: 480, w: 20, h: 160 }, // R3b: kembali ke Liora dengan berjalan ke barat (R3 sisa: lebar 10→20, kaki baru bisa berdiri di x≥104)
     { id: 'forest2_shadow', x: 264, y: 488, w: 56, h: 144 },
     { id: 'forest2_tutorial', x: 768, y: 456, w: 96, h: 184 },
     { id: 'forest2_veyrath', x: 944, y: 208, w: 48, h: 240 },
@@ -85,7 +103,7 @@ export function buildForest2(): ForestMap {
 }
 export function loadForest2(): LoadedMap {
   const map = buildForest2();
-  const solids: Rect[] = [...FOREST_SOLIDS, ...FOREST2_EXTRA_SOLIDS]; // + kaki prop dekoratif Hutan 2 (forest2.map.mjs)
+  const solids: Rect[] = [...FOREST_SOLIDS, ...FOREST2_EXTRA_SOLIDS]; // + kaki prop dekoratif Hutan 2 + makam/catatan sumpah R3 (forest2.map.mjs)
   return { map, footRects: solids, interactables: map.interactables.map(i => ({ ...i })),
     collision: new CollisionMap(map.width, map.height, map.walkable, solids) };
 }

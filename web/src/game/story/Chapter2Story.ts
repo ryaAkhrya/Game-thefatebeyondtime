@@ -5,7 +5,9 @@ import { C2 } from './chapter2Flags';
 import { WestRoadStory } from './westRoadStory';
 import { WEST_FROM_AVELORIA, WEST_FROM_LIORA } from '../world/westRoad';
 import { MOVE_REMINDER_ID } from './moveReminderStory';
+import { ACTIVITY_IDS, activityDef } from '../world/residentActivities';
 import { R2D_VEYRATH_INTRO, R2D_VEYRATH_REPEAT } from '../dialogue/r2dLines';
+import { R3_OATH_GRAVE, R3_OATH_GRAVE_TORVAN, R3_OATH_NOTE_1, R3_OATH_NOTE_2 } from '../dialogue/r3Lines';
 import { IDENTITY_FLAG } from './identity';
 import { C2_AZIE, C2_DUO_INTRO, C2_DUO_OUTRO, C2_FAREWELL, C2_FRAGMENT_A, C2_FRAGMENT_B,
   C2_NAME_ECHO, C2_NAME_FOUND, C2_RECORDS, C2_RETURN, C2_SHADOW, C2_STONE, C2_TORVAN, C2_VEYRATH_OUTRO, C2_ZIRA, c2Draft } from '../dialogue/chapter2';
@@ -89,7 +91,7 @@ export class Chapter2Story {
     }
     if (id === 'liora_exit') return this.has(C2.farewell) ? [{ type: 'changeArea', area: 'west_road', at: { ...WEST_FROM_AVELORIA } }]
       : [{ type: 'toast', text: 'Bicara dengan Azie dan Velthia sebelum berangkat.' }];
-    if (id === 'derrria' || id === 'city_sign' || id === 'palace_door' || ['porter', 'vendor', 'sweeper', 'guard', 'talric', MOVE_REMINDER_ID].includes(id) || id.startsWith('door_')) return new AveloriaStory(this.state).interact(id);
+    if (id === 'derrria' || id === 'city_sign' || id === 'palace_door' || ['porter', 'vendor', 'sweeper', 'guard', 'talric', MOVE_REMINDER_ID, ...ACTIVITY_IDS.aveloria].includes(id) || id.startsWith('door_')) return new AveloriaStory(this.state).interact(id);
     return [];
   }
   private village(id: string): StoryAction[] {
@@ -99,6 +101,7 @@ export class Chapter2Story {
     if (id === 'carving_a') return say('C2-CARVING-A', 'Ukiran pertama: garis retak menembus lambang tua. Tepi kayunya diperbaiki berulang kali.');
     if (id === 'carving_b') return say('C2-CARVING-B', 'Ukiran kedua: dua jalur mendekat, tetapi bagian tengahnya sudah aus.');
     if (id === 'village_guard') return say('C2-GUARD', this.has(C2.zira) ? 'Zira mengizinkanmu lewat? Ikuti batu penanda, jangan jejak penebang yang baru.' : 'Surat ratu itu cukup. Zira biasanya memperbaiki bingkai di tengah desa.', 'Penjaga desa');
+    if (ACTIVITY_IDS.liora.includes(id)) { const a = activityDef(id)!; return say(`R3-RESIDENT-${id}`, a.lines[0], a.role); } // R3 sisa (F7), DRAFT_IMPL
     if (id === 'drying_worker') return say('C2-WORKER', 'Kayu ini dijemur untuk bingkai Zira. Yang lembap kusisihkan agar tidak merusak ukiran.', 'Pekerja kayu');
     if (id === 'liora_to_forest') return this.has(C2.zira) ? [{ type: 'changeArea', area: 'forest_2' }] : [{ type: 'toast', text: 'Temui Zira dulu.' }];
     if (id === 'liora_to_city') return [{ type: 'changeArea', area: 'west_road', at: { ...WEST_FROM_LIORA } }];
@@ -113,6 +116,11 @@ export class Chapter2Story {
       : say('C2-05-BLOCKED', 'Batu penanda di barat masih perlu diperiksa.');
     if (id === 'forest2_second_marker') return this.has(C2.secondMarker) ? say('C2-MARKER-REPEAT', 'Bekas penanda ini lebih tua dari jejak penebang di selatan.')
       : [{ type: 'dialogue', script: { id: 'C2-MARKER-SECOND', nodes: [c2Draft('C2-MARKER-X001', 'Dua garis pada batu ini berhenti sebelum lambang yang tertutup lumut. Jalan lama berbelok ke timur.')] } }, { type: 'setFlag', flag: C2.secondMarker }];
+    // R3 sisa (D6): foreshadowing Veyrath (bisa dibaca kapan saja; tanpa flag cerita)
+    if (id === 'oath_grave') return this.has(C2.torvan) && !this.has(C2.veyrath)
+      ? [{ type: 'dialogue', script: R3_OATH_GRAVE }, { type: 'dialogue', script: R3_OATH_GRAVE_TORVAN }] : [{ type: 'dialogue', script: R3_OATH_GRAVE }];
+    if (id === 'oath_note_1') return [{ type: 'dialogue', script: R3_OATH_NOTE_1 }];
+    if (id === 'oath_note_2') return [{ type: 'dialogue', script: R3_OATH_NOTE_2 }];
     if (id === 'forest2_rest') return [{ type: 'restParty' }, { type: 'toast', text: 'HP dan MP party pulih.' }];
     if (id === 'forest2_patrol') {
       if (!this.has(C2.tutorial)) return [{ type: 'toast', text: 'Jejak ini mengarah ke jalan yang belum aman.' }];

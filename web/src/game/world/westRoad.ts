@@ -18,6 +18,9 @@ export const AVELORIA_FROM_WEST = { x: 640, y: 1320, facing: 'up' } as const;
 export const LIORA_FROM_WEST = { x: 480, y: 616, facing: 'up' } as const;
 export const WEST_CHEST = { x: 600, y: 884 } as const;
 export const CLIFF_SPOT = { x: 1008, y: 132 } as const;
+/** R3 sisa (F3): pos istirahat — api unggun di pelataran tanah kecil utara jalan, di antara zona rumput barat & selatan. */
+export const WEST_REST = { x: 600, y: 446 } as const;
+export const WEST_REST_PACK = { x: 636, y: 432 } as const;
 /** R3e: tempat Sayap Senja duduk di dataran tebing (pivot kaki). */
 export const DRAGON_REST = { x: 1040, y: 150 } as const;
 
@@ -26,6 +29,7 @@ export const WEST_ROAD_PATHS: readonly { pts: readonly (readonly [number, number
   { pts: [[1920, 560], [1560, 560], [1340, 482], [1010, 470], [700, 540], [380, 520], [0, 472]], width: 64 },
   { pts: [[1010, 470], [1010, 330], [1008, 200]], width: 44 },
   { pts: [[700, 540], [620, 640], [600, 860]], width: 40 },
+  { pts: [[600, 512], [600, 456]], width: 92 }, // R3 sisa (F3): pelataran pos istirahat
 ];
 
 const TREE_TOP: MapProp['type'][] = ['tree_a', 'tree_pine', 'tree_b', 'tree_fir', 'tree_c', 'tree_twin', 'tree_birch'];
@@ -52,6 +56,8 @@ function props(): MapProp[] {
   for (const [t, x, y] of [['tree_fir', 846, 246], ['tree_pine', 1172, 240], ['tree_b', 470, 912], ['tree_fir', 740, 916]] as const) add(t, x, y);
   // batu di bibir Tebing Angin
   for (const [t, x, y] of [['rock_l', 900, 150], ['rock_slab', 1118, 136], ['rock_s', 948, 104], ['rock_c', 1080, 196], ['rock_s', 1134, 182]] as const) add(t, x, y);
+  // R3 sisa (F3): pos istirahat — bangku kayu tumbang & tunggul di sisi api unggun (api digambar di WorldScene)
+  add('log', WEST_REST.x - 92, WEST_REST.y + 6); add('stump', WEST_REST.x + 44, WEST_REST.y + 4); // kayu digeser kiri agar ujungnya tidak menutupi api
   // detail padang: batu, semak, bunga, kayu tumbang (di luar jalan)
   for (const [t, x, y] of [
     ['rock_l', 1500, 430], ['bush', 1220, 640], ['bush_berry', 860, 420], ['rock_s', 420, 640], ['log', 1700, 700], ['stump', 300, 400],
@@ -80,6 +86,8 @@ export function buildWestRoad(): ForestMap {
       { id: 'west_sign', kind: 'sign', verb: 'Baca', x: 1736, y: 520, w: 48, h: 28 },
       { id: 'west_chest', kind: 'chest', verb: 'Buka peti', x: WEST_CHEST.x - 22, y: WEST_CHEST.y - 30, w: 44, h: 40 },
       { id: 'cliff_view', kind: 'object', verb: 'Periksa', x: CLIFF_SPOT.x - 40, y: CLIFF_SPOT.y - 40, w: 80, h: 50 },
+      { id: 'west_rest', kind: 'object', verb: 'Beristirahat', x: WEST_REST.x - 22, y: WEST_REST.y - 26, w: 44, h: 40 },
+      { id: 'west_rest_pack', kind: 'object', verb: 'Periksa bungkusan', x: WEST_REST_PACK.x - 14, y: WEST_REST_PACK.y - 18, w: 28, h: 26 },
     ],
     triggers: [
       { id: 'west_to_aveloria', x: WEST_W - 22, y: 340, w: 22, h: 420 },
@@ -93,6 +101,7 @@ export function loadWestRoad(): LoadedMap {
   const map = buildWestRoad();
   const footRects = map.props.flatMap(p => { const r = footRectOf(p.type, p.x, p.y); return r ? [r] : []; });
   footRects.push({ x: WEST_CHEST.x - 18, y: WEST_CHEST.y - 12, w: 36, h: 14 });
+  footRects.push({ x: WEST_REST.x - 12, y: WEST_REST.y - 8, w: 24, h: 10 }); // lingkar batu api unggun
   return { map, footRects, interactables: map.interactables.map(i => ({ ...i })), collision: new CollisionMap(map.width, map.height, map.walkable, footRects) };
 }
 

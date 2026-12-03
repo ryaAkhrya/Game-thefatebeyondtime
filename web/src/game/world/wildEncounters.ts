@@ -5,6 +5,8 @@
  *  - ambang 14–26 langkah (1 langkah = 16 px gerak di dalam zona); scene baru (mis. pulang dari battle) mulai dari 0 = cooldown alami;
  *  - memakai monster yang sudah ada (M01–M03); hadiah kecil, tanpa item, dapat diulang.
  */
+import { C2 } from '../story/chapter2Flags';
+
 export const WILD_ENCOUNTERS = ['wild_m01', 'wild_m02', 'wild_m03', 'wild_m01_m02', 'wild_m01_m03', 'wild_m02_m03'] as const;
 export type WildEncounterId = (typeof WILD_ENCOUNTERS)[number];
 export const isWildEncounter = (id: string): id is WildEncounterId => (WILD_ENCOUNTERS as readonly string[]).includes(id);
@@ -14,10 +16,29 @@ export const WILD_PARTY: Readonly<Record<WildEncounterId, readonly ('M01' | 'M02
   wild_m01_m02: ['M01', 'M02'], wild_m01_m03: ['M01', 'M03'], wild_m02_m03: ['M02', 'M03'],
 };
 const PER_MONSTER = { M01: { exp: 9, gold: 3 }, M02: { exp: 11, gold: 4 }, M03: { exp: 11, gold: 4 } } as const;
-/** Hadiah berulang (tanpa flag ledger). ±35% battle naskah sejenis; tanpa item. */
-export function wildReward(id: WildEncounterId): { id: string; exp: number; gold: number; repeatable: true } {
+/**
+ * R3 sisa (F4): plafon EXP liar per tahap cerita. EXP liar penuh, tetapi TIDAK PERNAH mendorong EXP Yaric melewati plafon
+ * tahap itu (sesudahnya 0 EXP, emas tetap). Hadiah naskah tetap boleh melewati plafon. Jadi encounter liar bisa menutup
+ * kekurangan level, tetapi grinding tidak membuat party kelewat kuat sebelum boss. Angka DRAF; dasar: simulasi EXP
+ * (tests/unit/revision01-r3-sisa.test.ts) + simulasi battle boss kelewat level (tests/unit/r2-balance.test.ts) — lihat PROGRESS.md.
+ *  - Bab I (jalur wajib pra-Mournfang 25 EXP, L2): plafon 48 (tetap L2; + Mournfang 45 = 93 = plafon Bab II, sehingga
+ *    grinding di Bab I tidak "menumpuk" ke Bab II)
+ *  - Bab II sebelum Veyrath (jalur wajib 98, L3): plafon 93 (+ duo 28 + patroli 18 = maks 139 → Veyrath tetap L3;
+ *    di L4 simulasi percobaan pertama Veyrath 95,5%, di atas target R2 75–90%)
+ *  - Bab II sesudah Veyrath (jalur wajib 183, L4): plafon 234 (tetap L4) → Chronolith paling tinggi dihadapi di L5 (284),
+ *    sama dengan jalur lama semua-opsional (251, L5)
+ */
+export const WILD_EXP_CEILING = { chapter1: 48, chapter2: 93, chapter2AfterVeyrath: 234 } as const;
+export function wildExpCeiling(flags: Readonly<Record<string, boolean>>, chapter: string): number {
+  if (chapter === 'I') return WILD_EXP_CEILING.chapter1;
+  return flags[C2.veyrath] ? WILD_EXP_CEILING.chapter2AfterVeyrath : WILD_EXP_CEILING.chapter2;
+}
+export interface WildRewardCtx { exp: number; flags: Readonly<Record<string, boolean>>; chapter: string }
+/** Hadiah berulang (tanpa flag ledger). ±35% battle naskah sejenis; tanpa item. EXP dipotong oleh batas tahap (lihat atas). */
+export function wildReward(id: WildEncounterId, ctx: WildRewardCtx = { exp: 0, flags: {}, chapter: 'I' }): { id: string; exp: number; gold: number; repeatable: true } {
   const sum = WILD_PARTY[id].reduce((a, m) => ({ exp: a.exp + PER_MONSTER[m].exp, gold: a.gold + PER_MONSTER[m].gold }), { exp: 0, gold: 0 });
-  return { id: `reward.${id}`, ...sum, repeatable: true };
+  const exp = Math.max(0, Math.min(sum.exp, wildExpCeiling(ctx.flags, ctx.chapter) - ctx.exp));
+  return { id: `reward.${id}`, exp, gold: sum.gold, repeatable: true };
 }
 const MONSTER_NAME = { M01: 'Hollowling', M02: 'Briaroot', M03: 'Wisplet' } as const;
 export const wildLabel = (id: WildEncounterId): string => WILD_PARTY[id].length > 1 ? 'Dua musuh' : MONSTER_NAME[WILD_PARTY[id][0]!];

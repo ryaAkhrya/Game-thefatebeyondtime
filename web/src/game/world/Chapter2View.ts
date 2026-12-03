@@ -7,10 +7,13 @@ import { SPRINT_SPEED } from './movement';
 import { playState, registerCharacterAnims, type CharacterAnimMeta } from './CharacterAnims';
 import type { LoadedMap } from './forest1';
 import type { Interactable } from './Interaction';
-import { drawChapter2Ground } from './chapter2Maps';
+import { OATH_PROPS, drawChapter2Ground } from './chapter2Maps';
 import { Forest2Barricade, drawForest2 } from './forest2Art';
 import { drawResident, VEYRATH_ENCOUNTER } from './residentArt';
 import { RESIDENT_ROUTES, RoutineWalker } from './residentRoutine';
+import { RunDust } from './runDust';
+import { ActivityResident } from './ActivityResident';
+import { ACTIVITY_RESIDENTS } from './residentActivities';
 
 const VEYRATH_HOME = { x: 1032, y: 296 } as const;
 
@@ -29,6 +32,36 @@ function softFogTexture(scene: Phaser.Scene): string {
   return key;
 }
 
+/**
+ * R3 sisa (D6): makam penjaga + dua catatan sumpah. Batu penanda patah & papan catatan = frame atlas Hutan Lama yang sudah ada;
+ * pedang berkarat & bunga liar = grafik kode kecil. DRAFT (art R5).
+ */
+function drawOathProps(scene: Phaser.Scene): void {
+  const atlas = 'forest2_props';
+  const has = (f: string): boolean => scene.textures.exists(atlas) && scene.textures.get(atlas).has(f);
+  const meta = scene.cache.json.get(`${atlas}:meta`) as { frames: Record<string, { pivot: { y: number } }> } | undefined;
+  const put = (f: string, x: number, y: number, flip = false): void => {
+    if (has(f)) scene.add.image(x, y, atlas, f).setOrigin(0.5, meta?.frames[f]?.pivot.y ?? 1).setDepth(y).setFlipX(flip).setScale(f === 'marker_broken' ? 0.62 : 1);
+  };
+  const { grave, note1, note2 } = OATH_PROPS;
+  // gundukan tanah + batu nisan (penanda patah, diperkecil) + pedang berkarat di depannya + bunga liar
+  const mound = scene.add.graphics().setPosition(grave.x, grave.y).setDepth(grave.y - 12);
+  mound.fillStyle(0x1e1a16, 0.45); mound.fillEllipse(0, -2, 46, 12);
+  mound.fillStyle(0x3d3226); mound.fillEllipse(0, -4, 40, 9);
+  mound.fillStyle(0x4f4133); mound.fillEllipse(-2, -6, 30, 5);
+  put('marker_broken', grave.x, grave.y - 6);
+  const sword = scene.add.graphics().setPosition(grave.x + 14, grave.y + 2).setDepth(grave.y + 2);
+  sword.fillStyle(0x2b2a28); sword.fillRect(-1, -22, 3, 20);
+  sword.fillStyle(0x7b5a3a); sword.fillRect(0, -21, 1, 18);
+  sword.fillStyle(0x8f6a3e); sword.fillRect(-1, -14, 1, 3); sword.fillRect(1, -9, 1, 2);
+  sword.fillStyle(0x3a2c22); sword.fillRect(-5, -24, 11, 2);
+  sword.fillStyle(0x5a4632); sword.fillRect(-1, -30, 3, 6); sword.fillRect(-2, -32, 5, 2);
+  for (const [fx, fy, c] of [[-10, -3, 0xb9a6d8], [-6, -1, 0xe8e2c6], [8, -2, 0xb9a6d8]] as const) { mound.fillStyle(0x3f6a3c); mound.fillRect(fx, fy - 2, 1, 3); mound.fillStyle(c); mound.fillRect(fx - 1, fy - 3, 3, 2); }
+  // papan catatan sumpah
+  put('note_stand', note1.x, note1.y);
+  put('note_stand', note2.x, note2.y, true);
+}
+
 /** Renderer only. All named sprites are the existing DRAFT atlases, with their original pivots. */
 export class Chapter2View {
   private zira?: Phaser.GameObjects.Sprite;
@@ -44,9 +77,12 @@ export class Chapter2View {
   private readonly trail = new FollowTrail();
   private trailReady = false;
   private torvanFacing: Facing = 'right';
+  private torvanDust?: RunDust;
   /** R3d (F7): warga Liora yang berpatroli. */
   private readonly villagers: { g: Phaser.GameObjects.Graphics; task: string; walker: RoutineWalker }[] = [];
   private clock = 0;
+  /** R3 sisa (F7): warga Liora beraktivitas. */
+  private readonly activities: ActivityResident[] = [];
   constructor(scene: Phaser.Scene, private readonly loaded: LoadedMap, private readonly interactables: Interactable[]) {
     const area = loaded.map.id as 'liora' | 'forest_2';
     if (area === 'forest_2') drawForest2(scene); else drawChapter2Ground(scene, area);
@@ -62,12 +98,15 @@ export class Chapter2View {
         const route = RESIDENT_ROUTES.liora!.find(r => r.id === task);
         if (route) this.villagers.push({ g, task, walker: new RoutineWalker(route) });
       }
+      for (const def of ACTIVITY_RESIDENTS.liora) this.activities.push(new ActivityResident(scene, def, loaded.collision, interactables));
     } else {
       registerCharacterAnims(scene, 'C03_CH2_EXPLORE', 'c03', scene.cache.json.get('C03_CH2_EXPLORE:meta') as CharacterAnimMeta | undefined, 6);
+      this.torvanDust = new RunDust(scene, area);
       this.torvan = scene.add.sprite(684, 496, 'C03_CH2_EXPLORE', 0).setOrigin(0.5, 47 / 48).setDepth(496);
       playState(this.torvan, 'c03', 'idle', 'right', true);
       this.veyrath = scene.add.sprite(VEYRATH_HOME.x, VEYRATH_HOME.y, VEYRATH_ENCOUNTER.key).setOrigin(0.5, VEYRATH_ENCOUNTER.pivotY / VEYRATH_ENCOUNTER.size).setDepth(296);
       this.barricade = new Forest2Barricade(scene); // palisade log pile, art in forest2Art.ts
+      drawOathProps(scene);
     }
   }
   apply(flags: Record<string, boolean>): void {
@@ -141,6 +180,7 @@ export class Chapter2View {
 
   update(player: { x: number; y: number; facing: Facing }, moving: boolean, delta: number, sprinting = false, busy = false): void {
     this.clock += delta;
+    for (const a of this.activities) a.update(delta, busy, player);
     for (const v of this.villagers) {
       const w = v.walker;
       w.step(delta, busy || Math.hypot(player.x - w.x, player.y - w.y) < 30);
@@ -167,10 +207,11 @@ export class Chapter2View {
     if (walking) { this.followX += dx; this.followY += dy; this.torvanFacing = facingFrom(dx, dy, this.torvanFacing); }
     else if (!moving) this.torvanFacing = facingFrom(player.x - this.followX, player.y - this.followY, this.torvanFacing);
     this.torvan.setPosition(Math.round(this.followX), Math.round(this.followY)).setDepth(Math.round(this.followY));
+    this.torvanDust?.update(Math.round(this.followX), Math.round(this.followY), walking && sprinting, this.torvanFacing);
     playState(this.torvan, 'c03', walking ? (sprinting ? 'sprint' : 'walk') : 'idle', this.torvanFacing, true);
   }
   debug(): Record<string, unknown> {
-    return { area: this.loaded.map.id, zira: this.zira ? { texture: this.zira.texture.key, x: this.zira.x, y: this.zira.y } : null,
+    return { area: this.loaded.map.id, activities: this.activities.map(a => a.debug()), zira: this.zira ? { texture: this.zira.texture.key, x: this.zira.x, y: this.zira.y } : null,
       torvan: this.torvan ? { texture: this.torvan.texture.key, x: Math.round(this.torvan.x), y: Math.round(this.torvan.y), joined: this.joined } : null,
       veyrathVisible: !!this.veyrath?.visible, veyrathDormant: this.veyrathDormant, veyrathFog: this.veyrathFog.length, passageBlocked: this.loaded.collision.hasDynamic('veyrath_passage') };
   }

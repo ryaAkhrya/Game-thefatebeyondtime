@@ -23,7 +23,7 @@ import { derrriaShop } from '../rpg/derrria';
 import { loadForest2, loadLiora } from '../world/chapter2Maps';
 import { Chapter2View } from '../world/Chapter2View';
 import { FOREST2_SPAWN, LIORA_SPAWN, RETURN_SPAWN } from '../story/chapter2Flags';
-import { joinTorvan, joinVelthia, restChapter2Party, restChapter3Party, restChapter4Party, returnToAveloria } from '../rpg/party';
+import { joinTorvan, joinVelthia, restChapter2Party, restChapter3Party, restChapter4Party, restOnWestRoad, returnToAveloria } from '../rpg/party';
 import { loadTemple, TEMPLE_BATTLE_RETURN, TEMPLE_FROM_FOREST } from '../world/templeMaps';
 import { TempleView } from '../world/TempleView';
 import { AveloriaCrisisView } from '../world/AveloriaCrisisView';
@@ -41,12 +41,15 @@ import { playState, registerCharacterAnims, type AnimState, type CharacterAnimMe
 import { VEYRATH_TITLE } from '../dialogue/r2dLines';
 import { PartyFollowers } from '../world/PartyFollowers';
 import { AREA_ENCOUNTERS, EncounterCounter, isWildEncounter, pickWeighted, zoneAt } from '../world/wildEncounters';
+import { RunDust, dustStats, resetDust } from '../world/runDust';
+import { drawWestRest, type WestRestArt } from '../world/westRestArt';
+import { WardTracker, wardLeft } from '../rpg/warding';
 import { TallGrass } from '../world/tallGrass';
 import { nameKnownIn, partyName } from '../../ui/labels';
 import { memberVitals } from '../rpg/vitals';
 import { effectiveStats } from '../rpg/progression';
 import { DRAGON_REST, WEST_CHEST, drawWestRoadGround, loadWestRoad } from '../world/westRoad';
-import { WEST_CHEST_FLAG } from '../story/westRoadStory';
+import { WEST_CHEST_FLAG, WEST_REST_PACK_FLAG } from '../story/westRoadStory';
 import { DRAGON_SIT_ORIGIN, DRAGON_TEX, ensureDragonTextures } from '../world/dragonArt';
 import { DRAGON_TAMED, flyAvailability, flyDestinations } from '../world/flight';
 
@@ -109,12 +112,17 @@ export class WorldScene extends Phaser.Scene {
   private followers?: PartyFollowers;
   /** R3 (A2): kecepatan saat ini (akselerasi lari). */
   private curSpeed = 0;
+  /** R3 sisa (A2): debu kecil di langkah lari. */
+  private playerDust?: RunDust;
   /** R3 (F4): random encounter. */
   private encCounter = new EncounterCounter();
   private grass?: TallGrass;
   private encArmedAt = 0;
   private encLog: string[] = [];
+  /** R3 sisa (F4): langkah Dupa Penolak. */
+  private ward = new WardTracker();
   private westChest?: Phaser.GameObjects.Image;
+  private westRest?: WestRestArt;
   /** R3e: naga Sayap Senja (Tebing Angin) & permintaan Terbang dari menu Jeda. */
   private dragon?: Phaser.GameObjects.Image;
   private dragonShard?: Phaser.GameObjects.Image;
@@ -208,13 +216,19 @@ export class WorldScene extends Phaser.Scene {
     // R3 (B6): follower global untuk area yang tidak mengatur follower sendiri (Hutan Lama, Benteng, Aveloria krisis/Bab IV punya follower naskah).
     const members = gameState.snapshot()!.party.filter(id => id !== 'C01');
     const managedFollow = map.id === 'forest_2' || map.id === 'fortress' || (map.id === 'aveloria' && (chapter4 || gameState.hasFlag(C3.start)));
-    if (!managedFollow && members.length) this.followers = new PartyFollowers(this, members, this.player);
+    if (!managedFollow && members.length) this.followers = new PartyFollowers(this, members, this.player, map.id);
+    resetDust(this);
+    this.playerDust = new RunDust(this, map.id);
 
     // R3b: peti cabang selatan Jalan Barat (tertutup/terbuka mengikuti flag)
     this.westChest = undefined;
     if (map.id === 'west_road' && this.textures.exists(ENV.propsKey)) {
       this.westChest = this.add.image(WEST_CHEST.x, WEST_CHEST.y, ENV.propsKey, gameState.hasFlag(WEST_CHEST_FLAG) ? 'chest_open' : 'chest_closed').setOrigin(0.5, 0.9).setDepth(WEST_CHEST.y);
     }
+
+    // R3 sisa (F3): pos istirahat Jalan Barat (api unggun + bungkusan pengelana)
+    this.westRest = map.id === 'west_road' ? drawWestRest(this) : undefined;
+    this.westRest?.pack.setVisible(!gameState.hasFlag(WEST_REST_PACK_FLAG));
 
     // R3e: Sayap Senja beristirahat di Tebing Angin sesudah dijinakkan
     this.dragon = undefined; this.dragonShard = undefined;
@@ -320,6 +334,7 @@ export class WorldScene extends Phaser.Scene {
       this.services.audio.playSfx(STEP_SFX[surface], { rate, volume });
     }
     this.handleWrap();
+    this.playerDust?.update(this.player.x, this.player.y, this.sprinting && moved > 0, this.player.facing);
     this.syncWalker(this.player, moved > 0 ? (this.sprinting ? 'sprint' : 'walk') : 'idle');
     if (this.nambo) this.syncWalker(this.nambo, this.nambo.state === 'walk' ? 'walk' : 'idle', true);
     this.city?.update(_time, this.busy, this.player, delta);
@@ -341,6 +356,7 @@ export class WorldScene extends Phaser.Scene {
     if (!this.busy) this.checkTriggers(prevX, prevY);
     // R3b: pemicu yang memindahkan area berjalan sinkron di frame ini; jangan menimpa area/posisi baru dengan peta lama.
     if (this.leaving) return;
+    if (this.westRest?.pack.visible && this.services.gameState.hasFlag(WEST_REST_PACK_FLAG)) this.westRest.pack.setVisible(false);
     this.updatePrompt();
     this.services.gameState.setPosition(this.player.x, this.player.y, this.player.facing, this.loaded.map.id as AreaId);
     this.services.checkpoints.setSafe(!this.busy && !this.hud.dialogue.active);
@@ -377,7 +393,19 @@ export class WorldScene extends Phaser.Scene {
     if (!zone || this.time.now < this.encArmedAt || this.services.dev.noEncounters) return;
     const snap = this.services.gameState.snapshot()!;
     const table = enc.table({ flags: snap.flags, chapter: snap.chapter, party: snap.party });
-    if (!table || !this.encCounter.update(moved, true)) return;
+    if (!table) return;
+    // R3 sisa (F4): Dupa Penolak aktif → tidak ada encounter liar; sisa langkah berkurang hanya di zona yang bisa memicu encounter.
+    const left = wardLeft(snap);
+    if (left > 0) {
+      const used = this.ward.tick(moved);
+      if (used > 0) {
+        const rest = Math.max(0, left - used);
+        this.services.gameState.setWardSteps(rest);
+        if (rest === 0) { this.hud.toast('Asap Dupa Penolak memudar.'); this.services.checkpoints.requestAutosave(); }
+      }
+      return;
+    }
+    if (!this.encCounter.update(moved, true)) return;
     const id = pickWeighted(table, Math.random());
     this.encLog.push(id);
     this.busy = true;
@@ -482,7 +510,7 @@ export class WorldScene extends Phaser.Scene {
         gameState.load(joinVelthia(gameState.snapshot()!)); this.applyFlagState();
         break;
       case 'restParty':
-        await this.animatedRest(() => gameState.load(gameState.snapshot()!.chapter === 'IV' ? restChapter4Party(gameState.snapshot()!) : gameState.snapshot()!.chapter === 'III' ? restChapter3Party(gameState.snapshot()!) : restChapter2Party(gameState.snapshot()!)));
+        await this.animatedRest(() => gameState.load(gameState.snapshot()!.area === 'west_road' ? restOnWestRoad(gameState.snapshot()!) : gameState.snapshot()!.chapter === 'IV' ? restChapter4Party(gameState.snapshot()!) : gameState.snapshot()!.chapter === 'III' ? restChapter3Party(gameState.snapshot()!) : restChapter2Party(gameState.snapshot()!)));
         this.applyFlagState();
         break;
       case 'restParty4':
@@ -1067,6 +1095,8 @@ export class WorldScene extends Phaser.Scene {
       followers: this.followers?.debug() ?? [],
       encounter: { steps: this.encCounter.steps, threshold: this.encCounter.threshold, grass: this.grass?.count ?? 0, log: this.encLog.slice(-8), zone: zoneAt(this.loaded.map.id, this.player.x, this.player.y, AREA_ENCOUNTERS[this.loaded.map.id]?.zones ?? [])?.id ?? null },
       speed: Math.round(this.curSpeed),
+      dust: dustStats(this),
+      wardSteps: snap?.world.wardSteps ?? 0,
       dragon: this.dragon ? { x: Math.round(this.dragon.x), y: Math.round(this.dragon.y) } : null,
       toast: this.hud?.currentToast ?? '',
       nameplates: this.hud?.nameplateLog.slice(-6) ?? [],
@@ -1088,6 +1118,19 @@ export class WorldScene extends Phaser.Scene {
     this.player.y = y;
     this.insideTriggers.clear();
     this.cameras.main.centerOn(x, y - 24);
+  }
+  /** QA (hanya baca, dipakai autopilot playthrough R3): grid pijakan `cell` px sebagai string '0'/'1' baris demi baris. */
+  qaGrid(cell: number): { area: string; w: number; h: number; cell: number; cols: number; rows: number; data: string } {
+    const { width: w, height: h } = this.loaded.map;
+    const cols = Math.ceil(w / cell), rows = Math.ceil(h / cell);
+    let data = '';
+    for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) data += this.loaded.collision.canStand(footBox(i * cell + cell / 2, j * cell + cell / 2)) ? '1' : '0';
+    return { area: this.loaded.map.id, w, h, cell, cols, rows, data };
+  }
+  /** QA (hanya baca): pemicu peta + objek interaksi aktif. */
+  qaMap(): { area: string; triggers: { id: string; x: number; y: number; w: number; h: number }[]; interactables: { id: string; x: number; y: number; w: number; h: number; enabled: boolean }[] } {
+    return { area: this.loaded.map.id, triggers: this.loaded.map.triggers.map(t => ({ id: t.id, x: t.x, y: t.y, w: t.w, h: t.h })),
+      interactables: this.interactables.map(i => ({ id: i.id, x: i.x, y: i.y, w: i.w, h: i.h, enabled: i.enabled !== false })) };
   }
 }
 

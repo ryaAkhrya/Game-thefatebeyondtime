@@ -4,11 +4,13 @@ import { MAX_ACTIVE_MOVES, PLAYER_MOVES } from './moves';
 import { effectiveStats } from './progression';
 import { useConsumable } from './inventory';
 import { memberVitals, setMemberVitals } from './vitals';
+import { useWard } from './warding';
 
 export type RpgResult = { ok: true; data: GameStateData; message: string } | { ok: false; message: string };
 const fail = (message: string): RpgResult => ({ ok: false, message });
 export function useItem(data: GameStateData, id: string, characterId = 'C01'): RpgResult {
   if (!data.party.includes(characterId as GameStateData['party'][number])) return fail('Anggota tidak aktif.');
+  if (ITEMS[id]?.wardSteps) return useWard(data, id); // R3 (F4): dupa berlaku untuk seluruh party
   const stats = effectiveStats(data, characterId);
   const vitals = memberVitals(data, characterId);
   const effect = useConsumable(data.items, id, vitals ?? { hp: stats.HP, mp: stats.MP }, stats.HP);

@@ -12,6 +12,7 @@ import { drawResident } from './residentArt';
 import { FollowTrail, facingFrom } from './followTrail';
 import { FOLLOW_SPACING } from './PartyFollowers';
 import { SPRINT_SPEED } from './movement';
+import { RunDust } from './runDust';
 import { playState, registerCharacterAnims, type CharacterAnimMeta } from './CharacterAnims';
 import type { AreaView3 } from './AreaView3';
 import type { LoadedMap } from './forest1';
@@ -66,6 +67,7 @@ export class FortressView implements AreaView3 {
   private readonly trail = new FollowTrail();
   private trailSynced = false;
   private velthiaFacing: Facing = 'up';
+  private velthiaDust?: RunDust;
   private velthiaBusy = false;
   private lastFacing: Facing = 'up';
   private lastPos = { x: 0, y: 0 };
@@ -101,6 +103,7 @@ export class FortressView implements AreaView3 {
   // ---------------------------------------------------------------- aktor
   private makeActors(): void {
     const s = this.scene;
+    this.velthiaDust = new RunDust(s, 'fortress');
     // Velthia pengikut (atlas eksplorasi DRAFT C02; logika ikut mengikuti pola Torvan di Chapter2View)
     if (s.textures.exists('C02_CITY_EXPLORE')) {
       registerCharacterAnims(s, 'C02_CITY_EXPLORE', 'c02f', s.cache.json.get('C02_CITY_EXPLORE:meta') as CharacterAnimMeta | undefined, 6);
@@ -453,6 +456,7 @@ export class FortressView implements AreaView3 {
     if (walking) { this.followX += dx; this.followY += dy; this.velthiaFacing = facingFrom(dx, dy, this.velthiaFacing); }
     else if (!moving) this.velthiaFacing = facingFrom(player.x - this.followX, player.y - this.followY, this.velthiaFacing);
     v.setPosition(Math.round(this.followX), Math.round(this.followY)).setDepth(Math.round(this.followY));
+    this.velthiaDust?.update(Math.round(this.followX), Math.round(this.followY), walking && sprinting, this.velthiaFacing);
     if ('anims' in v) playState(v as Phaser.GameObjects.Sprite, 'c02f', walking ? (sprinting ? 'sprint' : 'walk') : 'idle', this.velthiaFacing, true);
     void facing;
   }

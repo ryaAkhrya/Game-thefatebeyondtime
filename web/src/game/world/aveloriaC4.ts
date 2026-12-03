@@ -2,6 +2,7 @@ import { CollisionMap, type Rect } from './Collision';
 import { buildAveloria, CITY_SOLIDS } from './aveloria';
 import type { LoadedMap } from './forest1';
 import type { Interactable } from './Interaction';
+import { ACTIVITY_IDS } from './residentActivities';
 import { C4_NAMED, C4_OBJECTS, C4_RESIDENTS, C4_SPAWN, C4_WALKABLE, C4_EXTRA_SOLIDS, c4Solids } from '../data/maps/town.c4.mjs';
 
 export * from '../data/maps/town.c4.mjs';
@@ -22,7 +23,7 @@ export const AVELORIA_C4_IDS = {
 } as const;
 
 /** Interaksi Bab I-III yang tidak dipakai di sini (warga grafis lama, meja laporan, portal Liora, pintu istana). */
-const DISABLED = new Set(['reports', 'liora_exit', 'palace_door', 'porter', 'vendor', 'sweeper', 'guard']);
+const DISABLED = new Set(['reports', 'liora_exit', 'palace_door', 'porter', 'vendor', 'sweeper', 'guard', ...ACTIVITY_IDS.aveloria]);
 
 /** Kotak interaksi untuk NPC yang berdiri di titik pijak (x,y): sama pola dengan view krisis. */
 export function npcInteractRect(x: number, y: number, named: boolean): Rect {

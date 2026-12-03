@@ -4,9 +4,9 @@ import { describe, expect, it } from 'vitest';
 import { GEMA, enemyAI, type BattleActor, type BattleEngine, type BattleState, type Command } from '../../src/game/combat/BattleEngine';
 import { BattleSession } from '../../src/game/combat/BattleSession';
 import { DUO_REWARD, FIRST_HOLLOWLING_FLAG, MOURNFANG_FLAG, MOURNFANG_REWARD, MOURNFANG_VICTORY_SEEN, type EncounterId } from '../../src/game/combat/encounters';
-import { HOLLOWLING_REWARD } from '../../src/game/rpg/definitions';
+import { HOLLOWLING_REWARD, PROFILES } from '../../src/game/rpg/definitions';
 import { joinTorvan } from '../../src/game/rpg/party';
-import { applyReward, effectiveStats } from '../../src/game/rpg/progression';
+import { applyReward, effectiveStats, gainExp } from '../../src/game/rpg/progression';
 import { CITY_FLAG } from '../../src/game/story/aveloriaFlags';
 import { C2 } from '../../src/game/story/chapter2Flags';
 import { C3 } from '../../src/game/story/chapter3Flags';
@@ -140,5 +140,50 @@ describe('R2 simulasi difficulty Bab I-III (RNG ber-seed, pemain wajar)', () => 
     const dir = resolve(__dirname, '../../../.dev-cache'); mkdirSync(dir, { recursive: true });
     writeFileSync(resolve(dir, 'r2-balance.json'), JSON.stringify(results, null, 2));
     expect(Object.keys(results)).toHaveLength(CASES.length);
+  });
+});
+
+/**
+ * R3 sisa (F4): party yang sedikit kelewat level karena encounter liar (batas EXP liar di wildEncounters.ts). Angka EXP dari
+ * simulasi `revision01-r3-sisa.test.ts`: Veyrath paling tinggi 139 EXP (L3; plafon liar 93 + hadiah duo/patroli), Chronolith
+ * paling tinggi 284 EXP (L5; plafon akhir Bab II 234 + dua battle opsional kuil). Boss harus tetap bisa mengalahkan pemain asal-asalan
+ * sesekali; ukuran: tidak lebih mudah (> +2 poin percobaan pertama) daripada jalur opsional maksimal TANPA encounter liar.
+ * Catatan: Chronolith di L5 sudah ±98% percobaan pertama pada jalur lama (semua opsional) — sifat balance Phase 8, dicatat untuk R6.
+ */
+function atExp(d: GameStateData, exp: number): GameStateData {
+  for (const [id, c] of Object.entries(d.rpg.characters)) {
+    if (!d.party.includes(id as GameStateData['party'][number])) continue;
+    const delta = exp - d.rpg.characters.C01!.exp;
+    if (delta > 0) d.rpg.characters[id] = gainExp(c, delta, PROFILES[id]);
+  }
+  return full(d);
+}
+const OVER: { id: string; encounter: EncounterId; state: (exp: number) => GameStateData; wildExp: number; vanillaExp: number }[] = [
+  // vanilla = jalur tanpa encounter liar dengan semua battle opsional (patroli / dua battle kuil)
+  { id: 'Veyrath', encounter: 'veyrath', state: e => atExp(preVeyrath(), e), wildExp: 139, vanillaExp: 116 },
+  { id: 'Chronolith', encounter: 'chronolith', state: e => atExp(temple(), e), wildExp: 284, vanillaExp: 251 },
+];
+function rates(c: (typeof OVER)[number], exp: number): { level: number; win: number; firstTry: number } {
+  let wins = 0, first = 0;
+  for (let seed = 1; seed <= N; seed++) {
+    if (play(c.state(exp), c.encounter, seed * 2654435761 >>> 0).win) wins++;
+    if (play(c.state(exp), c.encounter, (seed * 2246822519) >>> 0, FIRST_TRY_NOISE).win) first++;
+  }
+  return { level: c.state(exp).rpg.characters.C01!.level, win: wins / N, firstTry: first / N };
+}
+describe('R3 sisa: encounter liar tidak membuat boss lebih mudah dari jalur opsional maksimal tanpa liar', () => {
+  const results: Record<string, unknown> = {};
+  for (const c of OVER) {
+    it(`${c.id}: @${c.wildExp} EXP (plafon liar) vs @${c.vanillaExp} EXP (semua opsional, tanpa liar)`, () => {
+      const wild = rates(c, c.wildExp), vanilla = rates(c, c.vanillaExp);
+      results[c.id] = { wild: { exp: c.wildExp, ...wild }, vanilla: { exp: c.vanillaExp, ...vanilla } };
+      expect(wild.win).toBeGreaterThanOrEqual(0.95);
+      expect(wild.firstTry - vanilla.firstTry, 'percobaan pertama maksimal +2 poin dari jalur opsional tanpa liar').toBeLessThanOrEqual(0.02);
+    }, 240_000);
+  }
+  it('laporan ditulis ke .dev-cache/r2-balance-overlevel.json', () => {
+    const dir = resolve(__dirname, '../../../.dev-cache'); mkdirSync(dir, { recursive: true });
+    writeFileSync(resolve(dir, 'r2-balance-overlevel.json'), JSON.stringify(results, null, 2));
+    expect(Object.keys(results)).toHaveLength(OVER.length);
   });
 });

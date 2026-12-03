@@ -6,6 +6,7 @@ import { CITY_SPAWN } from '../story/aveloriaFlags';
 import { AVELORIA_ITEMS, decorSolids } from '../data/maps/town.layout.mjs';
 import { drawTown } from './townArt';
 import { INTERIORS, doorInteractableId, doorRect } from './interiors';
+import { ACTIVITY_RESIDENTS } from './residentActivities';
 
 /** ASSUMPTION / DRAFT layout: one compact kingdom, no encounters or Chapter II exits.
  * Geometry is independent of Graphics, so replacing environment art cannot change navigation. */
@@ -73,6 +74,8 @@ export function buildAveloria(): ForestMap {
       { id: 'liora_exit', kind: 'sign', verb: 'Ke Liora', x: 616, y: 1344, w: 48, h: 32 },
       { id: 'palace_door', kind: 'object', verb: 'Periksa', x: 600, y: 432, w: 80, h: 16 },
       ...CITIZENS.map(n => ({ id: n.id, kind: 'npc' as const, verb: 'Bicara', x: n.x - 12, y: n.y - 14, w: 24, h: 28 })),
+      // R3 sisa (F7): warga beraktivitas (nyangkul, menimba, mengobrol, anak berlari)
+      ...ACTIVITY_RESIDENTS.aveloria.map(n => ({ id: n.id, kind: 'npc' as const, verb: 'Bicara', x: n.x - 12, y: n.y - 14, w: 24, h: 28 })),
       // R3c (K9): pintu rumah yang bisa dimasuki
       ...INTERIORS.filter(d => d.area === 'aveloria').map(d => ({ id: doorInteractableId(d.id), kind: 'object' as const, verb: 'Masuk', ...doorRect(d) })),
     ],

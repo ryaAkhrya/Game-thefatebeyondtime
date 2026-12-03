@@ -7,6 +7,7 @@ import { nameKnownIn, partyName } from '../../ui/labels';
 import { COLORS } from '../config/palette';
 import { SCENE_KEYS, type SceneKey } from '../data/ids';
 import { equip, resolvePendingMove, useItem, type RpgResult } from '../rpg/actions';
+import { wardLeft } from '../rpg/warding';
 import { ITEMS, PROFILES, type EquipmentSlot } from '../rpg/definitions';
 import { MAX_ACTIVE_MOVES, PLAYER_MOVES } from '../rpg/moves';
 import { itemUseReason } from '../rpg/inventory';
@@ -95,7 +96,7 @@ export class RpgMenuScene extends Phaser.Scene {
     if (this.kind === 'inventory') {
       items = Object.entries(state.items).filter(([, n]) => n > 0).map(([id, n]) => ({
         id, label: ITEMS[id]!.name, right: `×${n}`, tone: ITEMS[id]!.kind === 'consumable' ? COLORS.bitterLime : ITEMS[id]!.kind === 'equipment' ? COLORS.rose : COLORS.plumMist,
-        soft: ITEMS[id]!.kind !== 'consumable', disabled: !!itemUseReason(state.items, id, vitals, stats.HP), disabledHint: itemUseReason(state.items, id, vitals, stats.HP) ?? undefined,
+        soft: ITEMS[id]!.kind !== 'consumable', disabled: !!itemUseReason(state.items, id, vitals, stats.HP, wardLeft(state)), disabledHint: itemUseReason(state.items, id, vitals, stats.HP, wardLeft(state)) ?? undefined,
       }));
     } else if (this.kind === 'equipment') {
       items = [];
@@ -132,7 +133,13 @@ export class RpgMenuScene extends Phaser.Scene {
         t(detailX, top, def.name, { family: 'display', weight: '700', size: TYPE.heading + 3 });
         const descObj = ui.text(detailX, top + 38, def.description, { width: detailW, size: TYPE.body + 0.5, leading: 7, depth: 3 }); this.detail(descObj);
         let y = top + 38 + descObj.height / ui.s + 22;
-        if (def.kind === 'consumable') {
+        if (def.kind === 'consumable' && def.wardSteps) {
+          // R3 (F4): Dupa Penolak berlaku untuk seluruh party; tampilkan sisa langkah, bukan HP.
+          const left = wardLeft(state);
+          t(detailX, y, left > 0 ? `Aktif: sisa ${left} langkah` : 'Tidak aktif', { size: TYPE.small, color: left > 0 ? COLORS.bitterLime : COLORS.paperDim });
+          y += 22;
+          if (!item.disabled) t(detailX, y, 'Enter  nyalakan satu', { size: TYPE.small, color: COLORS.bitterLime });
+        } else if (def.kind === 'consumable') {
           t(detailX, y, who, { size: TYPE.small, color: COLORS.paperDim });
           t(detailX + detailW, y, `HP  ${vitals.hp} / ${stats.HP}`, { size: TYPE.small, originX: 1, weight: '600' });
           y += 20;

@@ -25,7 +25,9 @@ export function drawResident(g: Phaser.GameObjects.Graphics, coat: number, task:
   r(shade(coat,24),-5,-24,2,9);r(0xc1ad85,-4,-27,8,2);r(0x5d4938,-6,-14,12,2);r(0xa58a58,-1,-14,2,2);
   poly(shade(coat,-12),[[-7,-25],[-10,-23],[-10,-17],[-8,-15],[-6,-20]]);
   poly(shade(coat,-25),[[7,-25],[10,-22],[10,-17],[8,-15],[6,-21]]);
-  r(skin,-10,-17,3,4);r(skinShade,7,-17,3,4);
+  // R3 sisa (F7): pose aktivitas dengan tangan kanan terangkat tidak menggambar tangan kanan di sisi badan
+  const handUp=task==='hoe_up'||task==='draw_a'||task==='draw_b'||task==='chat_b';
+  r(skin,-10,-17,3,4);if(!handUp)r(skinShade,7,-17,3,4);
   poly(skin,[[-4,-38],[3,-38],[6,-35],[5,-29],[2,-27],[-3,-28],[-6,-32],[-6,-35]]);
   r(skinShade,3,-34,2,5);r(skinShade,-3,-29,5,1);r(0x493c33,-4,-33,1,1);r(0x493c33,2,-33,1,1);
   poly(task==='sort'?0x77766b:0x514137,[[-5,-38],[-1,-40],[4,-39],[7,-35],[5,-33],[3,-36],[-2,-36],[-5,-33],[-7,-34]]);
@@ -52,6 +54,38 @@ export function drawResident(g: Phaser.GameObjects.Graphics, coat: number, task:
   }else if(task==='drying'){
     poly(0xc5b18b,[[8,-21],[15,-20],[17,-11],[9,-10]]);
     r(0xe1cda6,10,-19,2,7);r(0x988265,14,-18,1,7);r(skinShade,7,-18,3,3);
+  }else if(task==='hoe_up'){
+    // R3 sisa (F7) nyangkul: cangkul terangkat di atas bahu
+    r(shade(coat,-25),7,-27,3,5);r(skin,8,-30,3,3);
+    for(let i=0;i<14;i++)r(i%3===0?0x6b5137:0x8a6a44,9+Math.floor(i/4),-30-i,2,1);
+    r(0x5d625f,10,-46,7,3);r(0x9aa19b,11,-46,5,1);r(0x3f4442,15,-44,2,3);
+  }else if(task==='hoe_down'){
+    // mata cangkul menghantam tanah di depan kaki
+    for(let i=0;i<12;i++)r(i%3===0?0x6b5137:0x8a6a44,7+i,-19+Math.round(i*1.4),2,1);
+    r(skin,6,-19,3,3);
+    r(0x5d625f,17,-4,3,5);r(0x9aa19b,17,-4,1,4);
+    r(0x6b5038,14,0,2,1);r(0x7a5d40,20,-1,2,1);r(0x5a4230,22,0,1,1);
+  }else if(task==='hoe_rest'){
+    // bersandar pada gagang cangkul
+    r(0x6b5137,11,-30,2,29);r(0x9a7a52,11,-29,1,27);
+    r(0x5d625f,11,-2,6,3);r(0x9aa19b,12,-2,4,1);
+    r(skin,8,-19,4,3);
+  }else if(task==='draw_a'||task==='draw_b'){
+    // R3 sisa (F7) menimba: menarik tali timba (tali naik ke katrol sumur di depan)
+    const low=task==='draw_b';
+    r(shade(coat,-25),7,low?-24:-28,3,5);r(skin,8,low?-25:-31,3,3);
+    r(0xb39a6c,10,-48,1,low?24:18);
+    if(low){r(0x5c4632,8,-21,6,6);r(0x8a6a44,9,-20,4,4);r(0x6a9ab0,9,-20,4,1);}
+  }else if(task==='draw_carry'){
+    // ember penuh di sisi badan
+    r(0x5c4632,8,-14,8,9);r(0x8a6a44,9,-13,6,7);r(0x6a9ab0,9,-13,6,2);r(0xa7c8d6,10,-13,2,1);r(0x3d3226,8,-15,8,1);
+    r(skin,8,-17,3,3);
+  }else if(task==='chat_b'){
+    // R3 sisa (F7) mengobrol: tangan terangkat memberi isyarat
+    r(shade(coat,-25),7,-26,3,5);r(skin,8,-30,3,3);r(skinShade,10,-30,1,2);
+  }else if(task==='child'){
+    // anak: tanpa alat; ikat rambut kecil (grafik diskalakan ±0,72 oleh pemanggil)
+    r(0x8c3b33,-6,-37,2,2);r(0xc85a4a,-7,-36,1,1);
   }else if(task==='sage'){
     // R2 (P2) Pengingat Jurus: kerudung, rambut/janggut uban, tongkat kayu bengkok (bukan tombak), gulungan di pinggang.
     poly(shade(coat,-18),[[-7,-35],[-4,-41],[3,-42],[7,-38],[8,-31],[6,-29],[5,-35],[-5,-35],[-6,-29],[-8,-31]]);

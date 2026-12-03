@@ -38,3 +38,28 @@ export const R3_DRAGON_REST: DialogueScript = { id: 'R3-DRAGON-REST', nodes: [
   beast('R3-DR-12', DRAGON_NAME, '…Zzz.'),
   narr('R3-DR-13', 'Sayap Senja tidur melingkar di tebing. Panggil ia lewat menu Jeda → Terbang.'),
 ] };
+
+/**
+ * R3 sisa (D6, R2_BATTLE_DESIGN §10.1) DRAFT_IMPL — foreshadowing Veyrath di Hutan Lama sebelum boss: makam penjaga dan dua
+ * potongan catatan sumpah. Naskah final R4. Sengaja TIDAK menyinggung Varlgrim (lore Veyrath berdiri sendiri).
+ */
+const torvan = (id: string, text: string): DialogueLine =>
+  ({ type: 'line', id, speaker: 'C03', expression: 'NEUTRAL', text, kind: 'speech', source: 'DRAFT_IMPL', pauseMs: 300 });
+export const R3_OATH_GRAVE: DialogueScript = { id: 'R3-OATH-GRAVE', nodes: [
+  narr('R3-OG-01', 'Gundukan tanah tua di bawah batu penanda yang patah. Sebilah pedang berkarat tertancap di depannya.'),
+  narr('R3-OG-02', 'Ukirannya hampir hilang dimakan lumut: "…yang berjaga sampai jalan ini aman."'),
+] };
+/** Tambahan bila Torvan sudah bergabung: legenda "ksatria yang masih berjaga" (benih baris Torvan di intro Veyrath). */
+export const R3_OATH_GRAVE_TORVAN: DialogueScript = { id: 'R3-OATH-GRAVE-T', nodes: [
+  torvan('R3-OG-T01', 'Nenek bilang ini makam penjaga hutan. Tapi katanya kuburannya kosong. Penjaganya nggak pernah pulang.'),
+  say('R3-OG-T02', 'C01', 'CONFUSED', 'Nggak pernah pulang… tapi masih jaga?'),
+  torvan('R3-OG-T03', 'Itu cuma dongeng. …Mungkin.'),
+] };
+export const R3_OATH_NOTE_1: DialogueScript = { id: 'R3-OATH-NOTE-1', nodes: [
+  narr('R3-ON1-01', 'Secarik kulit kayu terselip di celah batang, tulisannya pudar:'),
+  narr('R3-ON1-02', '"Aku bersumpah menjaga jalan lama sampai yang terakhir lewat dengan selamat. Jika aku tumbang, biar zirahku yang berjaga."'),
+] };
+export const R3_OATH_NOTE_2: DialogueScript = { id: 'R3-OATH-NOTE-2', nodes: [
+  narr('R3-ON2-01', 'Potongan catatan lain, dipaku di tiang lapuk: "Hari ke-… Tak ada lagi yang lewat. Tapi sumpah tak kenal hari libur. Aku tetap di pos."'),
+  narr('R3-ON2-02', 'Di bawahnya ada goresan yang jauh lebih baru, seperti tulisan penebang: "Jangan dekati zirah di ujung jalan."'),
+] };

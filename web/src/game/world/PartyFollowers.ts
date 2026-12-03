@@ -2,6 +2,7 @@ import type Phaser from 'phaser';
 import { playState, registerCharacterAnims, type CharacterAnimMeta } from './CharacterAnims';
 import { FollowTrail, facingFrom, type Facing4 } from './followTrail';
 import { SPRINT_SPEED } from './movement';
+import { RunDust } from './runDust';
 
 /** Atlas eksplorasi anggota party yang dipakai follower (atlas DRAFT yang sudah ada; tidak ada art baru). */
 export const FOLLOWER_ATLAS: Readonly<Record<string, { key: string; tag: string }>> = {
@@ -11,7 +12,7 @@ export const FOLLOWER_ATLAS: Readonly<Record<string, { key: string; tag: string 
 export const FOLLOW_SPACING = 22;
 const SNAP_DIST = 110;
 
-interface Follower { id: string; sprite: Phaser.GameObjects.Sprite; shadow: Phaser.GameObjects.Ellipse; tag: string; facing: Facing4 }
+interface Follower { id: string; sprite: Phaser.GameObjects.Sprite; shadow: Phaser.GameObjects.Ellipse; tag: string; facing: Facing4; dust: RunDust }
 
 /**
  * R3 (B6): follower global. Semua anggota party aktif selain Yaric mengikuti jejak langkah pemain di area yang tidak
@@ -23,7 +24,7 @@ export class PartyFollowers {
   private readonly list: Follower[] = [];
   private hidden = false;
 
-  constructor(scene: Phaser.Scene, members: readonly string[], player: { x: number; y: number; facing: Facing4 }) {
+  constructor(scene: Phaser.Scene, members: readonly string[], player: { x: number; y: number; facing: Facing4 }, area = '') {
     this.trail.reset(player.x, player.y);
     const back = { up: [0, 1], down: [0, -1], left: [1, 0], right: [-1, 0] }[player.facing];
     members.forEach((id, k) => {
@@ -35,7 +36,7 @@ export class PartyFollowers {
       const shadow = scene.add.ellipse(x, y - 1, 18, 6, 0x20272a, 0.35).setDepth(y - 1);
       const sprite = scene.add.sprite(x, y, a.key, 0).setOrigin(0.5, 47 / 48).setDepth(y);
       playState(sprite, a.tag, 'idle', player.facing, true);
-      this.list.push({ id, sprite, shadow, tag: a.tag, facing: player.facing });
+      this.list.push({ id, sprite, shadow, tag: a.tag, facing: player.facing, dust: new RunDust(scene, area) });
       this.trail.push(x, y);
     });
     // jejak awal: dari follower terjauh ke pemain agar sampel pertama tepat di belakang
@@ -72,6 +73,7 @@ export class PartyFollowers {
       else if (!moving) f.facing = facingFrom(player.x - s.x, player.y - s.y, f.facing);
       const x = Math.round(s.x), y = Math.round(s.y);
       s.setDepth(y); f.shadow.setPosition(x, y - 1).setDepth(y - 1);
+      if (!this.hidden) f.dust.update(x, y, walking && sprinting, f.facing);
       if (!this.hidden) playState(s, f.tag, walking ? (sprinting ? 'sprint' : 'walk') : 'idle', f.facing, true);
     });
   }

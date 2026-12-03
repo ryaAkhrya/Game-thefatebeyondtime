@@ -5,6 +5,18 @@ import { C3 } from '../story/chapter3Flags';
 import { C4 } from '../story/chapter4Flags';
 import { TORVAN_PROFILE, VELTHIA_PROFILE } from './definitions';
 import { createCharacter, effectiveStats } from './progression';
+import { setMemberVitals } from './vitals';
+
+/**
+ * R3 sisa (F3): pos istirahat Jalan Barat. Bisa diulang; memulihkan HP/MP semua anggota aktif (Yaric sendiri atau
+ * Yaric+Torvan), tanpa item/EXP/emas/flag. Hanya di Jalan Barat (Bab I–II, sama dengan sahnya area itu di save).
+ */
+export function restOnWestRoad(data: GameStateData): GameStateData {
+  if (data.area !== 'west_road') throw new Error('West road rest out of place');
+  const next = structuredClone(data);
+  for (const id of next.party) { const st = effectiveStats(next, id); setMemberVitals(next, id, { hp: st.HP, mp: st.MP }); }
+  return next;
+}
 
 /** One atomic story join; old Chapter I saves remain untouched until this dialogue completes. */
 export function joinTorvan(data: GameStateData): GameStateData {
@@ -87,6 +99,9 @@ export function enterChapter4(data: GameStateData): GameStateData {
   next.chapter = 'IV';
   next.area = 'fortress';
   next.flags[C4.start] = true;
+  // Penanda jeda encounter Bab II hanya sah di Bab II–III (validasi save); pemain yang melawan patroli opsional Hutan Lama
+  // membawanya sampai akhir Bab III → tanpa ini handoff Bab IV melempar "data tidak valid" (temuan playthrough R3 sisa).
+  delete next.world.lastChapter2EncounterSec;
   return next;
 }
 

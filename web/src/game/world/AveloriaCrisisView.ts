@@ -92,6 +92,7 @@ export class AveloriaCrisisView implements AreaView3 {
     for (const t of CRISIS_TRIGGERS) if (!loaded.map.triggers.some(x => x.id === t.id)) loaded.map.triggers.push({ ...t });
     // Bab I-II: portal ke Liora tidak dipakai di krisis; interactable krisis ditambahkan hanya pada scene ini (peta bersama tidak berubah)
     const lioraExit = interactables.find(i => i.id === 'liora_exit'); if (lioraExit) lioraExit.enabled = false;
+    // R3 sisa (F7): warga beraktivitas Bab I–II disembunyikan & dinonaktifkan oleh setResidentsVisible(false) di atas
     this.buildTorvan();
     this.buildWalkers();
     this.buildProps();

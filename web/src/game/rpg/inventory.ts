@@ -9,12 +9,13 @@ export function changeItem(items: Readonly<Record<string, number>>, id: string, 
   if (!Number.isInteger(count) || count < 0 || count > MAX_ITEMS) return null;
   return { ...items, [id]: count };
 }
-export function itemUseReason(items: Readonly<Record<string, number>>, id: string, vitals: Vitals, maxHP: number): string | null {
+export function itemUseReason(items: Readonly<Record<string, number>>, id: string, vitals: Vitals, maxHP: number, wardLeft = 0): string | null {
   const item = Object.hasOwn(ITEMS, id) ? ITEMS[id] : undefined;
   if (!item) return 'Barang tidak dikenal.';
   if ((items[id] ?? 0) < 1) return `${item.name} sudah habis.`;
   if (item.kind === 'equipment') return 'Atur barang ini di Perlengkapan.';
   if (item.kind === 'key') return 'Barang penting tidak dapat dipakai sembarangan.';
+  if (item.wardSteps) return wardLeft > 0 ? `Asap penolak masih mengepul (${wardLeft} langkah).` : null; // R3 (F4)
   if (vitals.hp <= 0) return 'Tidak dapat dipakai saat karakter tumbang.';
   if (vitals.hp >= maxHP) return 'HP masih penuh. Potion tidak dipakai.';
   return null;

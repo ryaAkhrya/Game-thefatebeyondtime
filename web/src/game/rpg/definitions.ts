@@ -76,10 +76,14 @@ export const STARTING_EQUIPMENT: Readonly<Record<string, Record<EquipmentSlot, s
 export interface ItemDefinition {
   id: string; name: string; description: string; kind: 'consumable' | 'equipment' | 'key';
   buy: number; sell: number; sellable: boolean; healHP?: number;
+  /** R3 (F4): penolak encounter liar — jumlah langkah aktif. */
+  wardSteps?: number;
   slot?: EquipmentSlot; classes?: readonly ClassId[]; bonus?: Partial<Stats>;
 }
 export const ITEMS: Readonly<Record<string, ItemDefinition>> = {
   potion: { id: 'potion', name: 'Potion', description: 'Pulihkan hingga 36 HP. Tidak dipakai saat HP penuh.', kind: 'consumable', healHP: 36, buy: 12, sell: 6, sellable: true },
+  // R3 (F4): penolak encounter liar (DECISIONS D07 "repel item opsional"). Nama, harga, dan durasi DRAF.
+  warding_item: { id: 'warding_item', name: 'Dupa Penolak', description: 'Asapnya membuat monster liar menjauh selama 120 langkah. Tidak berpengaruh pada pertarungan cerita. Data DRAF.', kind: 'consumable', wardSteps: 120, buy: 15, sell: 7, sellable: true },
   yaric_greatsword: { id: 'yaric_greatsword', name: 'Pedang Besar', description: 'Greatsword berat. ATK +4. Tampilan pedang tetap.', kind: 'equipment', slot: 'weapon', classes: ['swordsman'], bonus: { ATK: 4 }, buy: 0, sell: 0, sellable: false },
   travel_coat: { id: 'travel_coat', name: 'Baju Jalan', description: 'Pakaian perjalanan. DEF +2. Data perlengkapan DRAF.', kind: 'equipment', slot: 'armor', classes: ['swordsman', 'mage', 'royal_mage'], bonus: { DEF: 2 }, buy: 20, sell: 8, sellable: true },
   // Test harness only: never granted by Chapter I or placed in the forest.
