@@ -7,8 +7,9 @@ import { uiSfx } from '../../ui/kit/sfx';
 import { veil } from '../../ui/components/frame';
 import { Ui, TYPE, bindRelayout } from '../../ui/kit/ui';
 import { AREA_LABEL, formatPlaytime } from '../../ui/labels';
+import { DRAGON_TAMED, flyAvailability, flyDestinations } from '../world/flight';
 
-type PauseAction = 'resume' | 'journal' | 'status' | 'inventory' | 'equipment' | 'skills' | 'save' | 'load' | 'settings' | 'dev' | 'title';
+type PauseAction = 'resume' | 'fly' | 'journal' | 'status' | 'inventory' | 'equipment' | 'skills' | 'save' | 'load' | 'settings' | 'dev' | 'title';
 
 /**
  * Menu Jeda (overlay di atas dunia/battle). Laci sempit di kiri, dunia tetap terlihat di kanan; di kanan bawah
@@ -18,7 +19,7 @@ export class PauseScene extends Phaser.Scene {
   private returnTo: SceneKey = SCENE_KEYS.World;
   private ui!: Ui;
   private menu?: MenuList;
-  private mode: 'main' | 'confirm' = 'main';
+  private mode: 'main' | 'confirm' | 'fly' = 'main';
   private releaseInput?: () => void;
   private closing = false;
   private hint?: Phaser.GameObjects.Text;
@@ -49,6 +50,7 @@ export class PauseScene extends Phaser.Scene {
       if (e.intent === 'back') {
         uiSfx(this, 'SFX_UI_CANCEL');
         if (this.mode === 'confirm') this.toggleConfirm();
+        else if (this.mode === 'fly') this.setMode('main');
         else this.resume();
         return;
       }
@@ -67,7 +69,7 @@ export class PauseScene extends Phaser.Scene {
     ui.motif(48 + 64, 92, 128, 10, 3);
     this.hint = ui.text(48, ui.dh - 60, this.hintText, { size: TYPE.small, color: COLORS.paperDim, depth: 3, width: 230 });
     this.info();
-    if (this.mode === 'confirm') this.confirmView(); else this.mainView();
+    if (this.mode === 'confirm') this.confirmView(); else if (this.mode === 'fly') this.flyView(); else this.mainView();
   }
 
   /** Konteks singkat di kanan bawah: lokasi dan waktu. */
@@ -82,8 +84,10 @@ export class PauseScene extends Phaser.Scene {
 
   private mainView(): void {
     const ui = this.ui;
+    const state = getServices(this).gameState.snapshot();
     const items: { id: PauseAction; label: string }[] = [
       { id: 'resume', label: 'Lanjutkan' },
+      ...(state?.flags[DRAGON_TAMED] ? [{ id: 'fly' as const, label: 'Terbang (Sayap Senja)' }] : []),
       { id: 'journal', label: 'Jurnal' },
       { id: 'status', label: 'Status' },
       { id: 'inventory', label: 'Inventaris' },
@@ -96,9 +100,11 @@ export class PauseScene extends Phaser.Scene {
       { id: 'title', label: 'Kembali ke Judul' },
     ];
     const inBattle = this.returnTo === SCENE_KEYS.Battle;
+    const fly = inBattle ? { ok: false, reason: 'Selesaikan pertarungan dahulu.' } : this.returnTo !== SCENE_KEYS.World ? { ok: false, reason: 'Keluar ke tempat terbuka dulu.' } : flyAvailability(state);
     this.menu = new MenuList(this, {
       ui, x: 36, y: 110, width: 240, rowHeight: 32, depth: 4, initialId: this.focusId, size: 14.5,
-      items: items.map(item => ({ ...item, disabled: inBattle && ['journal', 'status', 'inventory', 'equipment', 'skills', 'save'].includes(item.id), disabledHint: 'Selesaikan pertarungan dahulu.' })),
+      items: items.map(item => item.id === 'fly' ? { ...item, disabled: !fly.ok, disabledHint: fly.reason }
+        : { ...item, disabled: inBattle && ['journal', 'status', 'inventory', 'equipment', 'skills', 'save'].includes(item.id), disabledHint: 'Selesaikan pertarungan dahulu.' }),
       onFocusChange: item => this.setHint(item.disabled ? item.disabledHint ?? '' : ''),
       onDisabledConfirm: item => this.setHint(item.disabledHint ?? ''),
       onConfirm: (item) => this.act(item.id as PauseAction),
@@ -117,6 +123,33 @@ export class PauseScene extends Phaser.Scene {
     });
   }
 
+  /** R3e: daftar tujuan Terbang. Memilih tujuan menutup Jeda lalu WorldScene menjalankan aksi `fly`. */
+  private flyView(): void {
+    const ui = this.ui;
+    const state = getServices(this).gameState.snapshot()!;
+    ui.text(48, 140, 'Terbang ke…', { family: 'display', weight: '600', size: TYPE.heading + 1, depth: 4 });
+    const here = state.area;
+    this.menu = new MenuList(this, {
+      ui, x: 36, y: 180, width: 260, rowHeight: 34, depth: 4, size: 14.5,
+      items: [...flyDestinations(state).map(d => ({ id: d.id, label: d.label, disabled: d.area === here && d.id !== 'cliff', disabledHint: 'Kau sudah di sini.' })), { id: 'back', label: 'Kembali' }],
+      onDisabledConfirm: item => this.setHint(item.disabledHint ?? ''),
+      onConfirm: item => {
+        if (item.id === 'back') { this.setMode('main'); return; }
+        const world = this.scene.get(SCENE_KEYS.World) as unknown as { requestFly?: (id: string) => void };
+        world.requestFly?.(item.id);
+        this.resume();
+      },
+    });
+  }
+
+  private setMode(m: 'main' | 'confirm' | 'fly'): void {
+    this.mode = m;
+    this.menu?.destroy();
+    this.children.removeAll(true);
+    this.focusId = m === 'main' ? 'fly' : undefined;
+    this.build();
+  }
+
   private setHint(t: string): void {
     this.hintText = t;
     this.hint?.setText(t);
@@ -133,6 +166,7 @@ export class PauseScene extends Phaser.Scene {
   private act(a: PauseAction): void {
     const { router } = getServices(this);
     if (a === 'resume') this.resume();
+    else if (a === 'fly') this.setMode('fly');
     else if (a === 'settings') router.openOverlay(this, SCENE_KEYS.Settings);
     else if (a === 'save') router.openOverlay(this, SCENE_KEYS.SaveLoad, { mode: 'save' });
     else if (a === 'load') router.openOverlay(this, SCENE_KEYS.SaveLoad, { mode: 'load' });

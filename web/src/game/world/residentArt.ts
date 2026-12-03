@@ -52,5 +52,13 @@ export function drawResident(g: Phaser.GameObjects.Graphics, coat: number, task:
   }else if(task==='drying'){
     poly(0xc5b18b,[[8,-21],[15,-20],[17,-11],[9,-10]]);
     r(0xe1cda6,10,-19,2,7);r(0x988265,14,-18,1,7);r(skinShade,7,-18,3,3);
+  }else if(task==='sage'){
+    // R2 (P2) Pengingat Jurus: kerudung, rambut/janggut uban, tongkat kayu bengkok (bukan tombak), gulungan di pinggang.
+    poly(shade(coat,-18),[[-7,-35],[-4,-41],[3,-42],[7,-38],[8,-31],[6,-29],[5,-35],[-5,-35],[-6,-29],[-8,-31]]);
+    r(shade(coat,10),-4,-40,6,1);
+    r(0xd9d2c4,-3,-29,6,2);r(0xc4bcae,-2,-27,4,2);r(0xa9a191,-1,-25,2,1);
+    r(0x6b5137,11,-30,2,30);r(0x9a7a52,11,-29,1,28);r(0x6b5137,10,-32,3,2);r(0x8a6a44,13,-33,2,2);
+    r(skin,8,-19,4,3);
+    r(0x6f5a3c,-9,-15,6,3);r(0xe6dcc4,-8,-17,4,2);r(0xbfb39a,-8,-15,4,1);
   }
 }

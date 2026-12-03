@@ -57,6 +57,10 @@ export function presentationFor(encounter: string, flags: Readonly<Record<string
     case 'fortress_rift': return { kind: 'temporal', name: 'Koridor Retakan', bgm: 'BGM_BATTLE' };
     case 'fortress_aegis_trial': return { kind: 'scripted', name: 'Riftborn Penguji', bgm: 'BGM_BATTLE' };
     case 'duo_tutorial': return { kind: 'scripted', name: 'Dua musuh', bgm: 'BGM_BATTLE' };
+    case 'wild_m01': return { kind: 'normal', name: 'Hollowling', bgm: 'BGM_BATTLE' };
+    case 'wild_m02': return { kind: 'normal', name: 'Briaroot', bgm: 'BGM_BATTLE' };
+    case 'wild_m03': return { kind: 'normal', name: 'Wisplet', bgm: 'BGM_BATTLE' };
+    case 'wild_m01_m02': case 'wild_m01_m03': case 'wild_m02_m03': return { kind: 'normal', name: 'Dua musuh', bgm: 'BGM_BATTLE' };
     default: return { kind: 'normal', name: 'Musuh', bgm: 'BGM_BATTLE' };
   }
 }
@@ -173,4 +177,31 @@ export const HEAVY_IMPACT_CLASSES: ReadonlySet<ActionClass> = new Set<ActionClas
 /** Pembantu: `impactFx` menurut kelas aksi. */
 export function impactFxFor(opts: { reducedFlashes: boolean; screenShake: boolean }, cls: ActionClass): { flash: boolean; shake: boolean } {
   return impactFx(opts, HEAVY_IMPACT_CLASSES.has(cls));
+}
+
+// ------------------------------------------------------------------ R2c: rasa pukulan (§8.4 R2_BATTLE_DESIGN.md)
+
+/** Hitstop nyata (layar membeku): 60–90 ms saat kena, 120 ms saat kritis. Kelas tanpa hitstop (support/item/telegraf) = 0. */
+export const HITSTOP = { min: 60, max: 90, crit: 120, noShakeScale: 0.7 } as const;
+
+export function hitstopFor(spec: TimelineSpec, crit: boolean, screenShake: boolean): number {
+  if (spec.hitstop <= 0 && !crit) return 0;
+  const base = crit ? HITSTOP.crit : Math.max(HITSTOP.min, Math.min(HITSTOP.max, spec.hitstop));
+  return screenShake ? base : Math.round(base * HITSTOP.noShakeScale);
+}
+
+/** Efek ayunan/sabetan: diperlambat sedikit saja agar tetap selesai dekat momen dampak. */
+const SWING_VFX = new Set(['greatsword_trail', 'hollowling_claw', 'mournfang_slash', 'veyrath_strike', 'riftborn_lash']);
+/** Proyektil: dampak menunggu proyektil tiba (lihat BattleScene.animate). */
+const TRAVEL_VFX = new Set(['torvan_leaf_bolt', 'velthia_pulse', 'velthia_concord']);
+/** Efek yang sudah disinkronkan ke linimasa khusus (meteor, Perlindungan, tanda Varlgrim): tidak diubah. */
+const LOCKED_VFX = new Set(['meteor_sky_hold', 'meteor_descent', 'meteor_impact', 'meteor_aftermath', 'aegis_charge', 'aegis_form', 'aegis_hold', 'aegis_stress', 'fracture_mark']);
+export const VFX_TEMPO = { swing: 1.35, travel: 1.5, impact: 1.8, locked: 1 } as const;
+
+/** R2c: VFX diperlambat ×1.35–1.8 (dulu frame VFX jalan sendiri dan terlalu cepat). */
+export function vfxTempo(id: string): number {
+  if (LOCKED_VFX.has(id)) return VFX_TEMPO.locked;
+  if (SWING_VFX.has(id)) return VFX_TEMPO.swing;
+  if (TRAVEL_VFX.has(id)) return VFX_TEMPO.travel;
+  return VFX_TEMPO.impact;
 }

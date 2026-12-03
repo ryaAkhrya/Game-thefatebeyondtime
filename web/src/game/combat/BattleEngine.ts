@@ -371,6 +371,8 @@ export class BattleEngine {
   private phaseEntered = false;
   private godMode = false;
   private readonly random: () => number;
+  /** QA saja (hook `?qa=1` battleForceCrit): serangan pemain yang memakai roll selalu kena & kritis. */
+  qaForceCrit = false;
   constructor(actors: BattleActor[], items: Record<string, number> = {}, allowRun = false, random?: () => number, options: EngineOptions = {}) {
     this.random = random ?? (options.seed !== undefined ? createSeededRng(options.seed) : () => 0.5);
     this.godMode = !!options.godMode;
@@ -1068,6 +1070,7 @@ export class BattleEngine {
   }
   /** R2 (D1): roll kena/kritis. Musuh berpola (boss, Bab IV) tidak pernah meleset/kritis; God Mode pemain selalu kena. */
   private roll(a: BattleActor, t: BattleActor, force = false): { hit: boolean; crit: boolean } {
+    if (this.qaForceCrit && a.side === 'player') return { hit: true, crit: true };
     if (force || (a.side === 'enemy' && PATTERNED_ENEMIES.has(a.id)) || (this.godMode && a.side === 'player')) return { hit: true, crit: false };
     const hit = this.random() * 100 < hitChance(a, t);
     return { hit, crit: hit && this.random() < HIT.crit };

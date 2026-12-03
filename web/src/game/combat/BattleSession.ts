@@ -13,12 +13,13 @@ import { AEGIS } from './aegis';
 import { GRAVORN_PAIR_STATS, GRAVORN_STATS, RIFTBORN_PAIR_STATS, RIFTBORN_STATS, RIFTBORN_TRIAL_STATS } from './c4Enemies';
 import { VARLGRIM_STATS } from './varlgrim';
 import { TRUE_NAME, UNKNOWN_SELF, isNameKnown } from '../story/identity';
+import { WILD_PARTY, isWildEncounter, wildReward } from '../world/wildEncounters';
 
 export { FIRST_HOLLOWLING_FLAG } from './encounters';
 
 type EnemyId = 'M01' | 'M02' | 'M03' | 'M04' | 'M05' | 'M06' | 'B01' | 'B02' | 'B03' | 'C04';
 const CHAPTER3_ENCOUNTERS: readonly EncounterId[] = ['temple_oathguard', 'temple_mixed', 'chronolith'];
-type Reward = { id: string; exp: number; gold: number; items?: Readonly<Record<string, number>> };
+type Reward = { id: string; exp: number; gold: number; items?: Readonly<Record<string, number>>; repeatable?: boolean };
 const isChapter4Encounter = (e: EncounterId): boolean => (C4_ENCOUNTERS as readonly string[]).includes(e);
 /** Setelah menang di Chapter III/IV anggota yang tumbang bangkit dengan 25% HP agar tidak ada softlock di dunia. */
 export const REVIVE_FRACTION = 0.25;
@@ -77,13 +78,14 @@ export class BattleSession {
       if (this.encounter === 'fortress_aegis_trial' || this.encounter === 'varlgrim') velthia.aegis = AEGIS.fullCharge; // muatan penuh saat masuk
     }
     if (this.checkpoint.chapter === 'III' || this.checkpoint.chapter === 'IV') for (const p of players) if (p.hp <= 0) p.hp = Math.max(1, Math.ceil(p.stats.HP * REVIVE_FRACTION)); // pertahanan: save lama dengan 0 HP tidak menjebak
-    return new BattleEngine([...players, ...enemies], this.checkpoint.items, this.encounter === 'forest2_patrol' || this.encounter === 'temple_oathguard' || this.encounter === 'temple_mixed', this.random, { revivePotion: isChapter4Encounter(this.encounter), seed: this.seed, godMode: this.godMode, tutorial: this.encounter === 'hollowling' && !this.checkpoint.flags[FIRST_HOLLOWLING_FLAG] });
+    return new BattleEngine([...players, ...enemies], this.checkpoint.items, this.encounter === 'forest2_patrol' || this.encounter === 'temple_oathguard' || this.encounter === 'temple_mixed' || isWildEncounter(this.encounter), this.random, { revivePotion: isChapter4Encounter(this.encounter), seed: this.seed, godMode: this.godMode, tutorial: this.encounter === 'hollowling' && !this.checkpoint.flags[FIRST_HOLLOWLING_FLAG] });
   }
   setGodMode(on: boolean): void {
     this.godMode = on;
     this.engine.setGodMode(on);
   }
   get enemyIds(): EnemyId[] {
+    if (isWildEncounter(this.encounter)) return [...WILD_PARTY[this.encounter]];
     return this.encounter === 'mournfang' ? ['B01'] : this.encounter === 'duo_tutorial' ? ['M01', 'M02']
       : this.encounter === 'forest2_patrol' ? ['M02', 'M03'] : this.encounter === 'veyrath' ? ['B02']
       : this.encounter === 'temple_oathguard' ? ['M05'] : this.encounter === 'temple_mixed' ? ['M05', 'M03'] : this.encounter === 'chronolith' ? ['B03']
@@ -97,6 +99,7 @@ export class BattleSession {
     : this.encounter === 'fortress_riftborn' ? C4.fightCourt : this.encounter === 'fortress_gravorn' ? C4.fightHall : this.encounter === 'fortress_guardpost' ? C4.fightGuard
     : this.encounter === 'fortress_rift' ? C4.fightRift : this.encounter === 'fortress_aegis_trial' ? C4.aegisTrial : this.encounter === 'varlgrim' ? C4.varlgrim : FIRST_HOLLOWLING_FLAG; }
   private get reward(): Reward {
+    if (isWildEncounter(this.encounter)) return wildReward(this.encounter);
     return this.encounter === 'mournfang' ? MOURNFANG_REWARD : this.encounter === 'duo_tutorial' ? DUO_REWARD
       : this.encounter === 'forest2_patrol' ? PATROL_REWARD : this.encounter === 'veyrath' ? VEYRATH_REWARD
       : this.encounter === 'temple_oathguard' ? OATHGUARD_REWARD : this.encounter === 'temple_mixed' ? TEMPLE_MIXED_REWARD : this.encounter === 'chronolith' ? CHRONOLITH_REWARD
@@ -116,10 +119,24 @@ export class BattleSession {
   /** Ulang cepat dari awal fase meteor (snapshot dalam memori; tanpa disk, tanpa hadiah). Hanya sesudah kekalahan. */
   get canRetryFromPhase(): boolean { return !this.committed && this.engine.snapshot().outcome === 'defeat' && this.engine.hasPhaseSnapshot; }
   retryFromPhase(): boolean { return this.canRetryFromPhase && this.engine.restorePhase(); }
+  /** R3: encounter liar — Kabur tetap menyimpan HP/MP dan item yang terpakai (tanpa hadiah, tanpa flag). */
+  commitEscape(): boolean {
+    const result = this.engine.snapshot();
+    if (this.committed || result.outcome !== 'escaped' || !isWildEncounter(this.encounter)) return false;
+    const next = this.gameState.snapshot()!;
+    const yaric = result.actors.find(a => a.id === 'C01')!;
+    next.vitals = { hp: Math.max(1, yaric.hp), mp: yaric.mp };
+    for (const id of next.party) { if (id === 'C01') continue; const m = result.actors.find(a => a.id === id)!; setMemberVitals(next, id, { hp: m.hp, mp: m.mp }); }
+    next.items = { ...result.items };
+    this.gameState.load(next);
+    this.committed = true;
+    return true;
+  }
   /** Vitals, consumed items, completion and idempotent RPG reward commit together after victory. */
   commitVictory(): boolean {
     const result = this.engine.snapshot();
-    if (this.committed || result.outcome !== 'victory' || result.pending || this.gameState.hasFlag(this.completionFlag)) return false;
+    const wild = isWildEncounter(this.encounter);
+    if (this.committed || result.outcome !== 'victory' || result.pending || (!wild && this.gameState.hasFlag(this.completionFlag))) return false;
     const yaric = result.actors.find(a => a.id === 'C01')!;
     const next = this.gameState.snapshot()!;
     next.vitals = { hp: yaric.hp, mp: yaric.mp };
@@ -135,7 +152,7 @@ export class BattleSession {
       }
     }
     next.items = { ...result.items };
-    next.flags[this.completionFlag] = true;
+    if (!wild) next.flags[this.completionFlag] = true;
     if (this.encounter === 'duo_tutorial' || this.encounter === 'forest2_patrol') next.world.lastChapter2EncounterSec = next.playtimeSec;
     const applied = applyReward(next, this.reward);
     this.lastReceipt = applied.receipt;

@@ -1,0 +1,44 @@
+/**
+ * R3 (B6): jejak langkah untuk follower ala Pokémon/EarthBound. MURNI. Pemain meninggalkan titik tiap ≥2 px gerak;
+ * follower ke-k berdiri di titik sejauh `spacing × (k+1)` di belakang kepala jejak, sehingga ia melangkah di jalur yang
+ * sama (berbelok di tikungan yang sama), bukan meluncur lurus memotong sudut.
+ */
+export interface TrailPoint { x: number; y: number }
+
+export class FollowTrail {
+  private pts: TrailPoint[] = [];
+  constructor(private readonly maxPoints = 240, private readonly minStep = 2) {}
+
+  reset(x: number, y: number): void { this.pts = [{ x, y }]; }
+  get length(): number { return this.pts.length; }
+
+  /** Catat posisi kepala (pemain). Mengembalikan true bila titik baru ditambahkan. */
+  push(x: number, y: number): boolean {
+    const head = this.pts[0];
+    if (!head) { this.pts = [{ x, y }]; return true; }
+    if (Math.hypot(x - head.x, y - head.y) < this.minStep) return false;
+    this.pts.unshift({ x, y });
+    if (this.pts.length > this.maxPoints) this.pts.length = this.maxPoints;
+    return true;
+  }
+
+  /** Titik di jejak sejauh `dist` px dari kepala (interpolasi linear); ujung jejak bila jejak lebih pendek. */
+  sample(dist: number): TrailPoint {
+    if (!this.pts.length) return { x: 0, y: 0 };
+    let left = dist;
+    for (let i = 0; i + 1 < this.pts.length; i++) {
+      const a = this.pts[i]!, b = this.pts[i + 1]!;
+      const seg = Math.hypot(b.x - a.x, b.y - a.y);
+      if (seg >= left) { const t = seg > 0 ? left / seg : 0; return { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t }; }
+      left -= seg;
+    }
+    return { ...this.pts[this.pts.length - 1]! };
+  }
+}
+
+export type Facing4 = 'up' | 'down' | 'left' | 'right';
+/** Arah hadap dari vektor gerak (sumbu dominan). */
+export function facingFrom(dx: number, dy: number, fallback: Facing4): Facing4 {
+  if (Math.abs(dx) < 0.01 && Math.abs(dy) < 0.01) return fallback;
+  return Math.abs(dx) > Math.abs(dy) ? (dx < 0 ? 'left' : 'right') : (dy < 0 ? 'up' : 'down');
+}

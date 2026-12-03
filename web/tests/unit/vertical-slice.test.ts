@@ -134,7 +134,7 @@ describe('C1-05 staging, DRAFT assets and path', () => {
     const gs = new GameState(); gs.startNewGame(); const story = new Chapter1Story(gs), ctx = { wrapCount: 0 };
     expect(story.interact('forest_exit#0', ctx)).toEqual([]); expect(story.trigger('mournfang', ctx)).toEqual([]);
     gs.load(checkpoint()); expect(story.interact('forest_exit#0', ctx)).toEqual([{ type: 'forestEdge' }]);
-    expect(story.trigger('mournfang', ctx).map(a => a.type)).toEqual(['dialogue', 'mournfangApproach', 'dialogue', 'battle']);
+    expect(story.trigger('mournfang', ctx).map(a => a.type)).toEqual(['mournfangEmerge', 'dialogue', 'mournfangEmerge', 'dialogue', 'mournfangApproach', 'dialogue', 'battle']); // R3 F12
     expect(story.interact('slice_exit', ctx)).toEqual([]); gs.setFlag(MOURNFANG_FLAG);
     expect(story.trigger('mournfang', ctx)).toEqual([]); expect(story.onStart()[0]?.type).toBe('dialogue');
     gs.setFlag(MOURNFANG_VICTORY_SEEN); expect(story.onStart()).toEqual([]); expect(story.interact('slice_exit', ctx).at(-1)?.type).toBe('sliceEnd');

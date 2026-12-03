@@ -7,6 +7,7 @@ import { playState, registerCharacterAnims, type CharacterAnimMeta } from './Cha
 import type { LoadedMap } from './forest1';
 import type { Interactable } from './Interaction';
 import { drawResident } from './residentArt';
+import { RESIDENT_ROUTES, RoutineWalker } from './residentRoutine';
 
 const ROW: Record<Facing, number> = { down: 0, left: 1, right: 2, up: 3 };
 export interface Actor { x: number; y: number; facing: Facing; entity: string; sprite: Phaser.GameObjects.Sprite; shadow: Phaser.GameObjects.Ellipse }
@@ -41,6 +42,8 @@ export class AveloriaView {
       const g = scene.add.graphics().setPosition(n.x, n.y).setDepth(n.y);
       drawResident(g, n.color, n.task);
       this.residents.push({ graphic: g, id: n.id, x: n.x, y: n.y });
+      const route = RESIDENT_ROUTES.aveloria!.find(r => r.id === n.id);
+      if (route) this.walkers.set(n.id, new RoutineWalker(route));
       loaded.collision.setDynamic(`resident:${n.id}`, footBox(n.x, n.y));
     }
   }
@@ -110,15 +113,25 @@ export class AveloriaView {
     return new Promise(resolve => this.scene.tweens.add({ targets: this.bell, angle: { from: -16, to: 16 }, duration: 160, yoyo: true, repeat: 1,
       onComplete: () => { this.bell.setAngle(0); resolve(); } }));
   }
-  update(time: number, busy: boolean): void {
+  update(time: number, busy: boolean, player?: { x: number; y: number }, deltaMs = 16): void {
     for (const n of this.residents) {
-      // Work pauses when the second bell is observed. No pathing through player/buildings.
-      n.graphic.setX(n.x + (!busy && !this.evening && n.id === 'sweeper' ? Math.round(Math.sin(time / 700)) : 0));
+      const w = this.walkers.get(n.id);
+      if (!w) continue;
+      // R3d (F7): warga berjalan di rutenya; diam saat adegan/malam lonceng, menunggu bila pemain dekat (tidak mendorong).
+      const near = !!player && Math.hypot(player.x - w.x, player.y - w.y) < 30;
+      w.step(deltaMs, busy || this.evening || near);
+      const bob = w.moving && Math.floor(time / 170) % 2 === 0 ? -1 : 0;
+      n.graphic.setPosition(Math.round(w.x), Math.round(w.y) + bob).setDepth(Math.round(w.y)).setScale(w.facingLeft ? -1 : 1, 1);
+      if (n.id === 'sweeper' && !w.moving && !busy && !this.evening) n.graphic.setX(Math.round(w.x) + Math.round(Math.sin(time / 260)));
+      if (n.graphic.visible) this.loaded.collision.setDynamic(`resident:${n.id}`, footBox(Math.round(w.x), Math.round(w.y)));
+      const it = this.interactables.find(i => i.id === n.id);
+      if (it) { it.x = w.x - 12; it.y = w.y - 14; }
     }
   }
+  private readonly walkers = new Map<string, RoutineWalker>();
   debug(): unknown {
     return { phase: this.phase, evening: this.evening, bellNumber: this.bellNumber, clock: '21:00', bellAngle: this.bell.angle,
       safeZone: true, npcs: Object.fromEntries([...this.actors].map(([id, n]) => [id, { x: n.x, y: n.y, facing: n.facing, texture: n.sprite.texture.key, originY: n.sprite.originY, anim: n.sprite.anims.currentAnim?.key ?? null }])),
-      citizens: this.residents.map(n => ({ id: n.id, working: !this.evening })) };
+      citizens: this.residents.map(n => ({ id: n.id, working: !this.evening, x: Math.round(n.graphic.x), y: Math.round(n.graphic.y), walking: !!this.walkers.get(n.id)?.moving })) };
   }
 }

@@ -1,6 +1,7 @@
 import type { GameState } from '../../systems/GameState';
 import type { StoryAction } from '../Chapter1Story';
 import { C3 } from '../chapter3Flags';
+import { R2D_OATHGUARD_INTRO } from '../../dialogue/r2dLines';
 import {
   C3_CHAPTER_END, C3_CHRONOLITH_INTRO, C3_CHRONOLITH_OUTRO, C3_GATE_OPEN, C3_HIDDEN_NAME, C3_PROMISE, C3_PUZZLE_HINT_A, C3_PUZZLE_HINT_B,
   C3_PUZZLE_HINT_C, C3_PUZZLE_INTRO, C3_PUZZLE_NOTE, C3_PUZZLE_SOLVED_A, C3_PUZZLE_SOLVED_B, C3_PUZZLE_SOLVED_C, C3_TEMPLE_CAMP,
@@ -96,7 +97,8 @@ export class TempleStory {
       case 'temple_chamber_w': case 'temple_chamber_e': case 'temple_inner':
         return this.intro();
       case 'temple_fight1':
-        return this.has(C3.templeFight1) ? [] : [toast('Sosok berzirah dengan jubah merah berbalik ke arahmu.'), battle('temple_oathguard')];
+        // R2d (§10.2): dialog Oathguard menggantikan toast "Sosok berzirah…".
+        return this.has(C3.templeFight1) ? [] : [{ type: 'dialogue', script: R2D_OATHGUARD_INTRO }, battle('temple_oathguard')];
       case 'temple_fight2':
         return this.has(C3.templeFight2) ? [] : [toast('Cahaya-cahaya ungu berkumpul di sekitar seorang penjaga.'), battle('temple_mixed')];
       case 'temple_chronolith':

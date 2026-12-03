@@ -2,9 +2,13 @@ import type { GameState } from '../systems/GameState';
 import type { StoryAction } from './Chapter1Story';
 import { AveloriaStory } from './AveloriaStory';
 import { C2 } from './chapter2Flags';
+import { WestRoadStory } from './westRoadStory';
+import { WEST_FROM_AVELORIA, WEST_FROM_LIORA } from '../world/westRoad';
+import { MOVE_REMINDER_ID } from './moveReminderStory';
+import { R2D_VEYRATH_INTRO, R2D_VEYRATH_REPEAT } from '../dialogue/r2dLines';
 import { IDENTITY_FLAG } from './identity';
 import { C2_AZIE, C2_DUO_INTRO, C2_DUO_OUTRO, C2_FAREWELL, C2_FRAGMENT_A, C2_FRAGMENT_B,
-  C2_NAME_ECHO, C2_NAME_FOUND, C2_RECORDS, C2_RETURN, C2_SHADOW, C2_STONE, C2_TORVAN, C2_VEYRATH_INTRO, C2_VEYRATH_OUTRO, C2_ZIRA, c2Draft } from '../dialogue/chapter2';
+  C2_NAME_ECHO, C2_NAME_FOUND, C2_RECORDS, C2_RETURN, C2_SHADOW, C2_STONE, C2_TORVAN, C2_VEYRATH_OUTRO, C2_ZIRA, c2Draft } from '../dialogue/chapter2';
 
 import type { CharacterId } from '../data/ids';
 import type { ExpressionId } from '../dialogue/types';
@@ -25,7 +29,8 @@ export class Chapter2Story {
       if (this.has(C2.depart)) return 'Temui Velthia sebelum berangkat.';
       return 'Tanyakan dua catatan pada Azie di arsip.';
     }
-    if (this.area === 'liora') return this.has(C2.zira) ? 'Ikuti penanda utara ke Hutan 2.' : 'Cari Zira dan dengarkan dua versi cerita.';
+    if (this.area === 'west_road') return new WestRoadStory(this.state).objective(this.has(C2.fragments));
+    if (this.area === 'liora') return this.has(C2.fragments) ? 'Pulang ke Aveloria lewat Jalan Barat (selatan desa).' : this.has(C2.zira) ? 'Ikuti penanda utara ke Hutan 2.' : 'Cari Zira dan dengarkan dua versi cerita.';
     if (!this.has(C2.forest)) return 'Periksa batu penanda di jalur timur.';
     if (!this.has(C2.torvan)) return 'Temui bocah di belokan hutan.';
     if (!this.has(C2.tutorial)) return 'Jelajahi jalur bersama Torvan.';
@@ -33,7 +38,7 @@ export class Chapter2Story {
     if (!this.has(C2.veyrath)) return 'Hadapi penjaga jalan lama.';
     if (!this.has(C2.fragmentA)) return 'Baca catatan di balik penjaga.';
     if (!this.has(C2.fragments)) return 'Periksa fragmen ramalan di samping catatan.';
-    return 'Bawa temuan itu kembali ke Aveloria.';
+    return 'Bawa temuan itu kembali ke Aveloria (lewat Liora dan Jalan Barat).';
   }
   onStart(): StoryAction[] {
     if (this.area !== 'forest_2') return [];
@@ -48,9 +53,16 @@ export class Chapter2Story {
   interact(id: string): StoryAction[] {
     if (this.area === 'aveloria') return this.city(id);
     if (this.area === 'liora') return this.village(id);
+    if (this.area === 'west_road') return new WestRoadStory(this.state).interact(id);
     return this.forest(id);
   }
   trigger(id: string): StoryAction[] {
+    // R3b (F2): perpindahan area dengan berjalan melewati tepi peta (dua arah)
+    if (this.area === 'west_road') return new WestRoadStory(this.state).trigger(id);
+    if (this.area === 'aveloria' && id === 'city_south_exit') return this.city('liora_exit');
+    if (this.area === 'liora' && id === 'liora_south_exit') return this.village('liora_to_city');
+    if (this.area === 'liora' && id === 'liora_north_exit') return this.village('liora_to_forest');
+    if (this.area === 'forest_2' && id === 'forest2_west_exit') return this.forest('forest2_return');
     if (this.area !== 'forest_2') return [];
     if (id === 'forest2_shadow' && !this.has(C2.shadow)) return [
       { type: 'dialogue', script: C2_SHADOW }, { type: 'setFlag', flag: C2.shadow },
@@ -75,12 +87,13 @@ export class Chapter2Story {
       return this.has(C2.farewell) ? say('C2-02-REPEAT', 'Surat pengantarmu sudah siap. Penjaga Liora akan mengenali stempelnya.', undefined, 'C02', 'NEUTRAL')
         : [{ type: 'dialogue', script: C2_FAREWELL }, { type: 'setFlag', flag: C2.farewell }];
     }
-    if (id === 'liora_exit') return this.has(C2.farewell) ? [{ type: 'changeArea', area: 'liora' }]
+    if (id === 'liora_exit') return this.has(C2.farewell) ? [{ type: 'changeArea', area: 'west_road', at: { ...WEST_FROM_AVELORIA } }]
       : [{ type: 'toast', text: 'Bicara dengan Azie dan Velthia sebelum berangkat.' }];
-    if (id === 'derrria' || id === 'city_sign' || id === 'palace_door' || ['porter', 'vendor', 'sweeper', 'guard', 'talric'].includes(id)) return new AveloriaStory(this.state).interact(id);
+    if (id === 'derrria' || id === 'city_sign' || id === 'palace_door' || ['porter', 'vendor', 'sweeper', 'guard', 'talric', MOVE_REMINDER_ID].includes(id) || id.startsWith('door_')) return new AveloriaStory(this.state).interact(id);
     return [];
   }
   private village(id: string): StoryAction[] {
+    if (id.startsWith('door_')) return [{ type: 'enterInterior', id: id.slice(5) }]; // R3c
     if (id === 'zira') return this.has(C2.zira) ? say('C2-03-REPEAT', 'Dua ukiran ini masih perlu kusambung. Jalur lama di utara tidak akan pergi ke mana-mana.', 'Zira')
       : [{ type: 'dialogue', script: C2_ZIRA }, { type: 'setFlag', flag: C2.zira }];
     if (id === 'carving_a') return say('C2-CARVING-A', 'Ukiran pertama: garis retak menembus lambang tua. Tepi kayunya diperbaiki berulang kali.');
@@ -88,7 +101,7 @@ export class Chapter2Story {
     if (id === 'village_guard') return say('C2-GUARD', this.has(C2.zira) ? 'Zira mengizinkanmu lewat? Ikuti batu penanda, jangan jejak penebang yang baru.' : 'Surat ratu itu cukup. Zira biasanya memperbaiki bingkai di tengah desa.', 'Penjaga desa');
     if (id === 'drying_worker') return say('C2-WORKER', 'Kayu ini dijemur untuk bingkai Zira. Yang lembap kusisihkan agar tidak merusak ukiran.', 'Pekerja kayu');
     if (id === 'liora_to_forest') return this.has(C2.zira) ? [{ type: 'changeArea', area: 'forest_2' }] : [{ type: 'toast', text: 'Temui Zira dulu.' }];
-    if (id === 'liora_to_city') return [{ type: 'changeArea', area: 'aveloria' }];
+    if (id === 'liora_to_city') return [{ type: 'changeArea', area: 'west_road', at: { ...WEST_FROM_LIORA } }];
     return [];
   }
   private forest(id: string): StoryAction[] {
@@ -114,9 +127,17 @@ export class Chapter2Story {
       : [{ type: 'dialogue', script: C2_FRAGMENT_A }, { type: 'setFlag', flag: C2.fragmentA }];
     if (id === 'fragment_b' && this.has(C2.fragmentA)) return this.has(C2.fragments) ? say('C2-08-B-REPEAT', 'Baris ramalan yang dicoret belum dapat dipulihkan dari fragmen ini.')
       : [{ type: 'dialogue', script: C2_FRAGMENT_B }, { type: 'setFlag', flag: C2.fragments }];
-    if (id === 'forest2_to_city' && this.has(C2.fragments)) return [{ type: 'changeArea', area: 'aveloria' }];
+    // R3b (F10): tidak ada lagi teleport "Kembali melapor"; pemain berjalan pulang lewat Liora dan Jalan Barat.
+    if (id === 'forest2_to_city' && this.has(C2.fragments)) return [{ type: 'toast', text: 'Jalan pulang: kembali lewat Liora, lalu Jalan Barat ke Aveloria.' }];
     if (id === 'forest2_return') return [{ type: 'changeArea', area: 'liora' }];
     return [];
   }
-  private veyrath(): StoryAction[] { return [{ type: 'dialogue', script: C2_VEYRATH_INTRO }, { type: 'battle', encounter: 'veyrath' }]; }
+  /** R2d (§10.1): intro sinematik pertama kali; sesudah kalah cukup satu baris lalu battle. */
+  private veyrath(): StoryAction[] {
+    if (this.has(C2.veyrathIntro)) return [{ type: 'dialogue', script: R2D_VEYRATH_REPEAT }, { type: 'battle', encounter: 'veyrath' }];
+    return [
+      { type: 'bossIntro', boss: 'veyrath', stage: 'start' }, { type: 'dialogue', script: R2D_VEYRATH_INTRO },
+      { type: 'setFlag', flag: C2.veyrathIntro }, { type: 'bossIntro', boss: 'veyrath', stage: 'end' }, { type: 'battle', encounter: 'veyrath' },
+    ];
+  }
 }

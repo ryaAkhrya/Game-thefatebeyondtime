@@ -14,6 +14,8 @@ export const C2 = {
   patrol: 'battle.forest2_patrol',
   veyrath: 'boss.veyrath',
   veyrathSeen: 'c2.veyrath_seen',
+  /** R2d: intro sinematik Veyrath sudah diputar (kekalahan berikutnya hanya memutar satu baris). */
+  veyrathIntro: 'c2.veyrath_intro_seen',
   fragmentA: 'c2.fragment_a',
   fragments: 'story.c2_fragments',
   complete: 'chapter.2_complete',

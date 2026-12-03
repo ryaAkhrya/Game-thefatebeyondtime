@@ -5,6 +5,7 @@ import type { LoadedMap } from './forest1';
 import { CITY_SPAWN } from '../story/aveloriaFlags';
 import { AVELORIA_ITEMS, decorSolids } from '../data/maps/town.layout.mjs';
 import { drawTown } from './townArt';
+import { INTERIORS, doorInteractableId, doorRect } from './interiors';
 
 /** ASSUMPTION / DRAFT layout: one compact kingdom, no encounters or Chapter II exits.
  * Geometry is independent of Graphics, so replacing environment art cannot change navigation. */
@@ -39,6 +40,8 @@ export const CITIZENS = [
   { id: 'vendor', x: 232, y: 936, role: 'Penjual sayur', color: 0x8e7160, task: 'sort' },
   { id: 'sweeper', x: 736, y: 720, role: 'Penyapu jalan', color: 0x7c8064, task: 'sweep' },
   { id: 'guard', x: 752, y: 560, role: 'Penjaga', color: 0x64717e, task: 'watch' },
+  // R2 (P2): NPC Pengingat Jurus (DRAFT_IMPL, warga code-native seperti warga lain; art di R5).
+  { id: 'move_reminder', x: 552, y: 872, role: 'Pengingat Jurus', color: 0x5d5672, task: 'sage' },
 ] as const;
 
 export function buildAveloria(): ForestMap {
@@ -70,9 +73,12 @@ export function buildAveloria(): ForestMap {
       { id: 'liora_exit', kind: 'sign', verb: 'Ke Liora', x: 616, y: 1344, w: 48, h: 32 },
       { id: 'palace_door', kind: 'object', verb: 'Periksa', x: 600, y: 432, w: 80, h: 16 },
       ...CITIZENS.map(n => ({ id: n.id, kind: 'npc' as const, verb: 'Bicara', x: n.x - 12, y: n.y - 14, w: 24, h: 28 })),
+      // R3c (K9): pintu rumah yang bisa dimasuki
+      ...INTERIORS.filter(d => d.area === 'aveloria').map(d => ({ id: doorInteractableId(d.id), kind: 'object' as const, verb: 'Masuk', ...doorRect(d) })),
     ],
     triggers: [
       { id: 'city_gate', x: 592, y: 1184, w: 96, h: 24 },
+      { id: 'city_south_exit', x: 592, y: 1366, w: 96, h: 10 }, // R3b: ujung jalan selatan → Jalan Barat (berjalan, tanpa tombol)
       { id: 'city_audience', x: 608, y: 296, w: 64, h: 24 },
       { id: 'city_bells', x: 600, y: 488, w: 80, h: 32 },
     ],

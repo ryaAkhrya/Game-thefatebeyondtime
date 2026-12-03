@@ -21,7 +21,7 @@ export const FORTRESS_DECALS: readonly string[];
 export const FORTRESS_OVERHEAD: readonly string[];
 export const FORTRESS_SPAWN: FortressPoint;
 export const FORTRESS_BATTLE_RETURN: Readonly<Record<Exclude<FortressEncounterId, never>, FortressPoint>>;
-export const FORTRESS_STAGE: Readonly<Record<'varlgrim' | 'threshold' | 'varlgrimWall' | 'velthiaLock' | 'yaricLock' | 'vista' | 'checkpoint', { x: number; y: number }>>;
+export const FORTRESS_STAGE: Readonly<Record<'varlgrim' | 'threshold' | 'varlgrimWall' | 'velthiaLock' | 'yaricLock' | 'vista' | 'checkpoint' | 'reminder', { x: number; y: number }>>;
 export const FORTRESS_PROPS: MapProp[];
 export const FORTRESS_PATROLS: Readonly<Record<'fortress_riftborn' | 'fortress_gravorn' | 'fortress_guardpost' | 'fortress_rift' | 'fortress_aegis_trial', readonly string[]>>;
 export const FORTRESS_SEAL_PROPS: readonly string[];

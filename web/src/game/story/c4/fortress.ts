@@ -17,6 +17,7 @@ import type { DialogueScript } from '../../dialogue/types';
 import {
   FortressPuzzleSession, RIFT_SEGMENTS, anchorTouch, isAnchorId, isSealId, riftSolved, sealActivate, sealsSolved, type RiftBits,
 } from '../../world/fortressPuzzle';
+import { MOVE_REMINDER_ID, moveReminderActions } from '../moveReminderStory';
 
 /**
  * Nama op `{type:'c4'}` yang dipahami FortressView (lihat docs/production/sprint4/F.md). `to_aveloria` ditangani WorldScene (lead).
@@ -102,6 +103,7 @@ export class FortressStory {
     if (CHESTS[id]) return this.chest(id);
     switch (id) {
       case 'courier_a': return [talk(C4_REPORT_A), flag(C4.reportA)];
+      case MOVE_REMINDER_ID: return moveReminderActions(this.state.snapshot()!, 'fortress');
       case 'courier_b': return [talk(C4_REPORT_B), flag(C4.reportB)];
       case 'outer_gate':
         return this.has(C4.creatorReveal) ? [talk(C4_RETURN_GATE), c4('to_aveloria')] : [talk(F_OUTER_GATE)];

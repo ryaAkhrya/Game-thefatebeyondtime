@@ -2,6 +2,7 @@ import { BELL_FIRST, BELL_SECOND, CITIZEN_TEXT, CITY_ARCHIVE, CITY_AUDIENCE, CIT
 import type { GameState } from '../systems/GameState';
 import type { StoryAction } from './Chapter1Story';
 import { CITY_FLAG as F } from './aveloriaFlags';
+import { MOVE_REMINDER_ID, moveReminderActions } from './moveReminderStory';
 
 /** Pure outcomes. No grants, combat, party joins or next-chapter flags in this safe zone. */
 export class AveloriaStory {
@@ -37,6 +38,8 @@ export class AveloriaStory {
     if (id === 'reports' && this.has(F.gate)) return [{ type: 'dialogue', script: REPORTS }];
     if (id === 'palace_door') return this.has(F.archive) ? [] : [{ type: 'toast', text: 'Temui Azie di timur plaza dulu.' }];
     if (id === 'city_sign') return [{ type: 'dialogue', script: { id: 'C1-CITY-SIGN', nodes: [draft('C1-CITY-SIGN-X001', 'SYSTEM', undefined, 'Utara: istana. Timur: arsip dan laporan. Barat: pasar.')] } }];
+    if (id === MOVE_REMINDER_ID) return moveReminderActions(this.state.snapshot()!, 'aveloria');
+    if (id.startsWith('door_')) return [{ type: 'enterInterior', id: id.slice(5) }]; // R3c
     const citizen = CITIZEN_TEXT[id];
     if (citizen) return [{ type: 'dialogue', script: { id: `C1-CITIZEN-${id}`, nodes: [draft(`C1-CITIZEN-${id}-X001`, 'SYSTEM', undefined, citizen[this.has(F.complete) ? 2 : 1], citizen[0])] } }];
     return [];

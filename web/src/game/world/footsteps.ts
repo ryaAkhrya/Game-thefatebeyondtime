@@ -10,7 +10,7 @@ export const SPRINT_STRIDE = 22;
 export function surfaceFor(area: string): Surface {
   switch (area) {
     case 'aveloria': case 'temple': case 'fortress': return 'stone';
-    case 'forest_edge': case 'cliff': return 'dirt';
+    case 'forest_edge': case 'cliff': case 'west_road': return 'dirt';
     default: return 'grass'; // forest_1, forest_2, liora
   }
 }

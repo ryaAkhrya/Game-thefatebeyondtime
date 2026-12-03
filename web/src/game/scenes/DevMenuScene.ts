@@ -72,6 +72,12 @@ export class DevMenuScene extends Phaser.Scene {
         right: dev.godMode ? 'ON' : 'OFF',
         tone: dev.godMode ? COLORS.bitterLime : COLORS.plumLine,
       },
+      {
+        id: 'no_encounters',
+        label: 'Tanpa Encounter Acak (rumput tinggi)',
+        right: dev.noEncounters ? 'ON' : 'OFF',
+        tone: dev.noEncounters ? COLORS.bitterLime : COLORS.plumLine,
+      },
       ...(inBattle ? [{
         id: 'battle_win',
         label: 'Battle: Menang Instan',
@@ -141,6 +147,12 @@ export class DevMenuScene extends Phaser.Scene {
   private handleAction(id: string): void {
     const services = getServices(this);
     const { dev, gameState, checkpoints, router } = services;
+    if (id === 'no_encounters') {
+      dev.noEncounters = !dev.noEncounters;
+      this.setStatus(dev.noEncounters ? 'Encounter acak MATI.' : 'Encounter acak AKTIF.');
+      this.redraw('no_encounters');
+      return;
+    }
     if (id === 'god_mode') {
       const on = dev.toggleGodMode();
       if (this.scene.isActive(SCENE_KEYS.Battle) || this.scene.isPaused(SCENE_KEYS.Battle)) {

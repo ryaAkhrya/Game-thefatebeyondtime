@@ -12,7 +12,8 @@ import { MAX_ACTIVE_MOVES } from '../rpg/moves';
 import type { IntentEvent } from '../core/InputManager';
 import { aegisStatus, enemyAI, GEMA, intentHint, type Command, type EffectResult, type ImpactResult, type PendingAction, type StatusId } from '../combat/BattleEngine';
 import { BattleSession } from '../combat/BattleSession';
-import { TIMELINES, actionClassFor, effectiveHitstop, fastTimeline, impactFxFor, presentationFor, type ActionClass, type PhaseName, type TimelineSpec } from '../combat/presentation';
+import { TIMELINES, actionClassFor, fastTimeline, hitstopFor, impactFxFor, presentationFor, vfxTempo, type ActionClass, type PhaseName, type TimelineSpec } from '../combat/presentation';
+import { CONDITION, conditionOf, conditionTint, staggerOffset, type ConditionState } from '../combat/conditionIdle';
 import { C4_BATTLE_CALLOUTS } from '../dialogue/chapter4';
 import { DISPLAY_NAMES } from '../dialogue/types';
 import { COLORS, css } from '../config/palette';
@@ -23,7 +24,8 @@ import { isVelthiaCommand, VELTHIA_SKILL_INFO } from '../rpg/velthia';
 import { DISPLAY_EVENT, getDisplay } from '../systems/DisplayController';
 import { claimHint } from '../systems/Hints';
 import { getServices, type Services } from '../systems/Services';
-import { paintForestStage, paintFortressStage } from './battleStage';
+import { paintStage } from './battleStage';
+import { stageForEncounter, type StageId } from '../combat/stageMap';
 import type { EncounterId } from '../combat/encounters';
 
 /**
@@ -31,7 +33,11 @@ import type { EncounterId } from '../combat/encounters';
  * yang sama dengan C01 (sprite Hollowling melayang: pivot di tengah tubuh, sehingga y sprite dihitung dari garis tanah).
  */
 const GROUND = { C01: 0.70, C03: 0.56, enemySingle: 0.70, enemyTwo: [0.64, 0.70] } as const;
+/** Kelas aksi yang sudah punya goyang/kilat sendiri pada dampak (impactFxFor). */
+const HEAVY_CLASSES: ReadonlySet<ActionClass> = new Set<ActionClass>(['heavy', 'boss_special', 'boss_staff', 'meteor_fall']);
 const HOME_X = { enemySingle: 0.244, enemyTwo: [0.18, 0.34], C01: 0.76, C03: 0.875 } as const;
+
+type BattleEngineLike = BattleSession['engine'];
 
 /** Jejak waktu satu aksi (ms sejak konfirmasi) untuk QA tempo; lihat BATTLE_TRANSITION_AND_PACING_SPEC.md. */
 interface ActionTrace { actor: string; command: string; cls: ActionClass; start: number; marks: Partial<Record<PhaseName, number>>; total: number }
@@ -97,12 +103,21 @@ export class BattleScene extends Phaser.Scene {
   private activeNewMove?: NewMoveModalHandle;
   private newMoveInput: ((event: IntentEvent) => void) | null = null;
   private kokBisaLog = 0;
+  /** R2c: hitstop nyata (layar membeku) + jejak QA rasa pukulan. */
+  private frozen = false;
+  private freezeTimer: ReturnType<typeof setTimeout> | null = null;
+  private feel = { hitstops: [] as { ms: number; crit: boolean }[], critFlashes: 0, afterimages: 0 };
+  /** R2c: overlay idle per kondisi (bintang Stun, gelembung Racun) per aktor. */
+  private condFx: Record<string, { stars: Phaser.GameObjects.Image[]; bubbleAt: number; state: ConditionState; angle: number; crouch: number }> = {};
 
   constructor() { super(SCENE_KEYS.Battle); }
   init(data: { encounter?: EncounterId }): void { this.encounter = data.encounter ?? 'hollowling'; }
 
   create(): void {
     this.epoch++;
+    this.thaw();
+    this.time.timeScale = 1; this.tweens.timeScale = 1;
+    this.feel = { hitstops: [], critFlashes: 0, afterimages: 0 }; this.condFx = {};
     this.services = getServices(this);
     this.ui = new Ui(this);
     this.services.checkpoints.setSafe(false);
@@ -136,7 +151,7 @@ export class BattleScene extends Phaser.Scene {
     enemyIds.forEach((id) => this.sprites[id] = this.add.sprite(0, 0, BATTLE_TEXTURE[id], 0).setDepth(4));
     this.sprites.C01 = this.add.sprite(0, 0, BATTLE_TEXTURE.C01, 0).setDepth(4);
     if (this.partner) this.sprites[this.partner] = this.add.sprite(0, 0, BATTLE_TEXTURE[this.partner], 0).setDepth(4);
-    this.fx = new Vfx(this, { reducedFlashes: () => this.services.settings.get('reduced_flashes'), screenShake: (ms, intensity) => { this.services.effects.shake(this, ms, intensity); } });
+    this.fx = new Vfx(this, { reducedFlashes: () => this.services.settings.get('reduced_flashes'), screenShake: (ms, intensity) => { this.services.effects.shake(this, ms, intensity); }, tempo: vfxTempo });
     this.vfx = this.add.sprite(0, 0, BATTLE_TEXTURE.slam, 0).setDepth(5).setVisible(false);
     this.activeCaret = this.add.triangle(0, 0, 0, 0, 9, 0, 4.5, 6, COLORS.bitterLime).setDepth(8).setVisible(false);
     this.targetCaret = this.add.triangle(0, 0, 0, 0, 9, 0, 4.5, 6, COLORS.rose).setDepth(8).setVisible(false);
@@ -164,6 +179,7 @@ export class BattleScene extends Phaser.Scene {
           this.closing = true;
           this.services.router.goto(this, SCENE_KEYS.World, undefined, { transition: 'return' });
         } else if (outcome === 'escaped' || this.session.isCommitted || this.session.commitVictory()) {
+          if (outcome === 'escaped') this.session.commitEscape(); // R3: encounter liar menyimpan HP sesudah kabur
           this.closing = true;
           this.services.router.goto(this, SCENE_KEYS.World, undefined, { transition: 'return' });
         }
@@ -214,6 +230,7 @@ export class BattleScene extends Phaser.Scene {
     });
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       this.epoch++; this.closing = true;
+      this.thaw();
       this.activeCutIn?.destroy(); this.activeCutIn = undefined;
       this.activeNewMove?.destroy(); this.activeNewMove = undefined; this.newMoveInput = null;
       this.releaseInput?.(); this.services.audio.stopBgm();
@@ -336,8 +353,7 @@ export class BattleScene extends Phaser.Scene {
     this.stageObjs.forEach(o => { this.tweens.killTweensOf(o); o.destroy(); }); this.stageObjs = [];
     const add = <T extends Phaser.GameObjects.GameObject>(o: T): T => { this.stageObjs.push(o); return o; };
     const stageOpts = { reducedMotion: !!this.services.settings.get('reduced_flashes') };
-    if (this.isFortressStage()) { paintFortressStage(this, this.view, add, stageOpts); this.drawFortressStage(add); }
-    else paintForestStage(this, this.view, add, stageOpts);
+    paintStage(this.stageId, this, this.view, add, stageOpts);
 
     this.shadows = { C01: add(this.add.ellipse(0, 0, 50, 6, 0x1d1625, 0.4).setDepth(-1)) };
     for (const id of this.session.enemyIds) this.shadows[id] = add(this.add.ellipse(0, 0, 55, 6, 0x1d1625, 0.4).setDepth(-1));
@@ -345,25 +361,8 @@ export class BattleScene extends Phaser.Scene {
     if (this.partner) this.shadows[this.partner] = add(this.add.ellipse(0, 0, 36, 5, 0x1d1625, 0.4).setDepth(-1));
   }
 
-  /** Encounter Bab IV berlatar aula Benteng Penjaga (bukan hutan). */
-  private isFortressStage(): boolean { return this.encounter === 'varlgrim' || this.encounter.startsWith('fortress_'); }
-
-  /** Props latar battle Benteng (dinding/lantai bertekstur digambar `paintFortressStage`): tiang, obor/anglo; ruang Heart (Varlgrim) memajang lambang Heart. Seni DRAFT dari atlas `fortress_props`. */
-  private drawFortressStage(add: <T extends Phaser.GameObjects.GameObject>(o: T) => T): void {
-    const { w, h } = this.view;
-    const atlas = 'fortress_props';
-    if (!this.textures.exists(atlas)) return;
-    const meta = this.cache.json.get(`${atlas}:meta`) as { frames: Record<string, { pivot: { x: number; y: number } }> } | undefined;
-    const put = (frame: string, fx: number, fy: number, depth: number): void => {
-      if (!this.textures.get(atlas).has(frame)) return;
-      const pv = meta?.frames[frame]?.pivot ?? { x: 0.5, y: 1 };
-      add(this.add.image(Math.round(fx * w), Math.round(fy * h), atlas, frame).setOrigin(pv.x, pv.y).setDepth(depth));
-    };
-    for (const fx of [0.04, 0.3, 0.62, 0.96]) put('column', fx, 0.5, -6);
-    if (this.encounter === 'varlgrim') put('heart_emblem_sealed', 0.5, 0.42, -6);
-    else for (const fx of [0.17, 0.46, 0.8]) put('banner_a', fx, 0.3, -6);
-    for (const fx of [0.17, 0.46, 0.8]) put('brazier_a', fx, 0.49, -3);
-  }
+  /** R2c: latar battle per area (combat/stageMap.ts). */
+  private get stageId(): StageId { return stageForEncounter(this.encounter, this.services.gameState.snapshot()?.area); }
 
   private onDisplayChanged(): void {
     if (!this.panel) return;
@@ -501,7 +500,10 @@ export class BattleScene extends Phaser.Scene {
     if (c === 'chrono_charge' || c === 'chrono_guard' || c === 'chrono_rewind' || c === 'boss_windup' || c === 'boss_recover' || c === 'knight_guard' || c === 'knight_recover' || c === 'oath_brace' || c === 'defend') return [];
     if (me.side === 'player') return this.alive('enemy').slice(0, 1);
     const players = this.alive('player');
-    return [c === 'knight_thrust' && players.includes('C03') ? 'C03' : players[0]!];
+    if (c === 'knight_thrust' && players.includes('C03')) return ['C03'];
+    // R2c: kroco kini mengincar target berbobot (intentTargetId); terjangan visual harus menuju target yang sama.
+    if (me.intentTargetId && players.includes(me.intentTargetId)) return [me.intentTargetId];
+    return [players[0]!];
   }
 
   /** Pose utama (frame event) untuk perintah; null = tidak ada pose khusus (hanya jeda). */
@@ -653,7 +655,9 @@ export class BattleScene extends Phaser.Scene {
     const me = this.center(a);
     const tc = t0 ? this.center(t0) : undefined;
     const flip = player; // seni VFX menghadap kanan; pemain di kanan menghadap kiri
-    if (c === 'attack' && a === 'C01' && tc) this.playFx('greatsword_trail', Math.round((me.x + tc.x) / 2), tc.y, { flip });
+    if ((c === 'attack' || c === 'tebas_kembar' || c === 'pecah_zirah' || c === 'gema_takdir') && a === 'C01' && tc) this.playFx('greatsword_trail', Math.round((me.x + tc.x) / 2), tc.y, { flip });
+    else if ((c === 'tarikan_bayang' || c === 'hantam_sumpah') && tc) this.playFx('hollowling_claw', tc.x, tc.y, { flip });
+    else if (c === 'getah_lengket' && tc) this.playFx('torvan_leaf_bolt', me.x, me.y - 6, { target: tc, flip });
     else if (c === 'attack' && a === 'M01' && tc) this.playFx('hollowling_claw', tc.x, tc.y, { flip });
     else if (c === 'boss_sweep' && tc) this.playFx('mournfang_slash', tc.x, tc.y, { flip });
     else if (c === 'knight_thrust' && tc) this.playFx('veyrath_strike', tc.x, tc.y, { flip });
@@ -764,12 +768,19 @@ export class BattleScene extends Phaser.Scene {
       const damaged = effects.filter(e => (e.kind === 'damage' || e.kind === 'meteor') && e.amount > 0);
       if (damaged.length) {
         this.playImpactSfx(pending);
-        const stop = effectiveHitstop(spec, this.services.settings.get('screen_shake'));
+        // R2c: hitstop NYATA — panggung (tween, timer, VFX) membeku 60–90 ms, 120 ms bila kritis; reaksi tampil membeku.
+        const crit = damaged.some(e => e.crit);
+        const stop = hitstopFor(spec, crit, this.services.settings.get('screen_shake'));
+        this.freeze(stop, crit);
+        if (crit) {
+          if (!this.services.settings.get('reduced_flashes') && this.services.effects.flash(this, 45)) this.feel.critFlashes++;
+          if (!HEAVY_CLASSES.has(cls)) this.services.effects.shake(this, 120, 0.005);
+        }
         const snapshot = engine.snapshot();
         const reactions = damaged.map(e => {
           const dead = snapshot.actors.find(a => a.id === e.targetId)!.hp <= 0;
           const target = this.sprites[e.targetId]!;
-          return this.sleep(stop).then(() => {
+          return Promise.resolve().then(() => {
             this.mark(trace, 'reaction');
             return this.play(e.targetId, dead ? ['death_start', 'defeated'] : ['hit_recoil', 'hit_recover'], undefined, dead ? undefined : spec.reaction);
           }).then(async () => {
@@ -845,8 +856,10 @@ export class BattleScene extends Phaser.Scene {
     const id = p.actorId, c: string = p.command;
     const targets = this.targetsOf(p);
     const melee = c === 'attack' || c === 'ground_slam' || c === 'boss_sweep' || c === 'knight_thrust' || c === 'chrono_slam' || c === 'keeper_strike' || c === 'fracture_strike'
-      || c === 'rift_lash' || c === 'rift_surge' || c === 'gravorn_heave' || c === 'gravorn_crush';
-    const stationaryStrike = c === 'ranting_nakal' || c === 'velthia_pulse' || c === 'chrono_sweep' || c === 'seal_pulse' || c === 'distortion_wave';
+      || c === 'rift_lash' || c === 'rift_surge' || c === 'gravorn_heave' || c === 'gravorn_crush'
+      // R2c: jurus fisik R2a juga menerjang (dulu hanya pose di tempat)
+      || c === 'tebas_kembar' || c === 'pecah_zirah' || (c === 'gema_takdir' && id === 'C01') || c === 'tarikan_bayang' || c === 'hantam_sumpah';
+    const stationaryStrike = c === 'ranting_nakal' || c === 'getah_lengket' || c === 'velthia_pulse' || c === 'chrono_sweep' || c === 'seal_pulse' || c === 'distortion_wave';
     if (melee || stationaryStrike) {
       // antisipasi (pose siap) -> windup (maju) -> eksekusi (frame event = dampak) -> hitstop -> pemulihan
       this.mark(trace, 'anticipation');
@@ -865,12 +878,20 @@ export class BattleScene extends Phaser.Scene {
         this.execSfx(p); this.fxExecute(p, targets);
         this.mark(trace, 'execution');
         const pose = this.eventPose(p) ?? this.meta(id).event.frame_key;
-        await this.play(id, [pose], impact, spec.execution + spec.hitstop);
+        // R2c: dampak proyektil menunggu proyektil benar-benar tiba (dulu angka muncul saat proyektil baru lepas).
+        const travelId = c === 'velthia_pulse' ? 'velthia_pulse' : c === 'ranting_nakal' || c === 'getah_lengket' ? 'torvan_leaf_bolt' : null;
+        const lead = travelId ? this.fx.travelArrivalMs(travelId) : 0;
+        if (lead > 0) {
+          const pose$ = this.play(id, [pose], undefined, Math.max(spec.execution, lead));
+          await this.sleep(lead);
+          impact();
+          await pose$;
+        } else await this.play(id, [pose], impact, spec.execution + spec.hitstop);
       } else {
         const target = this.sprites[targets[0]!]!;
         const standOff = id === 'B01' ? 112 : id === 'B03' ? 130 : id === 'C04' ? 124 : id === 'M04' ? 96 : 76; // boss besar berhenti lebih jauh agar tubuhnya tidak menimpa target
         const x = this.isPlayerSide(id) ? target.x + (id === 'C01' ? 88 : 94) : target.x - standOff;
-        await this.approach(id, x, spec.windup);
+        await this.approach(id, x, spec.windup, id === 'C01');
         this.execSfx(p); this.fxExecute(p, targets);
         this.mark(trace, 'execution');
         await this.play(id, [this.eventPose(p) ?? this.meta(id).event.frame_key], impact, spec.execution + spec.hitstop);
@@ -988,8 +1009,39 @@ export class BattleScene extends Phaser.Scene {
     await this.sleep(spec.recovery); // hening singkat sesudah dampak
   }
 
-  private approach(id: string, x: number, duration: number): Promise<void> {
-    return new Promise(resolve => this.tweens.add({ targets: this.sprites[id], x, duration, onComplete: () => resolve() }));
+  private approach(id: string, x: number, duration: number, trail = false): Promise<void> {
+    let last = -Infinity;
+    return new Promise(resolve => this.tweens.add({
+      targets: this.sprites[id], x, duration,
+      onUpdate: () => { if (trail && this.time.now - last >= 38) { last = this.time.now; this.afterimage(id); } },
+      onComplete: () => resolve(),
+    }));
+  }
+
+  /** R2c: bayangan sisa (afterimage) saat Yaric menerjang — salinan frame sekarang yang memudar, tanpa art baru. */
+  private afterimage(id: string): void {
+    const s = this.sprites[id];
+    if (!s?.visible) return;
+    const g = this.add.image(s.x, s.y, s.texture.key, s.frame.name).setOrigin(s.originX, s.originY).setFlipX(s.flipX)
+      .setDepth(s.depth - 0.2).setAlpha(0.42).setTint(0x9fd4ff).setBlendMode(Phaser.BlendModes.ADD);
+    this.feel.afterimages++;
+    this.tweens.add({ targets: g, alpha: 0, duration: 210, ease: 'Quad.easeOut', onComplete: () => g.destroy() });
+  }
+
+  /** R2c hitstop: bekukan jam scene, tween, dan VFX selama `ms` (jam dinding), lalu lanjut. Kamera (goyang/kilat) tetap jalan. */
+  private freeze(ms: number, crit: boolean): void {
+    if (ms <= 0) return;
+    this.feel.hitstops.push({ ms, crit }); if (this.feel.hitstops.length > 30) this.feel.hitstops.shift();
+    if (this.freezeTimer) clearTimeout(this.freezeTimer);
+    this.frozen = true;
+    this.time.timeScale = 0; this.tweens.timeScale = 0; this.fx?.setPaused(true);
+    this.freezeTimer = setTimeout(() => this.thaw(), ms);
+  }
+  private thaw(): void {
+    if (this.freezeTimer) { clearTimeout(this.freezeTimer); this.freezeTimer = null; }
+    if (!this.frozen) return;
+    this.frozen = false;
+    this.time.timeScale = 1; this.tweens.timeScale = 1; this.fx?.setPaused(false);
   }
 
   /** Sinkronkan God Mode dari DevModeService (dipanggil saat overlay DevMenu ditutup). */
@@ -1074,6 +1126,7 @@ export class BattleScene extends Phaser.Scene {
       const sh = this.shadows[id];
       if (sh && sh.visible) sh.setX(Math.round(s.x));
     }
+    this.applyConditions(state);
     if (this.locked || this.phase !== 'idle') return;
     const deadIds = new Set(state?.actors.filter(a => a.hp <= 0).map(a => a.id) ?? []);
     for (const id of Object.keys(this.sprites)) {
@@ -1081,10 +1134,75 @@ export class BattleScene extends Phaser.Scene {
       if (id === 'C04' && this.skyHold) { const k = specialFrameKey(this.meta(id), 'raise'); if (this.sprites[id]!.frame.name !== String(this.meta(id).frames[k]?.index_0_based)) this.setFrame(id, k); continue; }
       const idle = this.idle[id] ??= { elapsed: 0, frame: 'idle_a' };
       idle.elapsed += delta;
-      if (idle.elapsed >= this.meta(id).frames[idle.frame]!.duration_ms) {
+      const breath = this.condFx[id]?.state.low ? CONDITION.lowBreath : 1; // R2c: napas lebih lambat saat sekarat
+      if (idle.elapsed >= this.meta(id).frames[idle.frame]!.duration_ms * breath) {
         idle.elapsed = 0; idle.frame = idle.frame === 'idle_a' ? 'idle_b' : 'idle_a'; this.setFrame(id, idle.frame);
       }
     }
+  }
+
+  /**
+   * R2c (§8.4 C6): idle per kondisi lewat tint/overlay/offset — tanpa gambar ulang sprite.
+   * HP <30%: kedip merah + terhuyung + napas lambat · Racun: tint hijau + gelembung · Stun: bintang berputar + miring ·
+   * SPD↓: merunduk + tint biru · KO: pose jatuh (frame `defeated`) + redup.
+   */
+  private applyConditions(state: ReturnType<BattleEngineLike['snapshot']> | undefined): void {
+    if (!state) return;
+    const now = this.time.now;
+    const reduced = this.services.settings.get('reduced_flashes');
+    for (const a of state.actors) {
+      const s = this.sprites[a.id];
+      if (!s) continue;
+      const c = conditionOf(a);
+      const fx = this.condFx[a.id] ??= { stars: [], bubbleAt: 0, state: c, angle: 0, crouch: 0 };
+      fx.state = c;
+      const gone = a.side === 'enemy' && a.hp <= 0;
+      // tint (kedip merah sekarat diredam jadi tint tetap bila Reduced Flashes)
+      const tint = gone ? CONDITION.tint.none : reduced && c.low ? CONDITION.tint.low : conditionTint(c, now);
+      if (tint === CONDITION.tint.none) { if (s.isTinted) s.clearTint(); } else s.setTint(tint);
+      // miring saat Stun
+      fx.angle = c.stun ? (this.isPlayerSide(a.id) ? CONDITION.stunAngle : -CONDITION.stunAngle) : 0;
+      if (s.angle !== fx.angle) s.setAngle(fx.angle);
+      // merunduk saat SPD↓ (y), terhuyung saat sekarat (x, hanya saat menunggu perintah)
+      const home = this.homes[a.id];
+      fx.crouch = c.slow ? CONDITION.crouchPx : 0;
+      if (home && a.hp > 0) {
+        s.y = home.y + fx.crouch;
+        if (this.phase === 'idle' && !this.locked) s.x = home.x + staggerOffset(c, now, a.id.charCodeAt(1) * 431);
+      }
+      // bintang Stun
+      const want = c.stun && !gone ? 3 : 0;
+      while (fx.stars.length < want) fx.stars.push(this.add.image(0, 0, this.condStarTexture()).setDepth(7));
+      while (fx.stars.length > want) fx.stars.pop()!.destroy();
+      if (want) {
+        const head = this.headWorld(a.id) ?? { x: s.x, y: s.y - 40 };
+        fx.stars.forEach((star, i) => {
+          const th = (now / 1000) * Math.PI * 2 * 0.7 + (i * Math.PI * 2) / want;
+          star.setPosition(Math.round(head.x + Math.cos(th) * 9), Math.round(head.y - 3 + Math.sin(th) * 2.5)).setDepth(s.depth + (Math.sin(th) > 0 ? 0.3 : -0.3));
+        });
+      }
+      // gelembung Racun
+      if (c.poison && !gone && now >= fx.bubbleAt) {
+        fx.bubbleAt = now + CONDITION.bubbleEveryMs * (reduced ? 2 : 1);
+        const head = this.headWorld(a.id) ?? { x: s.x, y: s.y - 40 };
+        const bx = Math.round(head.x + (Math.random() - 0.5) * 14), by = Math.round(head.y + 8 + Math.random() * 16);
+        const b = this.add.rectangle(bx, by, 2, 2, Math.random() < 0.5 ? 0x9be08a : 0xc8f0a0, 0.9).setOrigin(0).setDepth(s.depth + 0.4);
+        this.tweens.add({ targets: b, y: by - 10, alpha: 0, duration: 680, ease: 'Sine.easeOut', onComplete: () => b.destroy() });
+      }
+    }
+  }
+
+  /** Tekstur bintang piksel 5×5 (dibuat sekali). */
+  private condStarTexture(): string {
+    const key = 'battle-cond-star';
+    if (this.textures.exists(key)) return key;
+    const t = this.textures.createCanvas(key, 5, 5)!;
+    const ctx = t.getContext();
+    ctx.fillStyle = '#f4d46a';
+    for (const [x, y] of [[2, 0], [2, 1], [0, 2], [1, 2], [3, 2], [4, 2], [2, 3], [2, 4]]) ctx.fillRect(x!, y!, 1, 1);
+    ctx.fillStyle = '#fff6d8'; ctx.fillRect(2, 2, 1, 1);
+    t.refresh();
+    return key;
   }
 
   /**
@@ -1180,6 +1298,8 @@ export class BattleScene extends Phaser.Scene {
   qaTriggerPopup(effect: EffectResult, slot = 0): void {
     this.popupFor(effect, slot);
   }
+  /** QA saja (dipanggil lewat `?qa=1`): paksa serangan pemain kena & kritis untuk menguji hitstop/kilat kritis. */
+  qaForceCrit(on: boolean): void { this.session.engine.qaForceCrit = on; }
 
   debugState(): Record<string, unknown> {
     return { ...this.session.engine.snapshot(), encounter: this.encounter, locked: this.locked, phase: this.phase, menu: this.panel.mode,
@@ -1192,8 +1312,10 @@ export class BattleScene extends Phaser.Scene {
       cutinLog: this.cutinLog.slice(-12),
       cutinTimings: this.cutinTimings.slice(-12),
       newMove: { started: this.newMoveStarted, kokBisaCount: this.kokBisaLog },
+      feel: { ...this.feel, hitstops: this.feel.hitstops.slice(-12), frozen: this.frozen },
+      condition: Object.fromEntries(Object.entries(this.condFx).map(([id, f]) => [id, { ...f.state, stars: f.stars.length, angle: f.angle, crouch: f.crouch }])),
       meteorFx: { sky: !!this.skyHold, aegis: !!this.aegisHold, callout: this.pendingCallout, aegisStatus: aegisStatus(this.session.engine.snapshot()), canRetryFromPhase: this.session.canRetryFromPhase },
-      stage: { zoom: this.cameras.main.zoom, w: this.view.w, h: this.view.h },
+      stage: { id: this.stageId, zoom: this.cameras.main.zoom, w: this.view.w, h: this.view.h },
       effects: { shake: this.cameras.main.shakeEffect.isRunning, flash: this.cameras.main.flashEffect.isRunning } };
   }
 }

@@ -60,7 +60,7 @@ describe('Aveloria Chapter I sequence', () => {
   });
   it('citizens react to the witnessed double bell without becoming named lore sources', () => {
     const before = story(throughGate).story.interact('porter'); const after = story([...throughAudience, F.complete]).story.interact('porter');
-    expect(before).not.toEqual(after); expect(CITIZENS).toHaveLength(4);
+    expect(before).not.toEqual(after); expect(CITIZENS.filter(c => c.id !== 'move_reminder')).toHaveLength(4); // + NPC Pengingat Jurus (R2 P2)
   });
 });
 

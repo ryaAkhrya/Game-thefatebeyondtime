@@ -8,6 +8,10 @@ import {
 } from '../data/maps/fortress.map.mjs';
 import { FORTRESS_ATLAS_KEY, FORTRESS_GROUND_KEY } from '../data/fortressAssets';
 import { footBox, type Facing } from './Collision';
+import { drawResident } from './residentArt';
+import { FollowTrail, facingFrom } from './followTrail';
+import { FOLLOW_SPACING } from './PartyFollowers';
+import { SPRINT_SPEED } from './movement';
 import { playState, registerCharacterAnims, type CharacterAnimMeta } from './CharacterAnims';
 import type { AreaView3 } from './AreaView3';
 import type { LoadedMap } from './forest1';
@@ -59,6 +63,9 @@ export class FortressView implements AreaView3 {
   private varlgrimTexture: string | null = null;
   private followX = FORTRESS_STAGE.yaricLock.x;
   private followY = FORTRESS_STAGE.yaricLock.y;
+  private readonly trail = new FollowTrail();
+  private trailSynced = false;
+  private velthiaFacing: Facing = 'up';
   private velthiaBusy = false;
   private lastFacing: Facing = 'up';
   private lastPos = { x: 0, y: 0 };
@@ -74,6 +81,8 @@ export class FortressView implements AreaView3 {
     this.meta = scene.cache.json.get(`${ATLAS}:meta`) as Meta;
     if (scene.textures.exists(FORTRESS_GROUND_KEY)) scene.add.image(0, 0, FORTRESS_GROUND_KEY).setOrigin(0, 0).setDepth(-1000);
     else scene.add.rectangle(0, 0, loaded.map.width, loaded.map.height, 0x12101a).setOrigin(0, 0).setDepth(-1000);
+    // R2 (P2): NPC Pengingat Jurus di perkemahan kurir (warga code-native DRAFT, sama dengan warga Aveloria).
+    { const r = FORTRESS_STAGE.reminder; drawResident(scene.add.graphics().setPosition(r.x, r.y).setDepth(r.y), 0x5d5672, 'sage'); loaded.collision.setDynamic('resident:move_reminder', footBox(r.x, r.y)); }
     if (scene.textures.exists(ATLAS)) {
       const tex = scene.textures.get(ATLAS);
       for (const p of FORTRESS_PROPS) {
@@ -429,13 +438,23 @@ export class FortressView implements AreaView3 {
     if (this.velthiaBusy || this.busy) return;
     const lockedAtPylon = !!this.flags[C4.unlockVelthia] && !this.flags[C4.heartOpen];
     if (lockedAtPylon) return; // Velthia menunggu di pengunci sampai Heart terbuka
-    const offset = facing === 'right' ? -26 : facing === 'left' ? 26 : 0;
-    const ahead = facing === 'up' ? 26 : facing === 'down' ? -26 : 0;
-    const alpha = Math.min(1, delta / 130);
-    this.followX += (player.x + offset - this.followX) * alpha;
-    this.followY += (player.y + ahead - this.followY) * alpha;
+    // R3 (B6): Velthia melangkah di jejak Yaric. Bila tertinggal jauh (sesudah adegan di pengunci), ia berjalan
+    // lurus kembali ke belakang Yaric lalu menyambung jejak — tidak pernah muncul tiba-tiba.
+    this.trail.push(player.x, player.y);
+    const near = Math.hypot(player.x - this.followX, player.y - this.followY) < 110;
+    if (!near) this.trailSynced = false;
+    const t = near && this.trailSynced ? this.trail.sample(FOLLOW_SPACING) : { x: player.x, y: player.y + 14 };
+    const maxStep = SPRINT_SPEED * 1.15 * (delta / 1000);
+    let dx = t.x - this.followX, dy = t.y - this.followY;
+    const dist = Math.hypot(dx, dy);
+    if (!this.trailSynced && near && dist < 24) { this.trail.reset(this.followX, this.followY); this.trail.push(player.x, player.y); this.trailSynced = true; }
+    if (dist > maxStep) { dx *= maxStep / dist; dy *= maxStep / dist; }
+    const walking = dist > 0.6;
+    if (walking) { this.followX += dx; this.followY += dy; this.velthiaFacing = facingFrom(dx, dy, this.velthiaFacing); }
+    else if (!moving) this.velthiaFacing = facingFrom(player.x - this.followX, player.y - this.followY, this.velthiaFacing);
     v.setPosition(Math.round(this.followX), Math.round(this.followY)).setDepth(Math.round(this.followY));
-    if ('anims' in v) playState(v as Phaser.GameObjects.Sprite, 'c02f', moving ? (sprinting ? 'sprint' : 'walk') : 'idle', facing, true);
+    if ('anims' in v) playState(v as Phaser.GameObjects.Sprite, 'c02f', walking ? (sprinting ? 'sprint' : 'walk') : 'idle', this.velthiaFacing, true);
+    void facing;
   }
 
   debug(): Record<string, unknown> {

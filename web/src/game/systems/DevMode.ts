@@ -15,6 +15,7 @@ import { AVELORIA_C4_SPAWN } from '../world/aveloriaC4';
 import { FORTRESS_BATTLE_RETURN, FORTRESS_SPAWN } from '../world/fortressMaps';
 import { TEMPLE_BATTLE_RETURN, TEMPLE_FROM_FOREST } from '../world/templeMaps';
 import { createNewGameData, validateGameStateData, type GameState, type GameStateData } from './GameState';
+import { WEST_FROM_AVELORIA } from '../world/westRoad';
 
 export interface DevPreset {
   id: string;
@@ -68,6 +69,14 @@ function c2Liora(): GameStateData {
   return d;
 }
 
+/** R3b: Jalan Barat (Aveloria ⇄ Liora), tiba dari gerbang selatan Aveloria. */
+function c2WestRoad(): GameStateData {
+  const d = c2Liora();
+  d.area = 'west_road';
+  d.position = { ...WEST_FROM_AVELORIA };
+  return d;
+}
+
 function c2Forest2Torvan(): GameStateData {
   let d = c2Liora();
   for (const f of [C2.zira, C2.forest, IDENTITY_FLAG]) d.flags[f] = true;
@@ -102,6 +111,13 @@ function c3Temple(): GameStateData {
   for (const f of [C3.crisisSeen, C3.azieDemand, C3.velthiaRefuses, C3.evacOrdered, C3.evacDone, C3.decision, C3.torvanStays, C3.departed, C3.templeEntered]) d.flags[f] = true;
   d.area = 'temple';
   d.position = { ...TEMPLE_FROM_FOREST };
+  return d;
+}
+
+/** R2d: Kuil Jejak di kanan pemicu Oathguard (jalan ke kiri = dialog Oathguard lalu battle). */
+function c3OathguardReady(): GameStateData {
+  const d = c3Temple();
+  d.position = { x: 548, y: 1052, facing: 'left' };
   return d;
 }
 
@@ -160,11 +176,14 @@ export const DEV_PRESETS: readonly DevPreset[] = [
   { id: 'c1_mournfang', label: 'Bab I · Tepi Hutan / Mournfang', scene: SCENE_KEYS.World, build: c1MournfangReady },
   { id: 'c1_aveloria', label: 'Bab I · Aveloria (Gerbang)', scene: SCENE_KEYS.World, build: c1AveloriaStart },
   { id: 'c2_start', label: 'Bab II · Aveloria (Arsip Azie)', scene: SCENE_KEYS.World, build: c2Start },
+  { id: 'c2_west_road', label: 'Bab II · Jalan Barat (Aveloria ⇄ Liora)', scene: SCENE_KEYS.World, build: c2WestRoad },
   { id: 'c2_liora', label: 'Bab II · Desa Liora', scene: SCENE_KEYS.World, build: c2Liora },
   { id: 'c2_forest2', label: 'Bab II · Hutan 2 (Torvan)', scene: SCENE_KEYS.World, build: c2Forest2Torvan },
+  { id: 'c2_veyrath_intro', label: 'Bab II · Sebelum Veyrath (intro sinematik)', scene: SCENE_KEYS.World, build: c2VeyrathReady },
   { id: 'c2_veyrath', label: 'Bab II · Boss Veyrath (Battle)', scene: SCENE_KEYS.Battle, encounter: 'veyrath', build: c2VeyrathReady },
   { id: 'c3_start', label: 'Bab III · Aveloria Krisis', scene: SCENE_KEYS.World, build: c3Start },
   { id: 'c3_temple', label: 'Bab III · Kuil Jejak', scene: SCENE_KEYS.World, build: c3Temple },
+  { id: 'c3_oathguard', label: 'Bab III · Kuil Jejak · Sebelum Oathguard', scene: SCENE_KEYS.World, build: c3OathguardReady },
   { id: 'c3_chronolith', label: 'Bab III · Boss Chronolith (Battle)', scene: SCENE_KEYS.Battle, encounter: 'chronolith', build: c3ChronolithReady },
   { id: 'c4_start', label: 'Bab IV · Benteng Penjaga', scene: SCENE_KEYS.World, build: c4FortressStart },
   { id: 'c4_varlgrim', label: 'Bab IV · Boss Varlgrim (Battle)', scene: SCENE_KEYS.Battle, encounter: 'varlgrim', build: c4VarlgrimReady },
@@ -174,6 +193,8 @@ export const DEV_PRESETS: readonly DevPreset[] = [
 
 export class DevModeService {
   godMode = false;
+  /** R3: matikan random encounter di rumput tinggi (uji cerita tanpa gangguan battle liar). */
+  noEncounters = false;
 
   toggleGodMode(): boolean {
     this.godMode = !this.godMode;

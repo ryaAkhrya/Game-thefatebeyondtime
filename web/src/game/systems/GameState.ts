@@ -177,10 +177,10 @@ export function validateGameStateData(raw: unknown): GameStateData | null {
     if (flags[next!] && !flags[previous!]) return null;
   }
   const c2Flags = Object.values(C2);
-  if ((r.chapter === 'II' || r.area === 'liora' || r.area === 'forest_2' || c2Flags.some(f => flags[f])) && !flags[CITY_FLAG.complete]) return null;
+  if ((r.chapter === 'II' || r.area === 'liora' || r.area === 'forest_2' || r.area === 'west_road' || c2Flags.some(f => flags[f])) && !flags[CITY_FLAG.complete]) return null;
   if (r.chapter === 'I' && c2Flags.some(f => flags[f])) return null;
   if (r.chapter === 'II' && !flags[C2.start]) return null;
-  if (r.area === 'liora' && !flags[C2.farewell]) return null;
+  if ((r.area === 'liora' || r.area === 'west_road') && !flags[C2.farewell]) return null; // R3b: Jalan Barat = jalur Aveloria ⇄ Liora
   if (r.area === 'forest_2' && !flags[C2.zira]) return null;
   for (const [next, previous] of [[C2.depart, C2.start], [C2.farewell, C2.depart], [C2.zira, C2.farewell], [C2.forest, C2.zira], [C2.secondMarker, C2.forest], [C2.torvan, C2.forest], [C2.tutorial, C2.torvan], [C2.tutorialSeen, C2.tutorial], [C2.patrol, C2.tutorial], [C2.checkpoint, C2.torvan], [C2.veyrath, C2.tutorial], [C2.veyrath, C2.secondMarker], [C2.veyrathSeen, C2.veyrath], [C2.fragmentA, C2.veyrath], [C2.fragments, C2.fragmentA], [C2.complete, C2.fragments]]) {
     if (flags[next!] && !flags[previous!]) return null;

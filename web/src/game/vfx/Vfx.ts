@@ -31,11 +31,18 @@ export interface VfxPlayOptions {
    * efek persisten via start(): berhenti otomatis setelah ms ini (opsional; tanpa ini hanya stop() yang menghentikan).
    */
   durationMs?: number;
+  /**
+   * R2c: tempo efek (>=1 = lebih lambat; 1.7 = 1,7x lebih lama). Menimpa `VfxOptions.tempo`. Efek 'descent' dan persisten
+   * selalu 1 kecuali diminta eksplisit di sini, karena durasinya sudah disinkronkan ke linimasa (meteor, perisai).
+   */
+  tempo?: number;
 }
 export interface VfxOptions {
   reducedFlashes: () => boolean;
   /** hubungkan ke Effects.shake(scene, ms, intensity) (yang sudah menghormati pengaturan Screen Shake) */
   screenShake?: (ms: number, intensity: number) => void;
+  /** R2c: tempo bawaan per id efek (>=1 lebih lambat). Tanpa ini = 1 (perilaku Phase 7). */
+  tempo?: (id: string) => number;
 }
 /** Pegangan efek dari Vfx.start(): stop() = peluruhan piksel lalu bersih; aman dipanggil berulang atau setelah clear(). */
 export interface VfxHandle { stop(): void }
@@ -83,6 +90,8 @@ interface Inst {
   limit: number;
   stopping: boolean;
   autoStopAt?: number;
+  /** R2c: laju waktu efek (1 / tempo). */
+  rate: number;
 }
 type PartKind = 'anim' | 'burst' | 'travel' | 'ghost' | 'node' | 'end' | 'descent';
 interface Part {
@@ -120,6 +129,8 @@ export class Vfx {
   private acc = 0;
   private seq = 1;
   private dead = false;
+  /** R2c hitstop: saat true, simulasi berhenti (partikel membeku di tempat). */
+  private paused = false;
   private readonly onUpdate = (_time: number, delta: number): void => this.update(delta);
   private readonly onShutdown = (): void => this.destroy();
 
@@ -139,7 +150,28 @@ export class Vfx {
     if (this.dead) return;
     const spec = VFX_SPECS[id];
     if (!spec) return;
-    this.begin(spec, x, y, o, false, false);
+    this.begin(spec, x, y, o, false, false, id);
+  }
+
+  /** R2c hitstop: bekukan/lanjutkan semua efek tanpa membuang progresnya. */
+  setPaused(paused: boolean): void { this.paused = paused; if (paused) this.acc = 0; }
+  get isPaused(): boolean { return this.paused; }
+
+  /** Tempo efektif untuk `id` (opsi play > opsi sistem > 1). Efek persisten/descent default 1. */
+  tempoFor(id: string, o: VfxPlayOptions = {}): number {
+    const spec = VFX_SPECS[id];
+    if (o.tempo !== undefined) return Math.max(0.25, o.tempo);
+    if (!spec || spec.persistent || spec.layers.some(l => l.kind === 'descent')) return 1;
+    return Math.max(0.25, this.opts.tempo?.(id) ?? 1);
+  }
+
+  /** R2c: ms (jam dinding, sudah dikali tempo) sampai proyektil pertama efek `id` tiba di target; 0 bila tanpa proyektil. */
+  travelArrivalMs(id: string, o: VfxPlayOptions = {}): number {
+    const spec = VFX_SPECS[id];
+    if (!spec) return 0;
+    let ms = 0;
+    for (const l of spec.layers) if (l.kind === 'travel') ms = Math.max(ms, (l.delayMs ?? 0) + l.durationMs);
+    return Math.round(ms * this.tempoFor(id, o));
   }
 
   /**
@@ -151,7 +183,7 @@ export class Vfx {
     if (this.dead) return NOOP_HANDLE;
     const spec = VFX_SPECS[id];
     if (!spec) return NOOP_HANDLE;
-    const inst = this.begin(spec, x, y, o, false, true);
+    const inst = this.begin(spec, x, y, o, false, true, id);
     return { stop: () => this.stopInst(inst) };
   }
 
@@ -195,6 +227,7 @@ export class Vfx {
   /** Maju `deltaMs` (dipanggil otomatis oleh event update scene; tes memanggilnya langsung). */
   update(deltaMs: number): void {
     if (this.dead || (this.insts.length === 0 && this.parts.length === 0)) { this.acc = 0; return; }
+    if (this.paused) return;
     this.acc += Math.min(Math.max(deltaMs, 0), 100);
     let steps = 0;
     while (this.acc >= STEP_MS && steps < MAX_STEPS_PER_UPDATE) { this.acc -= STEP_MS; steps++; this.step(); }
@@ -202,7 +235,7 @@ export class Vfx {
   }
 
   // ------------------------------------------------------------ mulai efek
-  private begin(spec: VfxSpec, x: number, y: number, o: VfxPlayOptions, forceCalm: boolean, viaStart: boolean): Inst {
+  private begin(spec: VfxSpec, x: number, y: number, o: VfxPlayOptions, forceCalm: boolean, viaStart: boolean, id?: string, rate?: number): Inst {
     const facing: 1 | -1 = o.flip ? -1 : 1;
     const scale = Math.max(1, Math.round(o.scale ?? 1));
     const reach = spec.layers.find((l): l is TravelLayer => l.kind === 'travel')?.defaultReach ?? 0;
@@ -217,6 +250,7 @@ export class Vfx {
       from: o.from ? { x: Math.round(o.from.x), y: Math.round(o.from.y) } : undefined,
       durOverride: o.durationMs !== undefined ? Math.max(100, Math.round(o.durationMs)) : undefined,
       limit: spec.durationMs + KILL_GRACE_MS, stopping: false,
+      rate: rate ?? 1 / (id ? this.tempoFor(id, o) : Math.max(0.25, o.tempo ?? 1)),
     };
     if (spec.persistent) {
       // persisten: via play() berhenti sendiri di durationMs; via start() hanya bila opts.durationMs diberikan
@@ -232,12 +266,12 @@ export class Vfx {
       const anchor = c.at === 'target' ? { x: inst.tx, y: inst.ty } : { x: inst.x, y: inst.y };
       inst.events.push({
         at: c.delayMs ?? 0,
-        run: () => this.begin(child, anchor.x + (c.dx ?? 0) * facing * scale, anchor.y + (c.dy ?? 0) * scale, { flip: o.flip, scale, depth: inst.depth, target: { x: inst.tx, y: inst.ty }, level: inst.level }, inst.calm, false),
+        run: () => this.begin(child, anchor.x + (c.dx ?? 0) * facing * scale, anchor.y + (c.dy ?? 0) * scale, { flip: o.flip, scale, depth: inst.depth, target: { x: inst.tx, y: inst.ty }, level: inst.level }, inst.calm, false, undefined, inst.rate),
       });
     }
     if (spec.shake && this.opts.screenShake) {
       const sh = spec.shake, cb = this.opts.screenShake;
-      inst.events.push({ at: sh.delayMs ?? 0, run: () => cb(sh.ms, sh.intensity) });
+      inst.events.push({ at: sh.delayMs ?? 0, run: () => cb(Math.round(sh.ms / inst.rate), sh.intensity) });
     }
     inst.events.sort((a, b) => a.at - b.at);
     this.pump(inst);
@@ -367,12 +401,11 @@ export class Vfx {
 
   // ------------------------------------------------------------ simulasi
   private step(): void {
-    const dt = STEP_MS / 1000;
     for (const inst of [...this.insts]) {
-      inst.t += STEP_MS; this.pump(inst);
+      inst.t += STEP_MS * inst.rate; this.pump(inst);
       if (inst.autoStopAt !== undefined && !inst.stopping && inst.t >= inst.autoStopAt) this.stopInst(inst);
     }
-    for (const p of [...this.parts]) this.stepPart(p, dt);
+    for (const p of [...this.parts]) this.stepPart(p, (STEP_MS * p.inst.rate) / 1000);
     for (const inst of [...this.insts]) {
       if (inst.t >= inst.limit) {
         for (const p of [...this.parts]) if (p.inst === inst) this.drop(p);
@@ -388,8 +421,9 @@ export class Vfx {
   }
 
   private stepPart(p: Part, dt: number): void {
-    p.t += STEP_MS;
     const inst = p.inst;
+    const stepMs = STEP_MS * inst.rate;
+    p.t += stepMs;
     switch (p.kind) {
       case 'anim': {
         const l = p.layerAnim!;
@@ -418,7 +452,7 @@ export class Vfx {
         p.obj.setPosition(Math.round(x), Math.round(y));
         this.setFrame(p, this.frameName(inst, l.frames[Math.min(l.frames.length - 1, Math.floor(f * l.frames.length))]!));
         if (l.trail && f < 1) {
-          p.trailAcc += STEP_MS;
+          p.trailAcc += stepMs;
           if (p.trailAcc >= l.trail.everyMs) {
             p.trailAcc -= l.trail.everyMs;
             const gf = this.frameName(inst, l.trail.frames[Math.floor(inst.rng() * l.trail.frames.length)]!);
@@ -460,7 +494,7 @@ export class Vfx {
         p.obj.setPosition(Math.round(x), Math.round(y));
         this.setFrame(p, this.frameName(inst, l.frames[Math.floor(p.t / l.frameMs) % l.frames.length]!));
         if (l.trail) {
-          p.trailAcc += STEP_MS;
+          p.trailAcc += stepMs;
           if (p.trailAcc >= l.trail.everyMs && f < 1) {
             p.trailAcc -= l.trail.everyMs;
             const gf = this.frameName(inst, l.trail.frames[Math.floor(inst.rng() * l.trail.frames.length)]!);

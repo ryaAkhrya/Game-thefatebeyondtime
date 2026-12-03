@@ -3,7 +3,7 @@ import { TRUE_NAME, UNKNOWN_LABEL, isNameKnown } from '../game/story/identity';
 
 export const AREA_LABEL: Readonly<Record<string, string>> = {
   modern: 'Era modern',
-  none: '—', forest_1: 'Hutan', forest_edge: 'Tepi Hutan', aveloria: 'Aveloria', liora: 'Liora', forest_2: 'Hutan Lama',
+  none: '—', forest_1: 'Hutan', forest_edge: 'Tepi Hutan', aveloria: 'Aveloria', liora: 'Liora', forest_2: 'Hutan Lama', west_road: 'Jalan Barat',
   temple: 'Kuil Jejak', fortress: 'Benteng Penjaga', cliff: 'Tebing',
 };
 

@@ -15,6 +15,7 @@ import type { GameState } from '../systems/GameState';
 import { FIRST_HOLLOWLING_FLAG } from '../combat/BattleSession';
 import { FIRST_HOLLOWLING_INTRO, FIRST_HOLLOWLING_VICTORY } from '../dialogue/firstHollowling';
 import { AVELORIA_SIGN, BEFORE_MOURNFANG, MOURNFANG_INTRO, MOURNFANG_RESPONSE, MOURNFANG_VICTORY } from '../dialogue/mournfang';
+import { R3_MOURNFANG_QUAKE } from '../dialogue/r3Lines';
 import { BOSS_CHECKPOINT_FLAG, MOURNFANG_FLAG, MOURNFANG_VICTORY_SEEN, SLICE_COMPLETE, type EncounterId } from '../combat/encounters';
 import { AveloriaStory } from './AveloriaStory';
 import { Chapter2Story } from './Chapter2Story';
@@ -61,15 +62,27 @@ export type StoryAction =
   | { type: 'forestEdge' }
   | { type: 'rest' }
   | { type: 'mournfangApproach' }
+  /** R3 (F12): tanah bergetar ('quake') lalu Mournfang naik dari tanah ('rise'). */
+  | { type: 'mournfangEmerge'; stage: 'quake' | 'rise' }
   | { type: 'sliceEnd' }
   | { type: 'cityStage'; stage: 'vista' | 'vistaEnd' | 'gate' | 'gateOpen' | 'archive' | 'audience' | 'audienceEnd' | 'evening' }
   | { type: 'cityBell'; number: 1 | 2 }
   | { type: 'chapterEnd' }
   | { type: 'shop' }
-  | { type: 'changeArea'; area: Extract<AreaId, 'aveloria' | 'liora' | 'forest_2' | 'temple' | 'fortress'> }
+  /** R2 (P2): buka overlay NPC Pengingat Jurus. */
+  | { type: 'moveReminder' }
+  /** R3c: masuk interior rumah (overlay InteriorScene). */
+  | { type: 'enterInterior'; id: string }
+  /** R3e: pementasan naga di Tebing Angin. */
+  | { type: 'dragonEvent'; stage: 'arrive' | 'shard' | 'calm' }
+  /** R3e: Terbang bersama Sayap Senja ke tujuan `dest` (lihat world/flight.ts). */
+  | { type: 'fly'; dest: string }
+  | { type: 'changeArea'; area: Extract<AreaId, 'aveloria' | 'liora' | 'forest_2' | 'west_road' | 'temple' | 'fortress'>; at?: { x: number; y: number; facing: 'up' | 'down' | 'left' | 'right' } }
   | { type: 'joinTorvan' }
   | { type: 'restParty' }
   | { type: 'chapter2End' }
+  /** R2d: pementasan intro boss (kabut, kamera, bangkit, plakat nama) sebelum/sesudah dialog. */
+  | { type: 'bossIntro'; boss: 'veyrath'; stage: 'start' | 'end' }
   // ---- Chapter III (Phase 7) ----
   /** Aksi view area generik (krisis Aveloria, Kuil Jejak); lihat world/AreaView3.ts. */
   | { type: 'c3'; op: string; arg?: string | number }
@@ -219,6 +232,7 @@ export class Chapter1Story {
         ] : [];
       case 'mournfang':
         return this.state.snapshot()?.area === 'forest_edge' && this.has(FLAG.hollowling) && !this.has(FLAG.mournfang) ? [
+          { type: 'mournfangEmerge', stage: 'quake' }, { type: 'dialogue', script: R3_MOURNFANG_QUAKE }, { type: 'mournfangEmerge', stage: 'rise' },
           { type: 'dialogue', script: MOURNFANG_INTRO }, { type: 'mournfangApproach' },
           { type: 'dialogue', script: MOURNFANG_RESPONSE }, { type: 'battle', encounter: 'mournfang' },
         ] : [];

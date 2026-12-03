@@ -64,7 +64,7 @@ try {
     await page.screenshot({ path: resolve(outDir, 'r1_dev_menu.png') });
 
     // Lompat ke Bab I · Hutan 1 (Awal) untuk cek Nambo pilot + banner area
-    await press(page, 'ArrowDown', 4, 60); // lompat ke c1_start (setelah god_mode, heal, level_up, supplies)
+    for (let n = 0; n < 30 && !(await page.evaluate(() => window.__tfbt.focus() === 'menu:jump:c1_start')); n++) await press(page, 'ArrowDown', 1, 50); // per id: daftar utilitas bisa bertambah
     await press(page, 'Enter', 1, 400);
     await page.waitForFunction(() => window.__tfbt.activeScenes().includes('WorldScene'), null, { timeout: 8000 });
     await page.waitForTimeout(1400);
@@ -93,8 +93,8 @@ try {
     // Buka DevMenu via F9 -> lompat ke Bab III Boss Chronolith (uji Velthia 5 jurus + Kembali C7, B8 kaki, C1 zoom 3x, E1 menang instan God Mode)
     await press(page, 'F9', 1, 200);
     await page.waitForFunction(() => window.__tfbt.activeScenes().includes('DevMenuScene'), null, { timeout: 5000 });
-    // Cari preset Bab III Boss Chronolith (index: 4 util + 11th preset = 14)
-    await press(page, 'ArrowDown', 14, 50);
+    // Cari preset Bab III Boss Chronolith berdasarkan id (urutan preset bisa bertambah)
+    for (let n = 0; n < 30 && !(await page.evaluate(() => window.__tfbt.focus() === 'menu:jump:c3_chronolith')); n++) await press(page, 'ArrowDown', 1, 50);
     await press(page, 'Enter', 1, 500);
     await page.waitForFunction(() => window.__tfbt.activeScenes().includes('BattleScene'), null, { timeout: 10000 });
     await page.waitForFunction(() => { const b = window.__tfbt.battle(); return b && !b.locked; }, null, { timeout: 10000 });
@@ -104,7 +104,7 @@ try {
     // Buka F9 di battle dan pilih Menang Instan untuk uji layar kemenangan E1
     await press(page, 'F9', 1, 200);
     await page.waitForFunction(() => window.__tfbt.activeScenes().includes('DevMenuScene'), null, { timeout: 5000 });
-    await press(page, 'ArrowDown', 1, 80); // Menang Instan Battle
+    for (let n = 0; n < 30 && !(await page.evaluate(() => window.__tfbt.focus() === 'menu:battle_win')); n++) await press(page, 'ArrowDown', 1, 50); // Menang Instan Battle (per id)
     await press(page, 'Enter', 1, 400);
     await page.waitForFunction(() => window.__tfbt.battle()?.outcome === 'victory', null, { timeout: 8000 });
     await page.waitForTimeout(1000);

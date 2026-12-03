@@ -36,8 +36,19 @@ import { FortressView } from '../world/FortressView';
 import { loadAveloriaC4, AVELORIA_C4_SPAWN } from '../world/aveloriaC4';
 import { AveloriaC4View } from '../world/AveloriaC4View';
 import { DISPLAY_EVENT, getDisplay } from '../systems/DisplayController';
-import { SPRINT_SPEED, WALK_SPEED } from '../world/movement';
+import { SPRINT_SPEED, WALK_SPEED, approachSpeed } from '../world/movement';
 import { playState, registerCharacterAnims, type AnimState, type CharacterAnimMeta } from '../world/CharacterAnims';
+import { VEYRATH_TITLE } from '../dialogue/r2dLines';
+import { PartyFollowers } from '../world/PartyFollowers';
+import { AREA_ENCOUNTERS, EncounterCounter, isWildEncounter, pickWeighted, zoneAt } from '../world/wildEncounters';
+import { TallGrass } from '../world/tallGrass';
+import { nameKnownIn, partyName } from '../../ui/labels';
+import { memberVitals } from '../rpg/vitals';
+import { effectiveStats } from '../rpg/progression';
+import { DRAGON_REST, WEST_CHEST, drawWestRoadGround, loadWestRoad } from '../world/westRoad';
+import { WEST_CHEST_FLAG } from '../story/westRoadStory';
+import { DRAGON_SIT_ORIGIN, DRAGON_TEX, ensureDragonTextures } from '../world/dragonArt';
+import { DRAGON_TAMED, flyAvailability, flyDestinations } from '../world/flight';
 
 
 /** SFX yang diputar WorldScene untuk op `{type:'c4'}` (op lain hanya animasi view). Diselaraskan dengan catatan F/A4. */
@@ -94,6 +105,20 @@ export class WorldScene extends Phaser.Scene {
   private view3?: AreaView3 & { react?(speaker: string, line: string): void };
   private cityLine = '';
   private fx?: Vfx;
+  /** R3 (B6): follower global (area tanpa follower khusus view). */
+  private followers?: PartyFollowers;
+  /** R3 (A2): kecepatan saat ini (akselerasi lari). */
+  private curSpeed = 0;
+  /** R3 (F4): random encounter. */
+  private encCounter = new EncounterCounter();
+  private grass?: TallGrass;
+  private encArmedAt = 0;
+  private encLog: string[] = [];
+  private westChest?: Phaser.GameObjects.Image;
+  /** R3e: naga Sayap Senja (Tebing Angin) & permintaan Terbang dari menu Jeda. */
+  private dragon?: Phaser.GameObjects.Image;
+  private dragonShard?: Phaser.GameObjects.Image;
+  private pendingFly: string | null = null;
 
   constructor() {
     super(SCENE_KEYS.World);
@@ -108,9 +133,9 @@ export class WorldScene extends Phaser.Scene {
     this.story = new Chapter1Story(gameState);
     const area = gameState.snapshot()!.area;
     const chapter4 = gameState.snapshot()!.chapter === 'IV';
-    this.loaded = area === 'fortress' ? loadFortress() : area === 'aveloria' && chapter4 ? loadAveloriaC4() : area === 'aveloria' ? loadAveloria() : area === 'liora' ? loadLiora() : area === 'forest_2' ? loadForest2() : area === 'forest_edge' ? loadForestEdge() : area === 'temple' ? loadTemple() : loadForest1();
+    this.loaded = area === 'west_road' ? loadWestRoad() : area === 'fortress' ? loadFortress() : area === 'aveloria' && chapter4 ? loadAveloriaC4() : area === 'aveloria' ? loadAveloria() : area === 'liora' ? loadLiora() : area === 'forest_2' ? loadForest2() : area === 'forest_edge' ? loadForestEdge() : area === 'temple' ? loadTemple() : loadForest1();
     this.fx = undefined; this.city = undefined; this.view3 = undefined; this.chapter2 = undefined; this.cityLine = '';
-    this.nambo = undefined; this.bossSprite = undefined; this.bossShadow = undefined;
+    this.nambo = undefined; this.bossSprite = undefined; this.bossShadow = undefined; this.followers = undefined; this.curSpeed = 0; this.encCounter = new EncounterCounter(); this.encArmedAt = this.time.now + 1200; this.grass = undefined;
     this.busy = false;
     this.started = false;
     this.leaving = false;
@@ -131,6 +156,7 @@ export class WorldScene extends Phaser.Scene {
     // ---- dasar peta (fallback polos bila gambar gagal dimuat) ----
     if (map.id === 'aveloria' || map.id === 'liora' || map.id === 'forest_2' || map.id === 'temple' || map.id === 'fortress') { /* ground is drawn with area view below */ }
     else if (map.id === 'forest_edge') drawForestEdgeGround(this, map);
+    else if (map.id === 'west_road') drawWestRoadGround(this, this.loaded);
     else if (this.textures.exists(ENV.groundKey)) this.add.image(0, 0, ENV.groundKey).setOrigin(0, 0).setDepth(-1000);
     else this.add.rectangle(0, 0, map.width, map.height, 0x2e4934).setOrigin(0, 0).setDepth(-1000);
 
@@ -156,8 +182,9 @@ export class WorldScene extends Phaser.Scene {
     }
     if (map.id === 'forest_edge' && !gameState.hasFlag(MOURNFANG_FLAG)) {
       // Mournfang V4: 160x128, pivot [77,124], menghadap kanan -> flip agar menghadap barat (ke arah pemain)
-      this.bossShadow = this.add.ellipse(972, 402, 74, 14, 0x10161a, 0.42).setDepth(399);
-      this.bossSprite = this.add.sprite(972, 400, BATTLE_TEXTURE.B01, 0).setOrigin(77 / 160, 124 / 128).setFlipX(true).setDepth(400);
+      // R3 (F12): lapangan kosong dulu; Mournfang baru muncul dari tanah saat pemicu (mournfangEmerge).
+      this.bossShadow = this.add.ellipse(972, 402, 74, 14, 0x10161a, 0.42).setDepth(399).setAlpha(0);
+      this.bossSprite = this.add.sprite(972, 400, BATTLE_TEXTURE.B01, 0).setOrigin(77 / 160, 124 / 128).setFlipX(true).setDepth(400).setVisible(false);
     }
 
     // ---- keadaan dinamis dari flag ----
@@ -169,12 +196,38 @@ export class WorldScene extends Phaser.Scene {
     if (map.id === 'fortress') this.view3 = new FortressView(this, this.loaded, this.interactables);
     if (map.id === 'liora' || map.id === 'forest_2') this.chapter2 = new Chapter2View(this, this.loaded, this.interactables);
     this.syncNamboInteractable();
+    // R3c: pintu rumah hanya aktif di Aveloria Bab I–II (krisis Bab III mengganti kota)
+    if (map.id === 'aveloria' && (chapter4 || gameState.hasFlag(C3.start))) for (const it of this.interactables) if (it.id.startsWith('door_')) it.enabled = false;
     this.applyFlagState();
     if (this.chapter2 && gameState.snapshot()!.party.includes('C03')) this.chapter2.update(this.player, false, 1000);
     // Legacy/out-of-bounds positions return to the existing safe spawn; flags/items remain untouched.
     if (!this.loaded.collision.canStand(footBox(this.player.x, this.player.y)) || (map.id === 'forest_1' && !this.story.awake && this.player.x > 264)) {
       this.player.x = map.spawn.x; this.player.y = map.spawn.y; this.player.facing = map.spawn.facing;
     }
+
+    // R3 (B6): follower global untuk area yang tidak mengatur follower sendiri (Hutan Lama, Benteng, Aveloria krisis/Bab IV punya follower naskah).
+    const members = gameState.snapshot()!.party.filter(id => id !== 'C01');
+    const managedFollow = map.id === 'forest_2' || map.id === 'fortress' || (map.id === 'aveloria' && (chapter4 || gameState.hasFlag(C3.start)));
+    if (!managedFollow && members.length) this.followers = new PartyFollowers(this, members, this.player);
+
+    // R3b: peti cabang selatan Jalan Barat (tertutup/terbuka mengikuti flag)
+    this.westChest = undefined;
+    if (map.id === 'west_road' && this.textures.exists(ENV.propsKey)) {
+      this.westChest = this.add.image(WEST_CHEST.x, WEST_CHEST.y, ENV.propsKey, gameState.hasFlag(WEST_CHEST_FLAG) ? 'chest_open' : 'chest_closed').setOrigin(0.5, 0.9).setDepth(WEST_CHEST.y);
+    }
+
+    // R3e: Sayap Senja beristirahat di Tebing Angin sesudah dijinakkan
+    this.dragon = undefined; this.dragonShard = undefined;
+    if (map.id === 'west_road') {
+      ensureDragonTextures(this);
+      if (gameState.hasFlag(DRAGON_TAMED)) this.placeDragon(DRAGON_REST.x, DRAGON_REST.y);
+    }
+    const arrival = this.registry.get('r3.flyArrival') as boolean | undefined;
+    if (arrival) { this.registry.set('r3.flyArrival', false); this.time.delayedCall(250, () => this.dragonFlyBy(false)); }
+
+    // R3 (F4): rumput tinggi (penanda zona encounter) selalu digambar; encounter hanya aktif bila tabel area mengizinkan.
+    const zones = AREA_ENCOUNTERS[map.id]?.zones ?? [];
+    if (zones.length) this.grass = new TallGrass(this, zones);
 
     // ---- kamera ----
     const cam = this.cameras.main;
@@ -211,6 +264,7 @@ export class WorldScene extends Phaser.Scene {
 
   override update(_time: number, delta: number): void {
     if (!this.hud?.ready || this.leaving) return;
+    if (this.pendingFly && !this.busy && this.services.input.topLayerId === 'world') { const dest = this.pendingFly; this.pendingFly = null; void this.runActions([{ type: 'fly', dest }]); }
     if (!document.hidden) this.services.gameState.tick(delta / 1000);
     if (!this.started) {
       this.started = true;
@@ -245,7 +299,8 @@ export class WorldScene extends Phaser.Scene {
     if (dir) {
       this.player.facing = dir;
       this.sprinting = input.isSprintHeld();
-      const speed = this.sprinting ? SPRINT_SPEED : WALK_SPEED;
+      this.curSpeed = approachSpeed(this.curSpeed, this.sprinting ? SPRINT_SPEED : WALK_SPEED, dt);
+      const speed = this.curSpeed;
       const vx = dir === 'left' ? -1 : dir === 'right' ? 1 : 0;
       const vy = dir === 'up' ? -1 : dir === 'down' ? 1 : 0;
       const r = moveWithCollision(this.loaded.collision, this.player.x, this.player.y, vx * speed * dt, vy * speed * dt);
@@ -253,6 +308,7 @@ export class WorldScene extends Phaser.Scene {
       this.player.y = r.y;
       moved = r.moved;
     }
+    if (!dir) this.curSpeed = 0;
     if (moved <= 0) this.sprinting = false;
     if (this.steps.update(moved, this.sprinting)) {
       const surface = surfaceAt(this.loaded.map.id, this.player.x, this.player.y);
@@ -266,9 +322,10 @@ export class WorldScene extends Phaser.Scene {
     this.handleWrap();
     this.syncWalker(this.player, moved > 0 ? (this.sprinting ? 'sprint' : 'walk') : 'idle');
     if (this.nambo) this.syncWalker(this.nambo, this.nambo.state === 'walk' ? 'walk' : 'idle', true);
-    this.city?.update(_time, this.busy);
+    this.city?.update(_time, this.busy, this.player, delta);
     this.view3?.update(this.player, moved > 0, delta, this.sprinting);
-    this.chapter2?.update(this.player, moved > 0, delta, this.sprinting);
+    this.chapter2?.update(this.player, moved > 0, delta, this.sprinting, this.busy);
+    this.followers?.update(this.player, moved > 0, this.sprinting, delta);
     const dialogue = this.hud.dialogue.debug;
     const reactor = this.city ?? this.view3;
     if (reactor?.react && dialogue && dialogue.line !== this.cityLine) {
@@ -277,8 +334,13 @@ export class WorldScene extends Phaser.Scene {
       if (dialogue.line.startsWith('C1-08')) this.player.facing = dialogue.line === 'C1-08-L013' ? 'left' : 'up';
     }
 
+    // ---- R3: random encounter di rumput tinggi ----
+    if (moved > 0 && !this.busy) this.checkWildEncounter(moved);
+
     // ---- pemicu & prompt ----
     if (!this.busy) this.checkTriggers(prevX, prevY);
+    // R3b: pemicu yang memindahkan area berjalan sinkron di frame ini; jangan menimpa area/posisi baru dengan peta lama.
+    if (this.leaving) return;
     this.updatePrompt();
     this.services.gameState.setPosition(this.player.x, this.player.y, this.player.facing, this.loaded.map.id as AreaId);
     this.services.checkpoints.setSafe(!this.busy && !this.hud.dialogue.active);
@@ -304,6 +366,23 @@ export class WorldScene extends Phaser.Scene {
   }
 
   // ------------------------------------------------------------- interaksi
+
+  /** R3 (F4): hitung langkah di zona rumput; saat ambang tercapai, mulai battle liar dari tabel berbobot area. */
+  private checkWildEncounter(moved: number): void {
+    const area = this.loaded.map.id;
+    const enc = AREA_ENCOUNTERS[area];
+    if (!enc) return;
+    const zone = zoneAt(area, this.player.x, this.player.y, enc.zones);
+    if (zone) this.grass?.sway(this.player.x, this.player.y, this.time.now);
+    if (!zone || this.time.now < this.encArmedAt || this.services.dev.noEncounters) return;
+    const snap = this.services.gameState.snapshot()!;
+    const table = enc.table({ flags: snap.flags, chapter: snap.chapter, party: snap.party });
+    if (!table || !this.encCounter.update(moved, true)) return;
+    const id = pickWeighted(table, Math.random());
+    this.encLog.push(id);
+    this.busy = true;
+    void this.runActions([{ type: 'battle', encounter: id }]);
+  }
 
   private updatePrompt(): void {
     if (this.busy) {
@@ -387,9 +466,10 @@ export class WorldScene extends Phaser.Scene {
         const next = gameState.snapshot()!;
         const previous = next.area;
         next.area = a.area;
-        next.position = a.area === 'fortress' ? { ...FORTRESS_SPAWN } : a.area === 'temple' ? { ...TEMPLE_FROM_FOREST } : a.area === 'liora' ? previous === 'forest_2' ? { x: 480, y: 160, facing: 'down' } : { ...LIORA_SPAWN }
+        next.position = a.at ? { ...a.at } : a.area === 'fortress' ? { ...FORTRESS_SPAWN } : a.area === 'temple' ? { ...TEMPLE_FROM_FOREST } : a.area === 'liora' ? previous === 'forest_2' ? { x: 480, y: 160, facing: 'down' } : { ...LIORA_SPAWN }
           : a.area === 'forest_2' ? { ...FOREST2_SPAWN }
           : previous === 'forest_2' ? { ...RETURN_SPAWN } : { x: 640, y: 1312, facing: 'up' };
+        this.actionLog.push(`changeArea:${a.area}`);
         gameState.load(next); this.services.checkpoints.requestAutosave();
         this.services.router.goto(this, SCENE_KEYS.World);
         await new Promise<void>(() => undefined);
@@ -402,10 +482,12 @@ export class WorldScene extends Phaser.Scene {
         gameState.load(joinVelthia(gameState.snapshot()!)); this.applyFlagState();
         break;
       case 'restParty':
-        gameState.load(gameState.snapshot()!.chapter === 'IV' ? restChapter4Party(gameState.snapshot()!) : gameState.snapshot()!.chapter === 'III' ? restChapter3Party(gameState.snapshot()!) : restChapter2Party(gameState.snapshot()!)); this.applyFlagState();
+        await this.animatedRest(() => gameState.load(gameState.snapshot()!.chapter === 'IV' ? restChapter4Party(gameState.snapshot()!) : gameState.snapshot()!.chapter === 'III' ? restChapter3Party(gameState.snapshot()!) : restChapter2Party(gameState.snapshot()!)));
+        this.applyFlagState();
         break;
       case 'restParty4':
-        gameState.load(restChapter4Party(gameState.snapshot()!)); this.applyFlagState();
+        await this.animatedRest(() => gameState.load(restChapter4Party(gameState.snapshot()!)));
+        this.applyFlagState();
         break;
       case 'c4': {
         this.actionLog.push(`c4:${a.op}${a.arg === undefined ? '' : `:${a.arg}`}`);
@@ -470,6 +552,15 @@ export class WorldScene extends Phaser.Scene {
         this.actionLog.push(`bell:${a.number}:21:00`);
         await this.city?.ring(a.number);
         break;
+      case 'enterInterior':
+        this.actionLog.push(`interior:${a.id}`);
+        this.hud.showPrompt(null);
+        this.services.router.openOverlay(this, SCENE_KEYS.Interior, { id: a.id });
+        break;
+      case 'moveReminder':
+        this.actionLog.push('moveReminder');
+        this.services.router.openOverlay(this, SCENE_KEYS.MoveReminder);
+        break;
       case 'shop':
         this.services.router.openOverlay(this, SCENE_KEYS.Shop, { shop: derrriaShop(gameState.snapshot()!) });
         break;
@@ -490,7 +581,23 @@ export class WorldScene extends Phaser.Scene {
         break;
       }
       case 'rest':
-        gameState.load(restBeforeMournfang(gameState.snapshot()!));
+        await this.animatedRest(() => gameState.load(restBeforeMournfang(gameState.snapshot()!)));
+        break;
+      case 'dragonEvent':
+        await this.dragonEvent(a.stage);
+        break;
+      case 'fly': {
+        const snap = gameState.snapshot()!;
+        const dest = flyDestinations(snap).find(d => d.id === a.dest);
+        if (!dest || !flyAvailability(snap).ok) { this.hud.toast(flyAvailability(snap).reason ?? 'Tidak bisa terbang sekarang.'); break; }
+        this.actionLog.push(`fly:${dest.id}`);
+        await this.dragonFlyBy(true);
+        this.registry.set('r3.flyArrival', true);
+        await this.runAction({ type: 'changeArea', area: dest.area, at: dest.at });
+        break;
+      }
+      case 'mournfangEmerge':
+        await this.mournfangEmerge(a.stage);
         break;
       case 'mournfangApproach':
         if (this.bossSprite) {
@@ -520,6 +627,9 @@ export class WorldScene extends Phaser.Scene {
         if (a.flag === C4.complete) await this.runAction({ type: 'chapter4End' }); // handoff otomatis ke era modern
         break;
       }
+      case 'bossIntro':
+        await this.veyrathIntro(a.stage);
+        break;
       case 'fadeCut':
         await this.fadeCamera(true, a.ms ?? 240);
         await this.fadeCamera(false, a.ms ?? 240);
@@ -536,6 +646,7 @@ export class WorldScene extends Phaser.Scene {
           this.services.audio.playSfx('SFX_ITEM_PICKUP');
           gameState.setFlag(a.flag ?? FLAG.chestReward);
           this.actionLog.push(`item:${a.item}`);
+          if (a.flag === WEST_CHEST_FLAG) this.westChest?.setFrame('chest_open');
         }
         break;
       case 'npc':
@@ -565,6 +676,8 @@ export class WorldScene extends Phaser.Scene {
           const back = FORTRESS_BATTLE_RETURN[a.encounter];
           this.player.x = back.x; this.player.y = back.y; this.player.facing = back.facing;
           gameState.setPosition(this.player.x, this.player.y, this.player.facing, 'fortress');
+        } else if (a.encounter && isWildEncounter(a.encounter)) {
+          gameState.setPosition(this.player.x, this.player.y, this.player.facing, this.loaded.map.id as AreaId); // kembali ke tempat yang sama
         } else if (a.encounter === 'mournfang') {
           gameState.load(restBeforeMournfang(gameState.snapshot()!));
           this.player.x = BOSS_CHECKPOINT.x; this.player.y = BOSS_CHECKPOINT.y; this.player.facing = BOSS_CHECKPOINT.facing;
@@ -616,6 +729,192 @@ export class WorldScene extends Phaser.Scene {
     await this.panTo(this.player.x, this.player.y - 24, 600);
     cam.startFollow(this.player.sprite, true, 0.14, 0.14);
   }
+
+  /**
+   * R2d (§10.1): pementasan intro Veyrath. 'start' = kabut menebal + ambience mengecil, kamera bergeser pelan ke zirah,
+   * jeda, zirah berderit lalu bangkit, plakat nama. Dialog diputar oleh aksi berikutnya. 'end' = kamera kembali ke pemain.
+   */
+  private async veyrathIntro(stage: 'start' | 'end'): Promise<void> {
+    const view = this.chapter2;
+    if (!view) return;
+    const cam = this.cameras.main;
+    const audio = this.services.audio;
+    if (stage === 'start') {
+      this.actionLog.push('bossIntro:veyrath:start');
+      cam.stopFollow();
+      audio.stopBgm();
+      const focus = view.veyrathFocus();
+      await Promise.all([view.fogIn(this, 1000), this.panTo(focus.x, focus.y, 1400)]);
+      await this.wait(520);
+      audio.playSfx('SFX_FORTRESS_DOOR_ANCIENT', { volume: 0.55, rate: 0.7 });
+      this.services.effects.shake(this, 380, 0.0018);
+      await view.rise(this, 950);
+      audio.playSfx('SFX_DEFEND', { volume: 0.7, rate: 0.8 });
+      await this.wait(260);
+      await this.hud.showNameplate(VEYRATH_TITLE.name, VEYRATH_TITLE.subtitle);
+    } else {
+      this.actionLog.push('bossIntro:veyrath:end');
+      await this.panTo(this.player.x, this.player.y - 24, 650);
+      cam.startFollow(this.player.sprite, true, 0.14, 0.14);
+    }
+  }
+
+  /**
+   * R3 (F11): istirahat beranimasi. Layar meredup, angka HP/MP naik bertahap dengan chime, lalu terang lagi.
+   * `apply` memulihkan data (fungsi rest yang sudah ada). Frame duduk eksplorasi menyusul di R5 (art).
+   */
+  private async animatedRest(apply: () => void): Promise<void> {
+    const gs = this.services.gameState;
+    const before = gs.snapshot()!;
+    apply();
+    const after = gs.snapshot()!;
+    const known = nameKnownIn(after);
+    const rows = after.party.map(id => {
+      const b = memberVitals(before, id), a = memberVitals(after, id), st = effectiveStats(after, id);
+      return { name: partyName(id as 'C01' | 'C02' | 'C03', known), hp: [b?.hp ?? st.HP, a?.hp ?? st.HP, st.HP] as [number, number, number], mp: [b?.mp ?? st.MP, a?.mp ?? st.MP, st.MP] as [number, number, number] };
+    });
+    this.actionLog.push('rest:animated');
+    this.player.facing = 'down';
+    const cam = this.cameras.main;
+    const dim = this.add.rectangle(0, 0, cam.width, cam.height, 0x0d0a14, 1).setOrigin(0, 0).setScrollFactor(0).setDepth(9000).setAlpha(0);
+    await new Promise<void>(r => this.tweens.add({ targets: dim, alpha: 0.5, duration: 320, onComplete: () => r() }));
+    await this.hud.showRestMeter(rows, 1200);
+    await new Promise<void>(r => this.tweens.add({ targets: dim, alpha: 0, duration: 320, onComplete: () => { dim.destroy(); r(); } }));
+  }
+
+  /** R3 (F12): Mournfang tidak sudah berdiri di peta; tanah bergetar lalu ia naik dari tanah. */
+  private async mournfangEmerge(stage: 'quake' | 'rise'): Promise<void> {
+    const boss = this.bossSprite, shadow = this.bossShadow;
+    if (!boss || !shadow) return;
+    const audio = this.services.audio;
+    const gx = boss.x, gy = 400;
+    const dust = (n: number, spread: number): void => {
+      for (let i = 0; i < n; i++) {
+        const d = this.add.rectangle(gx + (Math.random() - 0.5) * spread, gy - Math.random() * 6, 3, 3, Math.random() < 0.5 ? 0x8a6a48 : 0x5f4634, 0.9).setDepth(gy + 2);
+        this.tweens.add({ targets: d, y: d.y - 10 - Math.random() * 18, x: d.x + (Math.random() - 0.5) * 20, alpha: 0, duration: 600 + Math.random() * 500, onComplete: () => d.destroy() });
+      }
+    };
+    if (stage === 'quake') {
+      this.actionLog.push('mournfang:quake');
+      this.player.facing = 'right';
+      audio.playSfx('SFX_TOWER_COLLAPSE_DISTANT', { volume: 0.6, rate: 0.8 });
+      this.services.effects.shake(this, 1100, 0.004);
+      for (let k = 0; k < 4; k++) this.time.delayedCall(k * 220, () => dust(8, 90));
+      await this.wait(1150);
+      return;
+    }
+    this.actionLog.push('mournfang:rise');
+    // retakan di tanah
+    const crack = this.add.graphics().setDepth(gy - 3);
+    crack.lineStyle(2, 0x2a1d16, 0.95);
+    for (const [dx, dy] of [[-46, 4], [40, 6], [-20, -5], [26, -4], [0, 7]] as const) { crack.beginPath(); crack.moveTo(gx, gy); crack.lineTo(gx + dx * 0.5, gy + dy * 0.6 + 2); crack.lineTo(gx + dx, gy + dy); crack.strokePath(); }
+    this.services.effects.shake(this, 700, 0.006);
+    audio.playSfx('SFX_GROUND_SLAM', { volume: 0.8, rate: 0.7 });
+    const fh = 128, footRow = 124, rise = { d: 96 };
+    boss.setFrame(0).setVisible(true);
+    const apply = (): void => { boss.setY(gy + rise.d); boss.setCrop(0, 0, 160, Math.max(1, footRow - rise.d)); };
+    apply();
+    await new Promise<void>(r => this.tweens.add({ targets: rise, d: 0, duration: 1100, ease: 'Quad.easeOut', onUpdate: () => { apply(); if (Math.random() < 0.35) dust(2, 70); }, onComplete: () => r() }));
+    boss.setCrop(0, 0, 160, fh).setY(gy);
+    this.tweens.add({ targets: shadow, alpha: 0.42, duration: 300 });
+    dust(16, 120);
+    audio.playSfx('SFX_DEFEND', { volume: 0.6, rate: 0.6 });
+    await new Promise<void>(r => this.tweens.add({ targets: boss, y: gy - 4, duration: 120, yoyo: true, ease: 'Quad.easeOut', onComplete: () => r() }));
+    this.tweens.add({ targets: crack, alpha: 0.35, duration: 1200 });
+    this.startBossIdle();
+    await this.wait(350);
+  }
+
+  /** R3e: taruh naga duduk (menghadap kiri) + bayangan + collision tubuh. */
+  private placeDragon(x: number, y: number): Phaser.GameObjects.Image {
+    ensureDragonTextures(this);
+    this.dragon?.destroy();
+    const shadow = this.add.ellipse(x, y + 1, 64, 12, 0x10161a, 0.35).setDepth(y - 1);
+    const d = this.add.image(x, y, DRAGON_TEX.sit).setOrigin(DRAGON_SIT_ORIGIN.x, DRAGON_SIT_ORIGIN.y).setDepth(y);
+    d.once(Phaser.GameObjects.Events.DESTROY, () => shadow.destroy());
+    d.setData('shadow', shadow);
+    this.loaded.collision.setDynamic('dragon', { x: x - 34, y: y - 12, w: 68, h: 14 });
+    this.tweens.add({ targets: d, y: y - 1, duration: 900, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' }); // napas
+    this.dragon = d;
+    return d;
+  }
+
+  /** R3e: Sayap Senja melintas (menjemput = true: menukik ke pemain lalu naik membawa party; false: melintas pergi saat tiba). */
+  private async dragonFlyBy(pickup: boolean): Promise<void> {
+    ensureDragonTextures(this);
+    const cam = this.cameras.main, view = cam.worldView;
+    const f = this.add.image(view.x - 80, view.y + 20, DRAGON_TEX.fly).setDepth(9500);
+    this.services.audio.playSfx('SFX_ENEMY_ATTACK', { volume: 0.5, rate: 0.55 });
+    if (!pickup) {
+      f.setPosition(this.player.x, this.player.y - 40).setFlipX(true);
+      await new Promise<void>(r => this.tweens.add({ targets: f, x: view.right + 140, y: view.y - 60, duration: 1100, ease: 'Quad.easeIn', onComplete: () => { f.destroy(); r(); } }));
+      return;
+    }
+    await new Promise<void>(r => this.tweens.add({ targets: f, x: this.player.x, y: this.player.y - 36, duration: 900, ease: 'Quad.easeOut', onComplete: () => r() }));
+    this.services.effects.shake(this, 200, 0.002);
+    this.player.sprite.setAlpha(0); this.player.shadow.setAlpha(0); this.followers?.setVisible(false);
+    await new Promise<void>(r => this.tweens.add({ targets: f, x: view.right + 140, y: view.y - 80, duration: 900, ease: 'Quad.easeIn', onComplete: () => { f.destroy(); r(); } }));
+  }
+
+  /** R3e: pementasan perkenalan naga di Tebing Angin. */
+  private async dragonEvent(stage: 'arrive' | 'shard' | 'calm'): Promise<void> {
+    const audio = this.services.audio;
+    if (stage === 'arrive') {
+      this.actionLog.push('dragon:arrive');
+      this.player.facing = 'up';
+      this.services.effects.shake(this, 700, 0.002);
+      audio.playSfx('SFX_TIME_DISTORTION', { volume: 0.35, rate: 0.6 });
+      for (let i = 0; i < 14; i++) {
+        const leaf = this.add.rectangle(this.player.x - 160 + Math.random() * 60, this.player.y - 120 + Math.random() * 100, 3, 2, Math.random() < 0.5 ? 0x5e8a4c : 0xc4733a).setDepth(9400);
+        this.tweens.add({ targets: leaf, x: leaf.x + 260 + Math.random() * 80, y: leaf.y + 20 - Math.random() * 40, angle: 360, alpha: 0, duration: 1200 + Math.random() * 500, onComplete: () => leaf.destroy() });
+      }
+      await this.dragonFlyBy(false);
+      const d = this.placeDragon(DRAGON_REST.x, DRAGON_REST.y);
+      const shadow = d.getData('shadow') as Phaser.GameObjects.Ellipse;
+      this.tweens.killTweensOf(d);
+      d.setY(DRAGON_REST.y - 90).setAlpha(0.2); shadow.setScale(0.3);
+      await new Promise<void>(r => this.tweens.add({ targets: d, y: DRAGON_REST.y, alpha: 1, duration: 900, ease: 'Quad.easeIn', onComplete: () => r() }));
+      this.tweens.add({ targets: shadow, scale: 1, duration: 300 });
+      this.services.effects.shake(this, 260, 0.005);
+      audio.playSfx('SFX_GRAVORN_ATTACK', { volume: 0.6, rate: 0.6 });
+      this.dragonShard = this.add.image(DRAGON_REST.x + 18, DRAGON_REST.y - 44, DRAGON_TEX.shard).setDepth(DRAGON_REST.y + 1).setTint(0xb48cff);
+      this.tweens.add({ targets: this.dragonShard, alpha: 0.55, duration: 260, yoyo: true, repeat: -1 });
+      await this.wait(350);
+      audio.playSfx('SFX_ENEMY_ATTACK', { volume: 0.7, rate: 0.5 });
+      return;
+    }
+    if (stage === 'shard') {
+      this.actionLog.push('dragon:shard');
+      await new Promise<void>(r => this.tweens.add({ targets: this.player, y: DRAGON_REST.y + 26, x: DRAGON_REST.x - 6, duration: 600, onComplete: () => r() }));
+      this.player.facing = 'up';
+      audio.playSfx('SFX_TIME_DISTORTION', { volume: 0.7 });
+      if (!this.services.settings.get('reduced_flashes')) this.cameras.main.flash(120, 180, 140, 255);
+      const s = this.dragonShard;
+      if (s) { this.tweens.killTweensOf(s); await new Promise<void>(r => this.tweens.add({ targets: s, y: s.y - 20, alpha: 0, scale: 1.6, duration: 700, onComplete: () => { s.destroy(); r(); } })); }
+      this.dragonShard = undefined;
+      return;
+    }
+    this.actionLog.push('dragon:calm');
+    const d = this.dragon;
+    if (d) await new Promise<void>(r => this.tweens.add({ targets: d, y: d.y - 6, duration: 160, yoyo: true, ease: 'Quad.easeOut', onComplete: () => r() }));
+    audio.playSfx('SFX_HEAL', { volume: 0.6 });
+  }
+
+  /** R3c: keluar dari interior → menghadap ke bawah di depan pintu. */
+  faceAfterInterior(face: 'up' | 'down' = 'down'): void { if (this.player) this.player.facing = face; }
+
+  /** R3e: dipanggil PauseScene (menu Terbang). Dieksekusi pada frame dunia berikutnya yang aman. */
+  requestFly(dest: string): void { this.pendingFly = dest; }
+
+  /** R3 (F12): idle Mournfang di peta (napas idle_a/idle_b), hanya sesudah ia muncul. */
+  private startBossIdle(): void {
+    const boss = this.bossSprite;
+    if (!boss || boss.getData('idle')) return;
+    boss.setData('idle', true);
+    this.time.addEvent({ delay: 520, loop: true, callback: () => { if (boss.active && boss.visible && !this.busy) boss.setFrame(boss.frame.name === '0' ? 1 : 0); } });
+  }
+
+  private wait(ms: number): Promise<void> { return new Promise(resolve => this.time.delayedCall(ms, () => resolve())); }
 
   private fadeCamera(out: boolean, ms: number): Promise<void> {
     const cam = this.cameras.main;
@@ -765,7 +1064,12 @@ export class WorldScene extends Phaser.Scene {
       view3: this.view3?.debug() ?? null,
       interactables: this.interactables.map(i => ({ id: i.id, x: Math.round(i.x), y: Math.round(i.y), w: Math.round(i.w), h: Math.round(i.h), enabled: i.enabled !== false })),
       chapter2: this.chapter2?.debug() ?? null,
+      followers: this.followers?.debug() ?? [],
+      encounter: { steps: this.encCounter.steps, threshold: this.encCounter.threshold, grass: this.grass?.count ?? 0, log: this.encLog.slice(-8), zone: zoneAt(this.loaded.map.id, this.player.x, this.player.y, AREA_ENCOUNTERS[this.loaded.map.id]?.zones ?? [])?.id ?? null },
+      speed: Math.round(this.curSpeed),
+      dragon: this.dragon ? { x: Math.round(this.dragon.x), y: Math.round(this.dragon.y) } : null,
       toast: this.hud?.currentToast ?? '',
+      nameplates: this.hud?.nameplateLog.slice(-6) ?? [],
       thicketOpen: [...this.propSprites.entries()].some(([id, img]) => id.startsWith('thicket') && img.frame.name === 'thicket_open'),
       chestOpen: [...this.propSprites.entries()].some(([id, img]) => id.startsWith('chest') && img.frame.name === 'chest_open'),
       log: this.actionLog.slice(-60),

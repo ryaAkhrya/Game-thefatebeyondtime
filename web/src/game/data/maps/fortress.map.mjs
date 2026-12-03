@@ -112,6 +112,8 @@ export const FORTRESS_STAGE = {
   yaricLock: { x: 800, y: 178 },
   vista: { x: 704, y: 70 },
   checkpoint: { x: 800, y: 640 },
+  /** R2 (P2): NPC Pengingat Jurus di perkemahan kurir gerbang luar. */
+  reminder: { x: 790, y: 2256 },
 };
 
 /** [id, type, x, y]: titik dasar prop. Urutan: jalan masuk, gerbang luar, lorong gerbang, aula lonceng, sayap barat, sayap timur, koridor, serambi, pintasan, Heart, Gema. */
@@ -219,6 +221,7 @@ const onWall = (id, kind, verb, x, floorTop, w = 56, h = 48) => ({ id, kind, ver
 export const FORTRESS_INTERACTABLES = [
   // Gerbang Luar
   onProp('courier_a', 'object', 'Baca laporan', 'courier_a', 48, 48),
+  { id: 'move_reminder', kind: 'npc', verb: 'Bicara', x: 778, y: 2242, w: 24, h: 28 },
   onWall('outer_gate', 'object', 'Periksa gerbang', 896, 1984, 64, 40),
   onProp('outer_statue', 'object', 'Periksa patung', 'outer_statue_l', 44, 56),
   onProp('outer_cart', 'object', 'Periksa gerobak', 'outer_cart', 92, 40),

@@ -56,9 +56,9 @@ export interface RewardReceipt {
   learned?: Record<string, string[]>; pending?: Record<string, string[]>;
 }
 /** Pure, idempotent transaction. The encounter caller checks victory before invoking this. */
-export function applyReward(data: GameStateData, reward: { id: string; exp: number; gold: number; items?: Readonly<Record<string, number>> }): { data: GameStateData; receipt: RewardReceipt | null } {
+export function applyReward(data: GameStateData, reward: { id: string; exp: number; gold: number; items?: Readonly<Record<string, number>>; repeatable?: boolean }): { data: GameStateData; receipt: RewardReceipt | null } {
   if (!Number.isSafeInteger(reward.exp) || reward.exp < 0 || !Number.isSafeInteger(reward.gold) || reward.gold < 0) throw new Error('Invalid reward');
-  if (data.flags[reward.id]) return { data, receipt: null };
+  if (!reward.repeatable && data.flags[reward.id]) return { data, receipt: null }; // R3: hadiah encounter liar berulang, tanpa flag ledger
   const next = structuredClone(data), before = effectiveStats(data), c = next.rpg.characters.C01!;
   const loot: Record<string, number> = {};
   for (const [id, count] of Object.entries(reward.items ?? {})) {
@@ -78,7 +78,7 @@ export function applyReward(data: GameStateData, reward: { id: string; exp: numb
   }
   const after = effectiveStats(next);
   next.vitals = { hp: Math.min(after.HP, (data.vitals?.hp ?? before.HP) + after.HP - before.HP), mp: Math.min(after.MP, (data.vitals?.mp ?? before.MP) + after.MP - before.MP) };
-  next.rpg.gold = Math.min(MAX_GOLD, next.rpg.gold + reward.gold); next.flags[reward.id] = true;
+  next.rpg.gold = Math.min(MAX_GOLD, next.rpg.gold + reward.gold); if (!reward.repeatable) next.flags[reward.id] = true;
   const upgraded = next.rpg.characters.C01!;
   const learned: Record<string, string[]> = {}, pending: Record<string, string[]> = {};
   for (const id of data.party) {

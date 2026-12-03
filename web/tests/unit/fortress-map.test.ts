@@ -104,7 +104,7 @@ describe('Warden Fortress: peta, collision dan jangkauan', () => {
 
   it('setiap interaktif terjangkau tepat pada tahap yang diharapkan (tidak ada objek yang tak terjangkau, tidak ada pintas)', () => {
     const stage: Record<string, number> = {
-      courier_a: 0, outer_gate: 0, outer_statue: 0, outer_cart: 0, bell: 0, hall_lantern: 0, seal_dawn: 0, seal_noon: 0, seal_dusk: 0, seal_night: 0, bell_dial: 0, door_seal: 0,
+      courier_a: 0, move_reminder: 0, outer_gate: 0, outer_statue: 0, outer_cart: 0, bell: 0, hall_lantern: 0, seal_dawn: 0, seal_noon: 0, seal_dusk: 0, seal_night: 0, bell_dial: 0, door_seal: 0,
       trial_gate: 0, door_shortcut: 0, barracks_names: 0, barracks_bunk: 0, barracks_table: 0, chest_potion: 0, archive_log: 0, archive_relic: 0,
       archive_memorial: 0, archive_cloak: 0, archive_shelf: 0, chest_robe: 0,
       trial_pedestal: 1, trial_plaque: 1, chest_plate: 1,

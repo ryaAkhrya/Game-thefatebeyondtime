@@ -13,6 +13,8 @@ import { BattleScene } from '../scenes/BattleScene';
 import { RpgMenuScene } from '../scenes/RpgMenuScene';
 import { SaveLoadScene } from '../scenes/SaveLoadScene';
 import { ShopScene } from '../scenes/ShopScene';
+import { MoveReminderScene } from '../scenes/MoveReminderScene';
+import { InteriorScene } from '../scenes/InteriorScene';
 import { SliceEndScene } from '../scenes/SliceEndScene';
 import { TransitionScene } from '../scenes/TransitionScene';
 import { JournalScene } from '../scenes/JournalScene';
@@ -35,6 +37,6 @@ export function createGameConfig(parent: HTMLElement, layout: DisplayLayout): Ph
     input: { keyboard: false, mouse: false, touch: false, gamepad: false },
     audio: { noAudio: false },
     disableContextMenu: true,
-    scene: [BootScene, EndingScene, TitleScene, SettingsScene, ControlsScene, WorldScene, HudScene, PauseScene, BattleScene, RpgMenuScene, SaveLoadScene, ShopScene, SliceEndScene, JournalScene, TransitionScene, DevMenuScene],
+    scene: [BootScene, EndingScene, TitleScene, SettingsScene, ControlsScene, WorldScene, HudScene, PauseScene, BattleScene, RpgMenuScene, SaveLoadScene, ShopScene, MoveReminderScene, InteriorScene, SliceEndScene, JournalScene, TransitionScene, DevMenuScene],
   };
 }

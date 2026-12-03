@@ -3,9 +3,9 @@
 > **Catatan untuk Game Director & AI Sesi Berikutnya:**
 > File ini adalah sumber kebenaran status revisi (6 Phase: R1–R6). Setiap AI yang mengeksekusi pekerjaan **wajib** memperbarui file ini sebelum/sesudah eksekusi dan memberi tahu user apa yang sedang dikerjakan.
 
-**Terakhir diperbarui:** 2 Desember 2026  
-**Phase aktif:** `R2b selesai (Gate 1 + Poin 3–6 disetujui & di-commit). Berikutnya: R2c`  
-**Status keseluruhan:** `R1: DONE` · `R2: R2a DONE, R2b Gate 1 DONE (edf7957), R2b Poin 3–6 DONE (disetujui GD), R2c–R2d PENDING` · `R3: PENDING` · `R4: PENDING` · `R5: PENDING (K1 = opsi a: tetap Phase 10, fix spesifik saja)` · `R6: PENDING`
+**Terakhir diperbarui:** 3 Desember 2026  
+**Phase aktif:** `R2 SELESAI (R2c, R2d, NPC Pengingat Jurus) · R3 SELESAI (R3a–R3e; F9 perluasan Liora ditunda ke R5) — di-commit & push atas instruksi GD (3 Des), review visual GD terbuka. Berikutnya: R4`  
+**Status keseluruhan:** `R1: DONE` · `R2: DONE (R2c/R2d/Pengingat Jurus selesai 3 Des)` · `R3: DONE kecuali F9 (ditunda ke R5) + sisa kecil di bawah` · `R4: PENDING` · `R5: PENDING (K1 = opsi a: tetap Phase 10, fix spesifik saja)` · `R6: PENDING`
 
 > **Keputusan K1 ulang (Game Director, 2 Des 2026): opsi (a).** Semua cast tetap memakai sprite Phase 10. R5 hanya membenahi yang spesifik dikeluhkan: Derria (B2), Velthia battle blur (B7), warga code-drawn (B4), gerbang Aveloria (B5), plus Main Menu (B9/K10), frame lari (A2), palet outfit (H2), dan monster baru/elit (K5). **Tidak ada redraw cast penuh.**
 
@@ -183,3 +183,96 @@ Dasar: `docs/production/revision01/R2_BATTLE_DESIGN.md` (disetujui; keputusan fi
   - **Screenshot:** `.dev-cache/test-artifacts/r2b-gate2/` (24 PNG + crop zoom di `zoom/`) + `_REVIEW_SHEET_gate2.png` (dibuat ulang dengan `python web/tests/e2e/make-review-sheet.py …`). Semua sudah dilihat sendiri.
   - **Catatan/sisa:** (1) QA Gate 2 sempat 2× timeout di run pertama tepat setelah build (cold start); 4 run berikutnya lolos. Pantau jika berulang. (2) Ikon status di 1366×768 kecil (blok piksel 2 px) tapi tajam. (3) Potret cut-in/Jurus Baru diskalakan halus (potret lukis, bukan pixel art). (4) Baris "kok bisa?" masih DRAFT_IMPL, naskah final di R4.
   - **Disetujui GD dan di-commit & push atas instruksi GD (3 Des 2026).**
+
+## Phase R2c–R2d + NPC Pengingat Jurus (Sesi 8, 3 Des 2026, Claude Code) — `DONE (MENUNGGU REVIEW GD)`
+
+Instruksi GD: "lanjutin R2c sampai R2d sampai NPC Pengingat Jurus di dunia, sampai R3". Ditafsirkan: selesaikan semua sisa R2, lalu berhenti sebelum R3 (R3 butuh dokumen desain sendiri). Gate screenshot per latar (§11) tetap dibuat sebagai lembar review, tapi pekerjaan tidak berhenti menunggu karena GD meminta lanjut terus.
+
+Rencana urut:
+1. **R2c-1 Latar per area (§8.3):** `stageForEncounter()` murni + 6 panggung: Hutan Awal (Hollowling), Tepi Hutan (Mournfang), Hutan Lama (duo/patroli/Veyrath), Kuil Jejak (Oathguard/campuran/Chronolith), Benteng Penjaga (Bab IV), Puncak Benteng (Varlgrim).
+2. **R2c-2 VFX diperlambat & sinkron (§8.4):** tempo VFX per efek (±1.7×), dampak sihir proyektil menunggu proyektil tiba.
+3. **R2c-3 Hitstop nyata:** layar membeku 60–90 ms (kritis 120 ms), kilat putih singkat saat kritis, afterimage saat Yaric menerjang.
+4. **R2c-4 Idle per kondisi:** HP <30% (napas lambat, terhuyung, kedip merah), Racun (tint hijau + gelembung), Stun (bintang + miring), SPD↓ (merunduk + tint biru), KO (pose jatuh).
+5. **R2d:** intro sinematik Veyrath (§10.1) + dialog Oathguard (§10.2), baris DRAFT_IMPL.
+6. **NPC Pengingat Jurus** di dunia (memakai `relearnMove`).
+7. Test unit + QA browser + lembar screenshot, update dokumen ini.
+
+### Hasil Sesi 8 — R2c, R2d, NPC Pengingat Jurus (`DONE`, belum di-commit)
+
+| Item | Hasil | File utama |
+|---|---|---|
+| R2c-1 Latar per area | 6 panggung prosedural: Hutan Awal (= R2b, tidak berubah), Tepi Hutan (langit senja, bukit, pohon di tepi), Hutan Lama (pohon tua forest2, nisan, kabut kaki), Kuil Jejak (dinding batu, ceruk berlengkung, pita glif, lingkar waktu di lantai, cahaya ungu), Benteng (= R2b), Puncak Benteng (atap runtuh → langit malam, lambang Heart + menara Heart). Prop yang menempel di kepala petarung digeser | `combat/stageMap.ts` (baru), `scenes/battleStage.ts` |
+| R2c-2 VFX | Tempo VFX per efek: sabetan ×1.35, proyektil ×1.5, dampak ×1.8, meteor/Perlindungan terkunci ×1. Dampak sihir proyektil (Ranting Nakal, Getah Lengket, Denyut Telapak) kini menunggu proyektil tiba | `vfx/Vfx.ts` (tempo, setPaused, travelArrivalMs), `combat/presentation.ts` (vfxTempo) |
+| R2c-3 Hitstop | Panggung benar-benar membeku (jam scene, tween, VFX) 60–90 ms, kritis 120 ms; kilat putih 45 ms saat kritis (hormati Reduced Flashes); afterimage saat Yaric menerjang; Tebas Kembar/Pecah Zirah/Gema Yaric/Tarikan Bayang/Hantam Sumpah kini menerjang; terjangan kroco menuju target berbobot yang benar | `scenes/BattleScene.ts`, `combat/presentation.ts` (hitstopFor) |
+| R2c-4 Idle kondisi | HP<30% kedip merah + terhuyung + napas lambat; Racun tint hijau + gelembung; Stun bintang berputar + miring; SPD↓ merunduk + tint biru; KO pose `defeated` + redup | `combat/conditionIdle.ts` (baru), `scenes/BattleScene.ts` |
+| R2d Veyrath | Zirah redup "tertancap" sebelum intro → kabut lembut + ambience berhenti → kamera pelan ke zirah → derit + getar → bangkit → plakat "VEYRATH · Penjaga yang Tak Pulang" → dialog §10.1 → kamera kembali → battle. Sesudah kalah: satu baris, tanpa sinematik ulang (flag `c2.veyrath_intro_seen`) | `dialogue/r2dLines.ts` (baru), `story/Chapter2Story.ts`, `world/Chapter2View.ts`, `scenes/WorldScene.ts`, `scenes/HudScene.ts` (showNameplate) |
+| R2d Oathguard | Dialog §10.2 menggantikan toast "Sosok berzirah…" | `story/c3/temple.ts` |
+| Preset F9 baru | `c2_veyrath_intro` (Bab II · Sebelum Veyrath), `c3_oathguard` (Kuil · Sebelum Oathguard); sakelar "Tanpa Encounter Acak" | `systems/DevMode.ts`, `scenes/DevMenuScene.ts` |
+| NPC Pengingat Jurus | Orang tua berkerudung bertongkat (varian warga `sage`), gratis. Alur: anggota → jurus terlupa → (slot penuh) pilih yang dilupakan / Batal. Ditempatkan di alun-alun Aveloria (Bab I–II) **dan** perkemahan kurir Benteng (Bab IV, karena lupa-jurus Yaric/Velthia baru terjadi di sana). Nama Yaric tetap "???" sebelum dikenal | `scenes/MoveReminderScene.ts`, `rpg/moveReminder.ts`, `story/moveReminderStory.ts`, `dialogue/moveReminderLines.ts` (baru) |
+
+**QA Sesi 8 (R2):** `npm --prefix web run verify` exit 0 — tsc 0 error, **71 file / 1625 test**, build OK, privacy PASS 340 file. Browser: `r1-qa` PASS (skrip kini memilih preset per id), `r2b-gate1-qa` PASS, `r2b-gate2-qa` PASS, `r2c-qa` **45/45**, `r2d-qa` **8/8**, `r2-reminder-qa` **23/23**, 0 error konsol. Screenshot: `.dev-cache/test-artifacts/{r2c,r2d,r2-reminder}/`.
+**Catatan:** disk D: sempat penuh (0 byte) di tengah sesi karena unduhan di luar proyek; tidak ada file proyek yang rusak (diverifikasi tsc + test). Semua baris baru DRAFT_IMPL; art latar DRAFT/NEEDS_REVIEW.
+
+## Phase R3 — Dunia, Peta & Naga (Sesi 8 lanjutan, 3 Des 2026) — `IN_PROGRESS`
+
+GD: "lanjut sampai R3 selesai". Desain kerja + keputusan default: `R3_WORLD_DESIGN.md` (R3a–R3e).
+
+### R3a Sistem inti — `DONE`
+| Item | Hasil | File |
+|---|---|---|
+| B6 follower | Modul jejak langkah (`FollowTrail`): follower berbelok di tikungan yang sama, tidak meluncur. Follower generik di Hutan Awal, Tepi Hutan, Aveloria (Bab I–II), Liora, **Kuil Jejak (Velthia dulu tidak tampil)**, Jalan Barat. Torvan (Hutan Lama) dan Velthia (Benteng) dipindah ke jejak langkah; Velthia berjalan kembali dari pengunci, tidak muncul tiba-tiba | `world/followTrail.ts`, `world/PartyFollowers.ts`, `world/Chapter2View.ts`, `world/FortressView.ts` |
+| A2 lari (kode) | Akselerasi ke kecepatan lari ±150 ms; lepas tombol tetap berhenti seketika. Frame lari baru = R5 | `world/movement.ts` |
+| F4/F6 encounter | Zona rumput tinggi (rumpun piksel bergoyang, tepi organik); ambang 14–26 langkah; tabel berbobot M01–M03; gerbang cerita (Hutan Awal sesudah Hollowling + lorong, Hutan Lama sesudah tutorial duo, Jalan Barat Bab I–II); tidak ada di kota/kuil/benteng. Hadiah kecil berulang (tanpa flag ledger), Kabur 75% menyimpan HP, kembali ke tempat yang sama, panggung sesuai area | `world/wildEncounters.ts`, `world/tallGrass.ts`, `combat/BattleSession.ts`, `rpg/progression.ts` (`repeatable`) |
+| F11 istirahat | Layar meredup → panel HP/MP naik bertahap ±1,2 s → chime → terang. Dipakai rest Bab I, Bab II, lentera Benteng. Frame duduk = R5 | `scenes/WorldScene.ts` (animatedRest), `scenes/HudScene.ts` (showRestMeter) |
+| F12 Mournfang | Lapangan kosong → gempa + debu → "Eh… gempa? …Tanahnya kenapa?" (DRAFT_IMPL) → retakan → naik dari tanah (crop bertahap) → mendarat + bayangan → idle bernapas | `scenes/WorldScene.ts`, `dialogue/r3Lines.ts` |
+
+QA R3a: unit `revision01-r3a.test.ts` 10/10; browser `r3-qa.mjs` 11/11 (follower, encounter, istirahat, Mournfang), 0 error konsol.
+
+### R3b Graf dunia + Jalan Barat — `DONE`
+| Item | Hasil | File |
+|---|---|---|
+| F3 Jalan Barat | Peta baru 60×30 tile (area `west_road`) antara Aveloria (timur) dan Liora (barat): jalan tanah berkelok, 4 zona rumput tinggi, cabang selatan buntu + peti (2 Potion, sekali), cabang utara ke **Tebing Angin** (dataran batu untuk naga R3e), papan arah. Tanah dilukis prosedural (grid 4 px + interpolasi, ±0,3 s sekali per sesi), hutan batas 5+3 baris kanopi | `world/westRoad.ts`, `story/westRoadStory.ts` |
+| F2 dua arah | Pindah area dengan **berjalan melewati tepi peta** (tanpa tombol "Ke X"): Aveloria (ujung jalan selatan) ⇄ Jalan Barat ⇄ Liora (jalan selatan desa); Liora (utara) → Hutan Lama; Hutan Lama (tepi barat) → Liora. Papan lama tetap bisa dipakai | `world/aveloria.ts`, `world/chapter2Maps.ts`, `story/Chapter2Story.ts` |
+| F10 laporan | Teleport "Kembali melapor" dihapus; pemain berjalan pulang Hutan Lama → Liora → Jalan Barat → Aveloria. Objektif diperbarui | `story/Chapter2Story.ts`, `world/Chapter2View.ts` |
+| Bug ditemukan & diperbaiki | Pemicu yang memindahkan area dijalankan di tengah `update()`, lalu baris `setPosition` di frame yang sama menimpa area baru dengan peta lama → loop restart tanpa akhir. `update()` kini berhenti begitu scene mulai pergi | `scenes/WorldScene.ts` |
+| Save | Area `west_road` aditif (schema tetap 2), sah hanya Bab II sesudah surat pengantar Velthia | `data/ids.ts`, `systems/GameState.ts` |
+| Preset F9 | `c2_west_road` | `systems/DevMode.ts` |
+
+**Ditunda (dicatat jujur):** backtrack Bab I (Aveloria → Tepi Hutan → Hutan Awal) belum dibuat — transisi Bab I lewat layar pergantian bab dan geografi kanonnya terkunci; nilainya kecil karena tidak ada aktivitas di sana sesudah Bab I.
+QA R3b: unit `revision01-r3b.test.ts` 6/6; browser `r3-qa.mjs` 16/16 (termasuk jalan kaki Aveloria → Jalan Barat → Liora → Jalan Barat → Aveloria), 0 error konsol.
+
+### R3e Naga Sayap Senja + Terbang — `DONE`
+| Item | Hasil | File |
+|---|---|---|
+| Event naga (K11) | Tebing Angin (ujung utara Jalan Barat): angin + bayangan melintas → naga muda mendarat dengan pecahan retakan waktu tertancap di sayap → pecahan dicabut (kilat ungu, hormati Reduced Flashes) → jinak, dinamai **Sayap Senja**. Jalur *berkenalan* (K11 mengizinkan "berkenalan/melawan"), tanpa tipe monster battle baru. Bisa sejak kunjungan pertama ke Jalan Barat (Bab II) agar Terbang berguna untuk perjalanan pulang. Narasi memakai "kau" karena nama Yaric belum terungkap saat itu. Sesudahnya naga tidur di tebing | `story/westRoadStory.ts`, `dialogue/r3Lines.ts`, `scenes/WorldScene.ts` (dragonEvent) |
+| Terbang | Menu Jeda → **Terbang (Sayap Senja)** → Aveloria (gerbang selatan) / Tebing Angin / Liora / Hutan Lama (sesuai progres). Naga menukik menjemput party → pindah area → naga melintas pergi saat tiba. Nonaktif di Bab III–IV, di dalam rumah, dan saat battle (petunjuk alasan tampil) | `world/flight.ts`, `scenes/PauseScene.ts`, `scenes/WorldScene.ts` |
+| Art | Naga duduk 96×80 & terbang 128×72 dirasterisasi prosedural (outline 1 px, sorot/bayangan tepi) — **DRAFT, diganti art tangan di R5** | `world/dragonArt.ts` |
+
+### R3c Interior — `DONE`
+| Item | Hasil | File |
+|---|---|---|
+| F8/K9 | Overlay interior (dunia di-pause; keluar lewat keset → kembali di depan pintu; save tidak berubah). **Liora: 4 rumah (semua rumah yang ada)**, termasuk Rumah Zira (teko hangat & dua cangkir — benih adegan teh G3 di R4). **Aveloria: Rumah Pembuat Roti, Rumah Penenun, Penginapan Lentera, Arsip Kerajaan** + istana (ruang audiensi yang sudah ada). Dua pintu Aveloria menghadap utara karena sisi selatannya tembok kota. Lantai/dinding prosedural per gaya (kayu/plester/batu), jendela + berkas cahaya, perabot atlas kota + kasur/tungku/permadani buatan kode, warga dengan 2 baris bergilir + benda yang bisa diperiksa (DRAFT_IMPL). Pintu nonaktif di Aveloria krisis (Bab III) | `world/interiors.ts`, `scenes/InteriorScene.ts`, `world/aveloria.ts`, `world/chapter2Maps.ts` |
+| Bug ditemukan & diperbaiki | Kotak dialog & prompt E tertutup ruangan (urutan render) → HUD dibawa ke atas saat interior dibuka | `scenes/InteriorScene.ts` |
+
+### R3d NPC hidup — `DONE (dasar)`
+| Item | Hasil | File |
+|---|---|---|
+| F7 | Rutinitas warga generik: jalan bolak-balik di rute pendek dengan langkah naik-turun, jeda di tiap titik, berhenti bila pemain dekat (tidak mendorong), diam saat adegan & malam lonceng; collision dan kotak bicara ikut bergerak. Aveloria: pengangkut peti, penyapu (menyapu saat jeda), penjaga berpatroli. Liora: penjaga desa berpatroli | `world/residentRoutine.ts`, `world/AveloriaView.ts`, `world/Chapter2View.ts` |
+
+**Ditunda ke R5 (dicatat jujur):**
+- **F9 perluasan Liora (±60×45, ladang, sungai, 6–8 rumah):** tanah Liora adalah PNG hasil generator `gen-town-art.mjs`; perluasan butuh menulis ulang generator + tata letak, lebih tepat dikerjakan bersama art pass warga/Liora (B4) di R5. Saat ini semua rumah Liora yang ada (4) bisa dimasuki.
+- **Frame duduk istirahat & frame lari asli** (F11/A2 art), **animasi jalan warga** (warga masih grafik kode statis yang digeser) — art R5.
+- **Backtrack Bab I** (Aveloria → Tepi Hutan → Hutan Awal) — lihat catatan R3b.
+- **Event bandit (F6)** — butuh entitas baru (K5), R5.
+
+**Catatan regresi:** suite e2e lama per-phase (phase4–phase10) mengunci perilaku yang sengaja diubah R3 (mis. Mournfang sudah berdiri di peta, papan "Ke Liora" langsung ke Liora, teleport laporan Bab II). Suite revisi (`r1`, `r2b-gate1/2`, `r2c`, `r2d`, `r2-reminder`, `r3`) adalah acuan aktif; re-baseline suite lama dijadwalkan di R6.
+
+### Sisa kecil R3 (ditemukan saat membaca ulang analisis sebelum commit; BELUM dikerjakan)
+- A2: partikel debu saat lari.
+- F3: pos istirahat di Jalan Barat.
+- F4: item penolak encounter (`warding_item`) dan simulasi kurva EXP dengan encounter liar.
+- F7: variasi aktivitas warga (nyangkul, menimba, ngobrol berpasangan, anak berlarian) — baru jalan/berpatroli/menyapu.
+- Gate R3 "playthrough Bab I–III tanpa teleport": belum ada playthrough utuh dari awal sampai akhir; QA baru per fitur.
+- Regresi browser Bab IV & Ending sesudah R2/R3 belum dijalankan (unit test lulus).
+- Mode Developer (F9) masih aktif di build publik.
+

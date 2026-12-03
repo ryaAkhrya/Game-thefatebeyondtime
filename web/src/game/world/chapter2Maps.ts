@@ -6,6 +6,7 @@ import { FOREST2_SPAWN, LIORA_SPAWN } from '../story/chapter2Flags';
 import { FOREST2_EXTRA_SOLIDS } from '../data/maps/forest2.map.mjs';
 import { LIORA_ITEMS, decorSolids } from '../data/maps/town.layout.mjs';
 import { drawTown } from './townArt';
+import { INTERIORS, doorInteractableId, doorRect } from './interiors';
 
 /** DRAFT layout: a lived-in village and an observed, branching woodland. 32 px map grid. */
 const VILLAGE_SOLIDS: Rect[] = [
@@ -39,7 +40,11 @@ export function buildLiora(): ForestMap {
     { id: 'drying_worker', kind: 'npc', verb: 'Bicara', x: 328, y: 452, w: 40, h: 36 },
     { id: 'liora_to_forest', kind: 'sign', verb: 'Ke Hutan 2', x: 460, y: 112, w: 40, h: 24 },
     { id: 'liora_to_city', kind: 'sign', verb: 'Ke Aveloria', x: 460, y: 624, w: 40, h: 24 },
+    // R3c (K9): semua rumah Liora bisa dimasuki
+    ...INTERIORS.filter(d => d.area === 'liora').map(d => ({ id: doorInteractableId(d.id), kind: 'object' as const, verb: 'Masuk', ...doorRect(d) })),
   ];
+  // R3b (F2): keluar desa dengan berjalan melewati tepi jalan (selatan → Jalan Barat, utara → Hutan Lama)
+  m.triggers = [{ id: 'liora_south_exit', x: 432, y: 638, w: 96, h: 10 }, { id: 'liora_north_exit', x: 432, y: 96, w: 96, h: 10 }];
   return m;
 }
 export function loadLiora(): LoadedMap {
@@ -71,6 +76,7 @@ export function buildForest2(): ForestMap {
     { id: 'forest2_to_city', kind: 'sign', verb: 'Kembali melapor', x: 1080, y: 384, w: 64, h: 32 },
   ];
   m.triggers = [
+    { id: 'forest2_west_exit', x: 96, y: 480, w: 10, h: 160 }, // R3b: kembali ke Liora dengan berjalan ke barat
     { id: 'forest2_shadow', x: 264, y: 488, w: 56, h: 144 },
     { id: 'forest2_tutorial', x: 768, y: 456, w: 96, h: 184 },
     { id: 'forest2_veyrath', x: 944, y: 208, w: 48, h: 240 },

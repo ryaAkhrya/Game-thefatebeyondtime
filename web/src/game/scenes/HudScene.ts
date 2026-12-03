@@ -155,6 +155,76 @@ export class HudScene extends Phaser.Scene {
     });
   }
 
+  /**
+   * R2d: plakat nama boss di tengah layar (nama besar + julukan), muncul-tahan-hilang. Selesai = promise resolve.
+   * `holdMs` 0 bila teks instan dipakai QA tidak relevan; plakat tetap tampil agar pemain sempat membaca.
+   */
+  showNameplate(title: string, subtitle: string, holdMs = 1500): Promise<void> {
+    const ui = this.ui;
+    const cy = ui.dh * 0.2;
+    const name = ui.text(ui.dw / 2, cy - 10, title.toUpperCase(), { family: 'display', weight: '700', size: TYPE.display, originX: 0.5, originY: 0.5, color: COLORS.paper, depth: 14 });
+    const sub = ui.text(ui.dw / 2, cy + 22, subtitle, { size: TYPE.body, originX: 0.5, originY: 0.5, color: COLORS.bitterLime, depth: 14 });
+    const w = Math.max(name.width, sub.width) / ui.s + 120;
+    const band = ui.rect(ui.dw / 2 - w / 2, cy - 38, w, 80, COLORS.night, 0.82, 13);
+    const lineTop = ui.rect(ui.dw / 2 - w / 2, cy - 38, w, 1, COLORS.bitterLime, 0.7, 14);
+    const lineBot = ui.rect(ui.dw / 2 - w / 2, cy + 41, w, 1, COLORS.bitterLime, 0.7, 14);
+    const objs = [band, lineTop, lineBot, name, sub];
+    this.nameplateLog.push(`${title}|${subtitle}`);
+    objs.forEach(o => (o as unknown as Phaser.GameObjects.Components.Alpha).setAlpha(0));
+    name.setX(name.x - ui.u(14));
+    return new Promise(resolve => {
+      this.tweens.add({ targets: objs, alpha: 1, duration: 320, ease: 'Sine.easeOut' });
+      this.tweens.add({ targets: name, x: name.x + ui.u(14), duration: 520, ease: 'Quad.easeOut' });
+      this.time.delayedCall(320 + holdMs, () => {
+        this.tweens.add({ targets: objs, alpha: 0, duration: 360, ease: 'Sine.easeIn', onComplete: () => { objs.forEach(o => o.destroy()); resolve(); } });
+      });
+    });
+  }
+  /**
+   * R3 (F11): panel istirahat. Angka HP/MP tiap anggota naik bertahap dari sebelum ke sesudah selama `ms`.
+   * Selesai = promise resolve (panel memudar).
+   */
+  showRestMeter(rows: { name: string; hp: [number, number, number]; mp: [number, number, number] }[], ms = 1200): Promise<void> {
+    const ui = this.ui;
+    const w = 360, rowH = 46, h = 36 + rows.length * rowH;
+    const x = (ui.dw - w) / 2, y = ui.dh * 0.30;
+    const objs: Phaser.GameObjects.GameObject[] = [...ui.panel(x, y, w, h, { fill: COLORS.night, alpha: 0.92, line: COLORS.plumLine, depth: 14 })];
+    objs.push(ui.text(x + 18, y + 10, 'Beristirahat…', { size: TYPE.small, color: COLORS.bitterLime, depth: 15 }));
+    const live: { hpT: Phaser.GameObjects.Text; mpT: Phaser.GameObjects.Text; hpB: Phaser.GameObjects.Rectangle; mpB: Phaser.GameObjects.Rectangle; r: (typeof rows)[number] }[] = [];
+    rows.forEach((r, i) => {
+      const ry = y + 34 + i * rowH;
+      objs.push(ui.text(x + 18, ry, r.name, { size: TYPE.body, weight: '600', depth: 15 }));
+      const bx = x + 120, bw = 150;
+      objs.push(ui.rect(bx, ry + 4, bw, 6, COLORS.ink, 1, 15), ui.rect(bx, ry + 20, bw, 6, COLORS.ink, 1, 15));
+      const hpB = ui.rect(bx, ry + 4, 1, 6, COLORS.bitterLime, 1, 16).setOrigin(0, 0);
+      const mpB = ui.rect(bx, ry + 20, 1, 6, COLORS.mp, 1, 16).setOrigin(0, 0);
+      const hpT = ui.text(bx + bw + 10, ry - 2, '', { size: TYPE.tiny, depth: 15 });
+      const mpT = ui.text(bx + bw + 10, ry + 14, '', { size: TYPE.tiny, color: COLORS.mp, depth: 15 });
+      objs.push(hpB, mpB, hpT, mpT); live.push({ hpT, mpT, hpB, mpB, r });
+    });
+    this.restLog.push(rows.map(r => `${r.name}:${r.hp[0]}->${r.hp[1]}`).join(','));
+    const paint = (k: number): void => {
+      for (const l of live) {
+        const hp = Math.round(l.r.hp[0] + (l.r.hp[1] - l.r.hp[0]) * k), mp = Math.round(l.r.mp[0] + (l.r.mp[1] - l.r.mp[0]) * k);
+        l.hpT.setText(`HP ${hp}/${l.r.hp[2]}`); l.mpT.setText(`MP ${mp}/${l.r.mp[2]}`);
+        l.hpB.setDisplaySize(Math.max(1, ui.u(150 * hp / Math.max(1, l.r.hp[2]))), l.hpB.displayHeight);
+        l.mpB.setDisplaySize(Math.max(1, ui.u(150 * mp / Math.max(1, l.r.mp[2]))), l.mpB.displayHeight);
+      }
+    };
+    paint(0);
+    objs.forEach(o => (o as unknown as Phaser.GameObjects.Components.Alpha).setAlpha(0));
+    return new Promise(resolve => {
+      this.tweens.add({ targets: objs, alpha: 1, duration: 220 });
+      const t = { k: 0 };
+      this.tweens.add({ targets: t, k: 1, delay: 260, duration: ms, ease: 'Sine.easeInOut', onUpdate: () => paint(t.k),
+        onComplete: () => { uiSfx(this, 'SFX_HEAL'); this.time.delayedCall(420, () => this.tweens.add({ targets: objs, alpha: 0, duration: 260, onComplete: () => { objs.forEach(o => o.destroy()); resolve(); } })); } });
+    });
+  }
+  /** QA: istirahat beranimasi yang pernah tampil. */
+  readonly restLog: string[] = [];
+  /** QA: plakat nama yang pernah tampil. */
+  readonly nameplateLog: string[] = [];
+
   private drawToast(text: string, icon?: 'journal'): void {
     const ui = this.ui;
     this.toastObjs.forEach(o => o.destroy());

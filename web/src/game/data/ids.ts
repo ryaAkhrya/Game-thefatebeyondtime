@@ -18,7 +18,7 @@ export type EntityId = CharacterId | MonsterId | BossId;
 export const CHAPTER_IDS = ['I', 'II', 'III', 'IV', 'MODERN', 'EPILOGUE'] as const;
 export type ChapterId = (typeof CHAPTER_IDS)[number];
 
-export const AREA_IDS = ['none', 'forest_1', 'forest_edge', 'aveloria', 'liora', 'forest_2', 'temple', 'fortress', 'cliff', 'modern'] as const;
+export const AREA_IDS = ['none', 'forest_1', 'forest_edge', 'aveloria', 'liora', 'forest_2', 'west_road', 'temple', 'fortress', 'cliff', 'modern'] as const;
 export type AreaId = (typeof AREA_IDS)[number];
 
 export const SCENE_KEYS = {
@@ -35,6 +35,8 @@ export const SCENE_KEYS = {
   RpgMenu: 'RpgMenuScene',
   SaveLoad: 'SaveLoadScene',
   Shop: 'ShopScene',
+  MoveReminder: 'MoveReminderScene',
+  Interior: 'InteriorScene',
   SliceEnd: 'SliceEndScene',
   Journal: 'JournalScene',
   Transition: 'TransitionScene',

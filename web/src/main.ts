@@ -1,3 +1,4 @@
+import { movesUpTo } from './game/rpg/moves';
 import '@fontsource/cinzel/latin-600.css';
 import '@fontsource/cinzel/latin-700.css';
 import '@fontsource/source-sans-3/latin-400.css';
@@ -141,6 +142,7 @@ function boot(): void {
   // Read-only diagnostic snapshots for browser QA; no renderer objects enter serialized gameplay state.
   (window as unknown as { __tfbt?: unknown }).__tfbt = {
     activeScenes: () => game.scene.getScenes(true).map((s) => s.scene.key),
+    sceneStatus: (key: string) => (game.scene.getScene(key) as Phaser.Scene | null)?.sys.settings.status ?? null,
     visibleScenes,
     endingResources: () => ({ textures: game.textures.getTextureKeys().filter(k => k.startsWith('ending-art-')).length, photos: game.textures.getTextureKeys().filter(k => k.startsWith('ending-private-')).length, inputLayers: input.layerCount }),
     ending: () => (game.scene.isActive(SCENE_KEYS.Ending) || game.scene.isPaused(SCENE_KEYS.Ending) ? (game.scene.getScene(SCENE_KEYS.Ending) as import('./game/scenes/EndingScene').EndingScene).debugState() : null),
@@ -327,6 +329,23 @@ function boot(): void {
         battlePopup: (effect: import('./game/combat/BattleEngine').EffectResult, slot = 0) =>
           (game.scene.getScene('BattleScene') as import('./game/scenes/BattleScene').BattleScene).qaTriggerPopup(effect, slot),
         /** QA: menangkan battle aktif secara instan untuk menuju struk MENANG & layar Jurus Baru. */
+        /**
+         * QA R2 (P2) NPC Pengingat Jurus: siapkan jurus terlupa pada save yang sedang jalan (tanpa restart scene).
+         * 'free' = 1 jurus aktif + 1 terlupa (slot kosong); 'full' = 3 aktif + 1 terlupa (wajib pilih yang dilupakan).
+         */
+        reminderPrep: (charId: 'C01' | 'C02' | 'C03', mode: 'free' | 'full') => {
+          const d = structuredClone(services.gameState.snapshot()!);
+          const c = d.rpg.characters[charId]!;
+          const all = movesUpTo(charId, c.level);
+          const moves = mode === 'free' ? all.slice(0, 1) : all.slice(1, 4);
+          const knownMoves = mode === 'free' ? all.slice(0, 2) : all.slice(0, 4);
+          d.rpg.characters[charId] = { ...c, moves, knownMoves, pendingMoves: [] };
+          services.gameState.load(d);
+          return { level: c.level, moves, knownMoves };
+        },
+        moveReminder: () => (game.scene.isActive('MoveReminderScene') ? (game.scene.getScene('MoveReminderScene') as import('./game/scenes/MoveReminderScene').MoveReminderScene).debugState() : null),
+        battleForceCrit: (on: boolean) =>
+          (game.scene.getScene('BattleScene') as import('./game/scenes/BattleScene').BattleScene).qaForceCrit(on),
         battleWin: () =>
           (game.scene.getScene('BattleScene') as import('./game/scenes/BattleScene').BattleScene).devInstantWin(),
         /**
