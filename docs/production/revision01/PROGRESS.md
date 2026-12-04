@@ -648,7 +648,7 @@ Usulan: 4 phase tambahan (R7–R10), dengan detail di jawaban sesi ini. Menunggu
 | **R7 Ending** | Perbaiki bug ending lewat Mode Developer (render beku + `drawImage` null); adegan jalan modern tepi sungai digambar ulang dengan dua karakter modern proper + animasi jalan 4–6 frame; rapikan adegan tebing & epilog | SELESAI (5 Des), di-commit & push (358c9e3) |
 | **R8 Battle art & animasi** | Varlgrim battle digambar ulang 1:1 tanpa blur; Velthia battle dari pose samping, ramping sesuai potret/dialog; animasi serang ancang-ancang → kena → kembali untuk semua aktor; tiap musuh beberapa variasi serangan; tempo battle diperlambat | SELESAI (R8a–R8c, 5 Des), di-commit & push |
 | **R9 NPC & pendukung** | Standar NPC tunggal (tinggi, outline, palet, jalan) lalu redraw semua warga Aveloria/Liora, pedagang, penjaga | SELESAI (5 Des), di-commit & push |
-| **R10 World art pass** | Tileset hutan, Aveloria, Liora, Jalan Barat, interior, benteng disatukan bahasa visualnya + QA playthrough penuh (boleh R10a/R10b) | BERIKUTNYA |
+| **R10 World art pass** | Tileset hutan, Aveloria, Liora, Jalan Barat, interior, benteng disatukan bahasa visualnya + QA playthrough penuh (boleh R10a/R10b) | R10a SELESAI (5 Des, di-commit & push); R10b berikutnya |
 
 ---
 
@@ -736,4 +736,27 @@ Dipecah agar bisa diuji/direview per bagian:
 **Verifikasi:** `verify` **88 file / 1797 tes** hijau, privacy PASS 393 file. Screenshot `.dev-cache/test-artifacts/r9/`.
 
 **Jujur:** iterasi 2 kali (v1 terlalu lebar/gemuk & datar → dipersempit + detail kerah/kancing/lipatan; tampak belakang helm memperlihatkan kulit → ditutup rambut). Warga masih lebih bersih/datar daripada cast bernama (cast bertekstur lukisan; warga sengaja tanpa derau agar tidak "mendidih" saat berjalan). Cast bernama tidak digambar ulang (patokan standar; Derria tidak diubah). Atlas `characters/C0x` dan NPC interior bernama tidak disentuh. Berikutnya R10 (world art pass).
+
+---
+
+## R10 — World art pass (mulai 5 Des 2026): `R10a SELESAI — di-commit & push atas instruksi GD, menunggu review GD; R10b berikutnya`
+
+### Audit visual (sebelum mengubah apa pun)
+Skrip `web/tests/e2e/r10-audit.mjs` (dev server; F9 ke 9 area, screenshot spawn + 3 titik pijak tersebar). Lembar: `.dev-cache/test-artifacts/r10-audit/sheet_A.png`, `sheet_B.png`. Sumber kesan "tempelan":
+1. **Jalan Barat** (terparah): tanah dilukis runtime dengan noise + dither Bayer → berderau & buram; area luar padang diisi 3 warna hutan gelap → **blok hitam persegi** di bawah barisan pohon; jalan = pita cokelat rata tanpa tepi; padang kosong.
+2. **Liora**: ramp rumput limau kekuningan, berbeda dari hijau kebiruan Hutan 1 / Jalan Barat / Aveloria yang bersambung langsung.
+3. Tepi Hutan: tanah lapang berbentuk gumpalan = arena Mournfang (bekas pertarungan, disengaja) → tidak diubah.
+4. Hutan 1, Aveloria, Hutan Lama (suasana teal sengaja berbeda), Kuil, Benteng: konsisten di dalam areanya.
+
+### R10a — tanah luar ruang disatukan
+| Item | Hasil | File |
+|---|---|---|
+| **Jalan Barat dipanggang** | Generator baru dengan `GroundKit` + palet Hutan 1: rumput terposterisasi bergumpal menurut cahaya (padang terang → gradasi lembut ke lantai hutan teduh, tanpa tepi keras), jalan bertepi bergelombang dengan jejak roda/kerikil/kubangan, pelataran api terinjak, dataran batu Tebing Angin + muka tebing, jumput rumput, bunga bergerombol, serasah, bayangan semua pohon/prop. Pelukis runtime lama dihapus. | `scripts/gen-west-road-art.mjs` (baru), `public/assets/environment/west_road/ground.png` (baru), `world/westRoad.ts`, `data/environmentAssets.ts` |
+| **Geometri dipisah** | Konstanta, jalur, area pijak, prop Jalan Barat dipindah ke modul bersama (pola Liora R5d) supaya generator Node memakainya; `westRoad.ts` mengekspor ulang (pemakai lain tidak berubah). | `data/maps/westRoad.map.{mjs,d.mts}` (baru) |
+| **Liora** | Ramp `grass`/`leaf` dipindah ke keluarga hijau hutan; tanah & atlas dipanggang ulang (generator deterministik, dicek sebelum perubahan). | `scripts/town-art/lio-sprites.mjs`, `liora_ground.png`, `liora_atlas.*` |
+| **Allowlist** | +4 path (west_road ground, liora ground/atlas). | `scripts/approve-r5-assets.mjs` |
+
+**Verifikasi R10a:** `verify` **89 file / 1802 tes**, privacy PASS 394 file; unit baru `revision01-r10` 5 tes (ukuran, palet tertutup ≤64 warna dengan ramp Hutan 1, piksel sangat gelap <1% & tanpa `#0d1a11`, tanpa pola dither, Liora tanpa hijau limau lama); browser `r3-qa` **22/22** (Jalan Barat, perpindahan area dua arah, naga), `r9-residents-qa` 8/8. Screenshot sebelum/sesudah: `.dev-cache/test-artifacts/r10a-west/compare*.png`, `r10a-liora/compare.png`.
+
+**Berikutnya R10b:** interior (Liora 7 rumah, Aveloria 4 bangunan + istana) dan benteng disatukan, lalu **QA playthrough penuh** Title → Ending (`r6-full-playthrough-qa.mjs`) + regresi semua suite aktif.
 

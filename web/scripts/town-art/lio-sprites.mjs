@@ -6,7 +6,8 @@ import { drawText, textWidth } from './font.mjs';
 
 export const LI = {
   earth: ramp('#5a4632', '#785d40', '#967a52', '#b39968', '#cdb585'),
-  grass: ramp('#34482e', '#47642f', '#5f8038', '#7b9c45', '#9db95e'),
+  // R10a: rumput & daun Liora dipindah ke keluarga hijau Hutan 1 / Jalan Barat / Aveloria (dulu limau kekuningan, terasa tempelan)
+  grass: ramp('#2d543a', '#38653d', '#467a44', '#589050', '#72a85c'),
   thatch: ramp('#6a5230', '#8b6f3f', '#ad9050', '#cbb066', '#e2cd88'),
   wood: ramp('#2e2018', '#47301f', '#654530', '#85603f', '#a67c52'),
   daub: ramp('#8f8670', '#b3a98f', '#d2c8ac', '#ebe3cb'),
@@ -19,7 +20,7 @@ export const LI = {
   water: ramp('#2f4d5a', '#4a7487', '#7eaebb', '#c0dbd8'),
   iron: ramp('#2a2a30', '#4d4e58', '#7e808c'),
   glass: [H('#2a3340'), H('#3f5062'), H('#8aa6b4')],
-  pink: H('#d98fa0'), pale: H('#e6d8a0'), lav: H('#9b8cc8'), leaf: ramp('#2f4a2c', '#456a34', '#628a3c'),
+  pink: H('#d98fa0'), pale: H('#e6d8a0'), lav: H('#9b8cc8'), leaf: ramp('#244330', '#38653d', '#589050'),
   apple: H('#c4553f'), shadow: H('#2a2233'),
 };
 const T = LI.thatch, W = LI.wood;

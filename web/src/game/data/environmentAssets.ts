@@ -15,6 +15,8 @@ const FOREST_ATLASES: EnvAtlas[] = [
 const FOREST_IMAGES: EnvImage[] = [
   { key: 'forest_edge_ground', url: 'assets/environment/forest_edge/ground.png' },
   { key: 'forest2_ground', url: 'assets/environment/forest2/ground.png' },
+  // R10a: Jalan Barat dipanggang dengan GroundKit + palet Hutan 1 (scripts/gen-west-road-art.mjs)
+  { key: 'west_road_ground', url: 'assets/environment/west_road/ground.png' },
 ];
 
 // ---- Kota (Aveloria, Liora) ----

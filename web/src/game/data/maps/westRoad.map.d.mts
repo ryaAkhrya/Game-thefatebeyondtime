@@ -1,0 +1,15 @@
+import type { ForestMap, MapProp } from './forest1.map.mjs';
+export declare const WEST_W: number;
+export declare const WEST_H: number;
+export declare const WEST_FROM_AVELORIA: { readonly x: number; readonly y: number; readonly facing: 'left' };
+export declare const WEST_FROM_LIORA: { readonly x: number; readonly y: number; readonly facing: 'right' };
+export declare const AVELORIA_FROM_WEST: { readonly x: number; readonly y: number; readonly facing: 'up' };
+export declare const LIORA_FROM_WEST: { readonly x: number; readonly y: number; readonly facing: 'up' };
+export declare const WEST_CHEST: { readonly x: number; readonly y: number };
+export declare const CLIFF_SPOT: { readonly x: number; readonly y: number };
+export declare const WEST_REST: { readonly x: number; readonly y: number };
+export declare const WEST_REST_PACK: { readonly x: number; readonly y: number };
+export declare const DRAGON_REST: { readonly x: number; readonly y: number };
+export declare const WEST_ROAD_PATHS: readonly { pts: readonly (readonly [number, number])[]; width: number }[];
+export declare function westRoadProps(): MapProp[];
+export declare const WEST_WALKABLE: ForestMap['walkable'];

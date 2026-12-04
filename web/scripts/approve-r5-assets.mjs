@@ -36,6 +36,10 @@ const reviewed = [
   'assets/battle/B04_BATTLE_R8.png', 'assets/battle/B04_BATTLE_R8.json',
   // R9: warga tak bernama Bab I-II (atlas lama, isi digambar ulang) + sel warga krisis Bab III (prop tidak berubah); scripts/town-art/residents_r9
   'assets/environment/town/town_crisis_atlas.png',
+  // R10a: tanah Jalan Barat dipanggang dengan GroundKit + palet Hutan 1 (scripts/gen-west-road-art.mjs)
+  'assets/environment/west_road/ground.png',
+  // R10a: Liora rumput & daun dipindah ke keluarga hijau hutan (scripts/town-art/lio-sprites.mjs, gen-town-art.mjs liora)
+  'assets/environment/town/liora_ground.png', 'assets/environment/town/liora_atlas.png', 'assets/environment/town/liora_atlas.json',
 ];
 const entries = new Map(JSON.parse(readFileSync(catalog, 'utf8')).map(e => [e.path, e]));
 let n = 0;
@@ -49,4 +53,4 @@ for (const path of reviewed) {
   n++;
 }
 writeFileSync(catalog, JSON.stringify([...entries.values()].sort((a, b) => a.path < b.path ? -1 : a.path > b.path ? 1 : 0), null, 2) + '\n');
-console.log(`R5/R7/R8/R9: ${n} path fiksi eksplisit dipin; file lain tetap tidak disetujui.`);
+console.log(`R5/R7-R10: ${n} path fiksi eksplisit dipin; file lain tetap tidak disetujui.`);

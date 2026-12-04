@@ -937,11 +937,11 @@
   },
   {
     "path": "assets/environment/town/liora_atlas.png",
-    "sha256": "19734e9c1fa467fab434a68dfa5e35e51b17301cefd871a07bed28820a6924c6"
+    "sha256": "72d00e791733a735baeab9065e8bd5a320a948e1c17f0bfc14df48515219e3fe"
   },
   {
     "path": "assets/environment/town/liora_ground.png",
-    "sha256": "5467596a22740f7d51f5bae71117956b76412cd387b4e0cebb27d2aad55de9f0"
+    "sha256": "535b567fb80bd9343d1234c9ae5c93a9114387ee84a33e70e0687871d70d0ce2"
   },
   {
     "path": "assets/environment/town/town_c4_atlas.json",
@@ -966,6 +966,10 @@
   {
     "path": "assets/environment/town/town_residents_atlas.png",
     "sha256": "19e6537abff170a0e1de2fe0fc8b3a51f40d68fa60437aef5792b6dd92712554"
+  },
+  {
+    "path": "assets/environment/west_road/ground.png",
+    "sha256": "10b8314d694c4bb0ce51ff24251f6bb1f5862d112a787ebe042fbc518398dd74"
   },
   {
     "path": "assets/portraits/C01_ANGRY.png",
