@@ -430,7 +430,7 @@ Instruksi GD: "lanjut R5." Rencana dan sub-phase: `docs/production/revision01/R5
 
 ---
 
-## Phase R5c — Pakaian Derria, Musuh Baru, Event Bandit (Sesi 13, 4 Des 2026, Claude Code) — `DONE`, di-commit & push atas instruksi GD
+## Phase R5c — Pakaian Derria, Musuh Baru, Event Bandit (Sesi 13, 4 Des 2026, Claude Code) — `DONE`, di-commit & push atas instruksi GD (`6dd375c`)
 
 **Keputusan GD (4 Des):** review R5b **OK semua** (Velthia V3, warga, lari & duduk). Pakaian (H2) **hanya untuk Yaric**. Usulan Claude yang belum dijawab dan dipakai sebagai default (bisa diubah GD): kroco baru = kumbang lumut + rubah bayang; event bandit di Jalan Barat Bab II.
 
