@@ -645,14 +645,14 @@ Usulan: 4 phase tambahan (R7–R10), dengan detail di jawaban sesi ini. Menunggu
 
 | Phase | Isi | Status |
 |---|---|---|
-| **R7 Ending** | Perbaiki bug ending lewat Mode Developer (render beku + `drawImage` null); adegan jalan modern tepi sungai digambar ulang dengan dua karakter modern proper + animasi jalan 4–6 frame; rapikan adegan tebing & epilog | SELESAI (5 Des), menunggu review GD, belum di-commit |
+| **R7 Ending** | Perbaiki bug ending lewat Mode Developer (render beku + `drawImage` null); adegan jalan modern tepi sungai digambar ulang dengan dua karakter modern proper + animasi jalan 4–6 frame; rapikan adegan tebing & epilog | SELESAI (5 Des), di-commit & push (358c9e3) |
 | **R8 Battle art & animasi** | Varlgrim battle digambar ulang 1:1 tanpa blur; Velthia battle dari pose samping, ramping sesuai potret/dialog; animasi serang ancang-ancang → kena → kembali untuk semua aktor; tiap musuh beberapa variasi serangan; tempo battle diperlambat | Belum mulai |
 | **R9 NPC & pendukung** | Standar NPC tunggal (tinggi, outline, palet, jalan) lalu redraw semua warga Aveloria/Liora, pedagang, penjaga | Belum mulai |
 | **R10 World art pass** | Tileset hutan, Aveloria, Liora, Jalan Barat, interior, benteng disatukan bahasa visualnya + QA playthrough penuh (boleh R10a/R10b) | Belum mulai |
 
 ---
 
-## R7 — Ending (5 Des 2026): `SELESAI — menunggu review GD, belum di-commit`
+## R7 — Ending (5 Des 2026): `SELESAI — di-commit & push atas instruksi GD (358c9e3, 5 Des), menunggu review GD`
 
 Deliverable: (1) bug ending lewat Mode Developer, (2) adegan jalan modern dengan dua karakter proper + animasi jalan, (3) rapikan adegan tebing & epilog. Gate: verify hijau, ending via F9 menampilkan semua beat, screenshot diperiksa sendiri.
 
@@ -674,5 +674,5 @@ Deliverable: (1) bug ending lewat Mode Developer, (2) adegan jalan modern dengan
 1. Art karakter modern **DRAFT / NEEDS_REVIEW**; 16–19 warna per frame (target skill 16). Gaya lebih bersih daripada Yaric (yang bertekstur lukisan); disengaja agar menyatu dengan latar modern, keputusan akhir di GD.
 2. Wajah/pakaian Yudis & Saffa adalah tebakan umum yang fiktif; bila GD ingin ciri tertentu (warna rambut, pakaian), tinggal ubah `modern.py`.
 3. Pose duduk tebing (Phase 10) dan latar lukisan tidak digambar ulang; hanya overlay awan dan beat To Be Continued yang dirapikan.
-4. Belum di-commit/push (menunggu instruksi GD). Berikutnya: R8 battle art & animasi.
+4. Di-commit & push 358c9e3 atas instruksi GD. Berikutnya: R8 battle art & animasi.
 

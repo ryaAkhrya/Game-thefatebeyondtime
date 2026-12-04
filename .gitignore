@@ -35,3 +35,6 @@ web/public/memories/
 
 # Skill Claude Code pihak ketiga (lokal, tidak ikut repo)
 .claude/skills/
+
+__pycache__/
+*.pyc
