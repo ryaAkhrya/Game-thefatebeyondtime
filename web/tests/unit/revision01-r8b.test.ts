@@ -31,7 +31,9 @@ describe('R8b: Velthia battle digambar ulang dari tampak samping', () => {
     const atlas = fullAtlas(r8.meta);
     for (const k of [...REQUIRED_BATTLE_FRAMES, 'cast', 'heal', 'shield', 'summon']) expect(atlas.frames[k], k).toBeDefined();
     expect(r8.meta.frames.attack.rect).toEqual(r8.meta.frames.cast.rect);
-    for (let i = 3; i < r8.png.data.length; i += 4) expect([0, 255]).toContain(r8.png.data[i]);
+    let soft = 0;
+    for (let i = 3; i < r8.png.data.length; i += 4) if (r8.png.data[i] !== 0 && r8.png.data[i] !== 255) soft++;
+    expect(soft).toBe(0);
   });
 
   it('siluet idle lebih ramping dari V3 dan tingginya sebanding Yaric (±88–94 px), kaki di pivot', () => {
@@ -70,7 +72,9 @@ describe('R8c: Varlgrim battle digambar ulang 1:1', () => {
   it('kontrak frame + kunci khusus plant/raise/cast, alpha keras, 13 pose unik', () => {
     const atlas = fullAtlas(r8.meta);
     for (const k of [...REQUIRED_BATTLE_FRAMES, 'plant', 'raise', 'cast']) expect(atlas.frames[k], k).toBeDefined();
-    for (let i = 3; i < r8.png.data.length; i += 4) expect([0, 255]).toContain(r8.png.data[i]);
+    let soft = 0;
+    for (let i = 3; i < r8.png.data.length; i += 4) if (r8.png.data[i] !== 0 && r8.png.data[i] !== 255) soft++;
+    expect(soft).toBe(0);
     const hashes = new Set(Array.from({ length: 13 }, (_, fi) => { let h = 0; for (let y = 0; y < fh; y++) for (let x = 0; x < fw; x++) { const i = (y * r8.png.width + fi * fw + x) * 4; h = (h * 31 + r8.png.data[i]! + r8.png.data[i + 3]! * 7) >>> 0; } return h; }));
     expect(hashes.size).toBe(13);
   });

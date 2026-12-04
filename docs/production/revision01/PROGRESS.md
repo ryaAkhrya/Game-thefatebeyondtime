@@ -647,8 +647,8 @@ Usulan: 4 phase tambahan (R7–R10), dengan detail di jawaban sesi ini. Menunggu
 |---|---|---|
 | **R7 Ending** | Perbaiki bug ending lewat Mode Developer (render beku + `drawImage` null); adegan jalan modern tepi sungai digambar ulang dengan dua karakter modern proper + animasi jalan 4–6 frame; rapikan adegan tebing & epilog | SELESAI (5 Des), di-commit & push (358c9e3) |
 | **R8 Battle art & animasi** | Varlgrim battle digambar ulang 1:1 tanpa blur; Velthia battle dari pose samping, ramping sesuai potret/dialog; animasi serang ancang-ancang → kena → kembali untuk semua aktor; tiap musuh beberapa variasi serangan; tempo battle diperlambat | SELESAI (R8a–R8c, 5 Des), di-commit & push |
-| **R9 NPC & pendukung** | Standar NPC tunggal (tinggi, outline, palet, jalan) lalu redraw semua warga Aveloria/Liora, pedagang, penjaga | BERIKUTNYA |
-| **R10 World art pass** | Tileset hutan, Aveloria, Liora, Jalan Barat, interior, benteng disatukan bahasa visualnya + QA playthrough penuh (boleh R10a/R10b) | Belum mulai |
+| **R9 NPC & pendukung** | Standar NPC tunggal (tinggi, outline, palet, jalan) lalu redraw semua warga Aveloria/Liora, pedagang, penjaga | SELESAI (5 Des), di-commit & push |
+| **R10 World art pass** | Tileset hutan, Aveloria, Liora, Jalan Barat, interior, benteng disatukan bahasa visualnya + QA playthrough penuh (boleh R10a/R10b) | BERIKUTNYA |
 
 ---
 
@@ -718,5 +718,22 @@ Dipecah agar bisa diuji/direview per bagian:
 
 ### Verifikasi R8 keseluruhan
 - `verify`: **87 file / 1794 tes** hijau, privacy PASS 393 file.
-- Browser: r8a 21/21, r8b 10/10, r8c 6/6; regresi r2c 45/45, r2b-gate1 17/17, r2b-gate2 0 FAIL, r2d 8/8, r5 28/28. phase8: lihat di bawah.
+- Browser: r8a 21/21, r8b 10/10, r8c 6/6; regresi r2c 45/45, r2b-gate1 17/17, r2b-gate2 0 FAIL, r2d 8/8, r5 28/28. **phase8 (Bab IV + Varlgrim 3 fase lewat UI, build R8): 166/166 lulus.**
+- Commit: c02035d (5 Des).
+
+---
+
+## R9 — NPC & pendukung (5 Des 2026): `SELESAI — di-commit & push atas instruksi GD, menunggu review GD`
+
+| Item | Hasil | File |
+|---|---|---|
+| **Standar NPC tunggal** | Diukur dari cast bernama: sel 32×48, kaki baris 46, dewasa 42–46 px, anak 30–36 px, kepala chibi ±35%, outline #1c1315, cahaya kiri-atas, 3 tone/material, 3 arah, idle 2 (kaki diam) + jalan 4 + aktivitas; siluet profesi wajib terbaca. | `docs/production/revision01/R9_NPC_STANDARD.md` (baru) |
+| **Warga Bab I–II** | 23 varian / 446 frame digambar ulang dengan skill pixel-art (dulu: satu templat tubuh balok, kepala kotak, lengan tongkat). Penjaga helm+tombak, pengintai, bijak bertudung+janggut+tongkat, pedagang/penjual/roti/penginapan bercelemek, kuli + peti, penyapu, petani/tukang kebun bercangkul, penimba sumur, penjemur, anak-anak, warga Liora, bandit (ikat kepala/masker). Nama frame & ukuran atlas sama → runtime tidak berubah. | `scripts/town-art/residents_r9/{townsfolk,build_atlas}.py`, `public/assets/environment/town/town_residents_atlas.*` |
+| **Warga krisis Bab III** | 9 varian / 162 sel `cit_*` diganti di tempat (karung di bahu, sapu, bangsawan berjubah bertepi emas); prop krisis tidak disentuh. | `scripts/town-art/residents_r9/{patch_crisis,apply}.py`, `town_crisis_atlas.png` |
+| **Pengaman pipeline** | `gen-town-art.mjs residents` berhenti dengan pesan (generator R5b menimpa art baru; `--legacy-r5b` bila sengaja); target `crisis` memberi peringatan; `assets:phase10` kini memanggil `apply.py` (lewati dengan peringatan bila kit skill tidak ada di mesin). | `scripts/gen-town-art.mjs`, `package.json` |
+| **QA** | Hook diagnostik `__tfbt.residents()`. Unit `revision01-r9` 3 tes (generator R9, 446 frame kontrak, tinggi dewasa/anak, kaki baris 46, outline standar); tes aset lama `aveloria-crisis-assets` & `revision01-r5b` lolos tanpa diubah (tepi sel kosong, idle kaki diam, anak ≤36 px). Browser `r9-residents-qa.mjs` **8/8** (dev server): Aveloria 10 warga & Liora 13 warga dirender + beranimasi, frame sesuai kontrak, Bab III krisis termuat, 0 error. | `src/main.ts`, `tests/unit/revision01-r9.test.ts`, `tests/e2e/r9-residents-qa.mjs` |
+
+**Verifikasi:** `verify` **88 file / 1797 tes** hijau, privacy PASS 393 file. Screenshot `.dev-cache/test-artifacts/r9/`.
+
+**Jujur:** iterasi 2 kali (v1 terlalu lebar/gemuk & datar → dipersempit + detail kerah/kancing/lipatan; tampak belakang helm memperlihatkan kulit → ditutup rambut). Warga masih lebih bersih/datar daripada cast bernama (cast bertekstur lukisan; warga sengaja tanpa derau agar tidak "mendidih" saat berjalan). Cast bernama tidak digambar ulang (patokan standar; Derria tidak diubah). Atlas `characters/C0x` dan NPC interior bernama tidak disentuh. Berikutnya R10 (world art pass).
 

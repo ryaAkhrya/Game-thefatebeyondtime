@@ -155,6 +155,10 @@ function boot(): void {
     saveStatus: () => ({ safe: services.checkpoints.isSafe, pending: services.checkpoints.hasPendingAutosave, message: services.checkpoints.lastMessage }),
     interior: () => (game.scene.isActive('InteriorScene') ? (game.scene.getScene('InteriorScene') as import('./game/scenes/InteriorScene').InteriorScene).debugState() : null),
     shop: () => game.scene.isActive('ShopScene') ? (game.scene.getScene('ShopScene') as import('./game/scenes/ShopScene').ShopScene).debugState() : null,
+    /** R9: sprite warga beratlas town_residents di World/Interior (diagnostik baca-saja). */
+    residents: () => ['WorldScene', 'InteriorScene'].filter(k => game.scene.isActive(k)).flatMap(k => (game.scene.getScene(k) as Phaser.Scene).children.list
+      .filter((o): o is Phaser.GameObjects.Sprite => (o as Phaser.GameObjects.Sprite).texture?.key === 'town_residents')
+      .map(o => ({ scene: k, x: Math.round(o.x), y: Math.round(o.y), frame: String(o.frame.name), visible: o.visible }))),
     world: () => (game.scene.isActive('WorldScene') || game.scene.isPaused('WorldScene') ? (game.scene.getScene('WorldScene') as import('./game/scenes/WorldScene').WorldScene).debugState() : null),
     qa: new URLSearchParams(location.search).has('qa')
       ? {

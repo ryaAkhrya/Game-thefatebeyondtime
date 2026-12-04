@@ -957,15 +957,15 @@
   },
   {
     "path": "assets/environment/town/town_crisis_atlas.png",
-    "sha256": "1839bf57232b5212aa1c68f5d2775f1db1f0ad0b80381b825b715c96682f17e4"
+    "sha256": "a716b85e1bfc442c6cd7f51d99de666c01c432d598435f550145c440c7c5850e"
   },
   {
     "path": "assets/environment/town/town_residents_atlas.json",
-    "sha256": "5beb167247f6a39265cd49f246db7c15b71c2388a97e8c382f431c06991a07a0"
+    "sha256": "5941bd2616d7a98097d22863864b3ce8ffd209047092fc45c66c4f1bddf6b812"
   },
   {
     "path": "assets/environment/town/town_residents_atlas.png",
-    "sha256": "3b3580119ae559f55dd80a1d488fe7debe451e7116d85561cc890f128c5d6605"
+    "sha256": "19e6537abff170a0e1de2fe0fc8b3a51f40d68fa60437aef5792b6dd92712554"
   },
   {
     "path": "assets/portraits/C01_ANGRY.png",

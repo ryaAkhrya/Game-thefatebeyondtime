@@ -39,6 +39,12 @@ if ((!only || only === 'liora') && LIORA_ITEMS.length) {
   emit('liora', frames, bakeLiora(LIORA_ITEMS, toMap(frames)));
 }
 
+if (only === 'residents' && !process.argv.includes('--legacy-r5b')) {
+  // R9: warga digambar ulang dengan skill pixel-art; generator kode R5b di bawah hanya riwayat (menimpa art baru).
+  console.error('R9: atlas town_residents kini dibuat oleh scripts/town-art/residents_r9/build_atlas.py (dari folder skill pixel-art). '
+    + 'Tambahkan --legacy-r5b hanya bila sengaja ingin kembali ke figur kode R5b.');
+  process.exit(1);
+}
 if (only === 'residents') {
   const { residentFrames } = await import('./town-art/resident-sprites.mjs');
   const frames = residentFrames();
@@ -56,4 +62,5 @@ if (only === 'crisis') {
   writeFileSync(resolve(outDir, 'town_crisis_atlas.png'), canvas.png());
   writeFileSync(resolve(outDir, 'town_crisis_atlas.json'), JSON.stringify(json));
   console.log('town_crisis: atlas ' + canvas.w + 'x' + canvas.h + ' (' + frames.length + ' frame)');
+  console.warn('R9: sel warga cit_* barusan memakai figur kode lama. Jalankan scripts/town-art/residents_r9/patch_crisis.py web/public/assets/environment/town (dari folder skill pixel-art) untuk memasang warga gaya baru.');
 }

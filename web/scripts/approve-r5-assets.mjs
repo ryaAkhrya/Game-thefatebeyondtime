@@ -34,6 +34,8 @@ const reviewed = [
   'assets/battle/C02_BATTLE_R8.png', 'assets/battle/C02_BATTLE_R8.json',
   // R8c: Varlgrim battle digambar ulang 1:1 (skill pixel-art, scripts/battle-art/varlgrim_r8c)
   'assets/battle/B04_BATTLE_R8.png', 'assets/battle/B04_BATTLE_R8.json',
+  // R9: warga tak bernama Bab I-II (atlas lama, isi digambar ulang) + sel warga krisis Bab III (prop tidak berubah); scripts/town-art/residents_r9
+  'assets/environment/town/town_crisis_atlas.png',
 ];
 const entries = new Map(JSON.parse(readFileSync(catalog, 'utf8')).map(e => [e.path, e]));
 let n = 0;
@@ -47,4 +49,4 @@ for (const path of reviewed) {
   n++;
 }
 writeFileSync(catalog, JSON.stringify([...entries.values()].sort((a, b) => a.path < b.path ? -1 : a.path > b.path ? 1 : 0), null, 2) + '\n');
-console.log(`R5/R7/R8: ${n} path fiksi eksplisit dipin; file lain tetap tidak disetujui.`);
+console.log(`R5/R7/R8/R9: ${n} path fiksi eksplisit dipin; file lain tetap tidak disetujui.`);
