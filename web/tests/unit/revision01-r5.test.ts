@@ -66,10 +66,10 @@ describe('R5b B7 — Velthia battle V3 berkepadatan piksel asli', () => {
     return { minX, minY, maxX, maxY, h: maxY - minY + 1, w: maxX - minX + 1 };
   };
 
-  it('manifest memuat V3 di key lama (kode battle tidak berubah) dengan ukuran sel yang sama', () => {
+  it('V3 (riwayat R5b) berukuran sel sama dengan key manifest; sejak R8b manifest memuat C02_BATTLE_R8', () => {
     expect(BATTLE_TEXTURE.C02).toBe('C02_BATTLE_V1');
     const m = ASSET_MANIFEST.find(a => a.id === 'C02_BATTLE_V1')!;
-    expect(m.publicPath).toBe('assets/battle/C02_BATTLE_V3.png');
+    expect(m.publicPath).toBe('assets/battle/C02_BATTLE_R8.png');
     expect(meta.frame_size).toEqual([...m.frameSize]);
     expect(meta.atlas_size).toEqual([...m.atlasSize]);
     expect([png.width, png.height]).toEqual(meta.atlas_size);

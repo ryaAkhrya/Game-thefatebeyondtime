@@ -175,7 +175,8 @@ describe.each(SPECS)('Phase 8 battle atlas $file', (spec) => {
     expect(entry).toBeDefined();
     expect(entry.status).toBe('NEEDS_REVIEW');
     expect(entry.imported).toBe(true);
-    expect(entry.publicPath).toBe(`assets/battle/${spec.file}.png`);
+    // R8c: Varlgrim dimuat dari atlas gambar ulang B04_BATTLE_R8 (key manifest tetap B04_BATTLE_V1; V1 tetap diuji sebagai file).
+    expect(entry.publicPath).toBe(`assets/battle/${spec.file === 'B04_BATTLE_V1' ? 'B04_BATTLE_R8' : spec.file}.png`);
     expect(entry.frameSize).toEqual(spec.frame);
     expect(entry.frameCount).toBe(spec.frames.length);
     expect(entry.eventFrame).toEqual({ name: 'attack', index: idx('attack') });

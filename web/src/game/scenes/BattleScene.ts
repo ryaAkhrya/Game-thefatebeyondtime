@@ -15,6 +15,7 @@ import { MAX_ACTIVE_MOVES } from '../rpg/moves';
 import type { IntentEvent } from '../core/InputManager';
 import { aegisStatus, enemyAI, GEMA, intentHint, type Command, type EffectResult, type ImpactResult, type PendingAction, type StatusId } from '../combat/BattleEngine';
 import { BattleSession } from '../combat/BattleSession';
+import { MOTION, isApproach, motionFor, tempoTimeline, type AnticipationKind, type MotionProfile } from '../combat/motion';
 import { TIMELINES, actionClassFor, fastTimeline, hitstopFor, impactFxFor, presentationFor, vfxTempo, type ActionClass, type PhaseName, type TimelineSpec } from '../combat/presentation';
 import { CONDITION, conditionOf, conditionTint, staggerOffset, type ConditionState } from '../combat/conditionIdle';
 import { C4_BATTLE_CALLOUTS } from '../dialogue/chapter4';
@@ -76,6 +77,10 @@ export class BattleScene extends Phaser.Scene {
   private draftPlayback: Record<string, BattleAtlas> = {};
   private homes: Record<string, { x: number; y: number }> = {};
   private history: { phase: string; turn: number; frame: string; actor: string }[] = [];
+  /** R8a: jejak profil gerak (antisipasi & windup) untuk QA. */
+  private motionLog: string[] = [];
+  /** R8a: aktor yang sedang bergerak (lompat/naik/hentak); applyConditions tidak menimpa posisinya. */
+  private inMotion = new Set<string>();
   private traces: ActionTrace[] = [];
   /** Anggota yang ditandai hantaman berat Chronolith (telegraf) selama giliran pemain. */
   private telegraphed: string | null = null;
@@ -144,7 +149,7 @@ export class BattleScene extends Phaser.Scene {
     this.activeCutIn?.destroy(); this.activeCutIn = undefined; this.cutinLog = []; this.cutinTimings = [];
     this.newMoveStarted = false; this.activeNewMove?.destroy(); this.activeNewMove = undefined; this.newMoveInput = null; this.kokBisaLog = 0;
     this.partner = this.services.gameState.snapshot()!.party.find((id): id is 'C02' | 'C03' => id === 'C02' || id === 'C03') ?? null;
-    this.closing = false; this.locked = true; this.phase = 'idle'; this.history = []; this.impacts = []; this.traces = []; this.telegraphed = null; this.idle = {}; this.targetId = null; this.stageObjs = []; this.shadows = {};
+    this.closing = false; this.locked = true; this.phase = 'idle'; this.history = []; this.motionLog = []; this.inMotion = new Set(); this.impacts = []; this.traces = []; this.telegraphed = null; this.idle = {}; this.targetId = null; this.stageObjs = []; this.shadows = {};
     this.services.router.arrive(this);
     this.cameras.main.setBackgroundColor(0x263a30);
     this.uiCamera = this.cameras.add(0, 0, this.ui.layout.pixelWidth, this.ui.layout.pixelHeight);
@@ -745,7 +750,7 @@ export class BattleScene extends Phaser.Scene {
     const pending = engine.prepare(command, engine.snapshot().turn, targetId);
     if (!pending) { this.panel.say(engine.unavailable(command, targetId) ?? 'Aksi tidak tersedia.'); return; }
     const cls = actionClassFor(pending.command);
-    const spec = this.fastMeteor && cls === 'meteor_telegraph' ? fastTimeline(TIMELINES[cls], 0.35) : TIMELINES[cls];
+    const spec = this.fastMeteor && cls === 'meteor_telegraph' ? fastTimeline(TIMELINES[cls], 0.35) : tempoTimeline(TIMELINES[cls], cls);
     const trace: ActionTrace = { actor: pending.actorId, command: pending.command, cls, start: this.time.now, marks: {}, total: 0 };
     this.locked = true; this.panel.busy(); this.panel.clearControlHint();
     this.phase = 'anticipation';
@@ -872,17 +877,23 @@ export class BattleScene extends Phaser.Scene {
   }
 
   private async animate(p: PendingAction, impact: () => void, spec: TimelineSpec, trace: ActionTrace): Promise<void> {
+    this.inMotion.add(p.actorId);
+    try { await this.animateBody(p, impact, spec, trace); } finally { this.inMotion.delete(p.actorId); }
+  }
+  private async animateBody(p: PendingAction, impact: () => void, spec: TimelineSpec, trace: ActionTrace): Promise<void> {
     const id = p.actorId, c: string = p.command;
     const targets = this.targetsOf(p);
-    const melee = c === 'attack' || c === 'ground_slam' || c === 'boss_sweep' || c === 'knight_thrust' || c === 'chrono_slam' || c === 'keeper_strike' || c === 'fracture_strike'
-      || c === 'rift_lash' || c === 'rift_surge' || c === 'gravorn_heave' || c === 'gravorn_crush'
-      // R2c: jurus fisik R2a juga menerjang (dulu hanya pose di tempat)
-      || c === 'tebas_kembar' || c === 'pecah_zirah' || (c === 'gema_takdir' && id === 'C01') || c === 'tarikan_bayang' || c === 'hantam_sumpah';
+    // R8a: profil gerak per aktor+jurus (combat/motion.ts). Gema Takdir non-Yaric = rapalan, bukan terjangan.
+    const motion: MotionProfile = c === 'gema_takdir' && id !== 'C01' ? { kind: 'cast', anticipation: 'rise' } : motionFor(id, c);
+    const melee = c === 'ground_slam' || (isApproach(motion) && targets.length > 0 && !!this.sprites[targets[0]!]);
     const stationaryStrike = c === 'ranting_nakal' || c === 'getah_lengket' || c === 'velthia_pulse' || c === 'chrono_sweep' || c === 'seal_pulse' || c === 'distortion_wave';
     if (melee || stationaryStrike) {
-      // antisipasi (pose siap) -> windup (maju) -> eksekusi (frame event = dampak) -> hitstop -> pemulihan
+      // antisipasi (pose siap + condong/gemetar) -> windup (gerak profil) -> eksekusi (frame event = dampak) -> hitstop -> kembali
       this.mark(trace, 'anticipation');
-      await this.play(id, id === 'C01' ? ['anticipation', 'attack_windup'] : ['anticipation'], undefined, spec.anticipation);
+      await Promise.all([
+        this.play(id, id === 'C01' ? ['anticipation', 'attack_windup'] : ['anticipation'], undefined, spec.anticipation),
+        this.anticipate(id, motion.anticipation, spec.anticipation),
+      ]);
       this.mark(trace, 'windup');
       if (c === 'ground_slam') {
         await this.play(id, ['attack_contact'], undefined, spec.windup);
@@ -893,7 +904,8 @@ export class BattleScene extends Phaser.Scene {
         await this.play('slam', ['fracture', 'crack_spread', 'slab_separates', 'slab_rises', 'slab_apex', 'slab_strikes', 'slab_descends', 'ground_settles'], frame => { if (frame === this.meta('slam').event.frame_key) impact(); }, spec.execution + spec.hitstop + 260);
         this.vfx.setVisible(false);
       } else if (stationaryStrike) {
-        await this.sleep(spec.windup);
+        this.motionLog.push(`${id}:cast`); if (this.motionLog.length > 60) this.motionLog.shift();
+        await this.castStep(id, spec.windup);
         this.execSfx(p); this.fxExecute(p, targets);
         this.mark(trace, 'execution');
         const pose = this.eventPose(p) ?? this.meta(id).event.frame_key;
@@ -910,20 +922,28 @@ export class BattleScene extends Phaser.Scene {
         const target = this.sprites[targets[0]!]!;
         const standOff = id === 'B01' ? 112 : id === 'B03' ? 130 : id === 'C04' ? 124 : id === 'M04' ? 96 : 76; // boss besar berhenti lebih jauh agar tubuhnya tidak menimpa target
         const x = this.isPlayerSide(id) ? target.x + (id === 'C01' ? 88 : 94) : target.x - standOff;
-        await this.approach(id, x, spec.windup, id === 'C01');
+        await this.windupMove(id, motion, x, spec.windup);
         this.execSfx(p); this.fxExecute(p, targets);
         this.mark(trace, 'execution');
-        await this.play(id, [this.eventPose(p) ?? this.meta(id).event.frame_key], impact, spec.execution + spec.hitstop);
+        const strike = this.eventPose(p) ?? this.meta(id).event.frame_key;
+        if (motion.kind === 'double') {
+          // tebasan pertama (tanpa dampak), mundur sedikit, tebasan kedua = dampak
+          await this.play(id, [strike], undefined, Math.round(spec.execution * 0.45));
+          await this.tweenP(this.sprites[id]!, { x: x + this.backDir(id) * MOTION.doubleRecoilPx }, Math.round(spec.execution * 0.25), 'Quad.easeOut');
+          await this.play(id, ['anticipation'], undefined, 70);
+          void this.tweenP(this.sprites[id]!, { x }, 90, 'Quad.easeIn');
+          await this.play(id, [strike], impact, Math.round(spec.execution * 0.55) + spec.hitstop);
+        } else await this.play(id, [strike], impact, spec.execution + spec.hitstop);
       }
       this.mark(trace, 'recovery');
-      const back = c !== 'ground_slam' && melee ? this.approach(id, this.homes[id]!.x, Math.round(spec.recovery * 0.6)) : Promise.resolve();
+      const back = c !== 'ground_slam' && melee ? this.returnHome(id, motion, Math.round(spec.recovery * 0.6)) : Promise.resolve();
       await Promise.all([this.play(id, ['followthrough', 'recovery'], undefined, spec.recovery), back]);
     } else {
-      // aksi non-serangan: antisipasi -> (frame event) -> efek -> pemulihan
+      // aksi non-serangan: antisipasi -> (gerak profil: rapal/teriak/bertahan/hentak/memudar) -> efek -> pemulihan
       this.mark(trace, 'anticipation');
-      await this.play(id, ['anticipation'], undefined, spec.anticipation);
+      await Promise.all([this.play(id, ['anticipation'], undefined, spec.anticipation), this.anticipate(id, motion.anticipation, spec.anticipation)]);
       this.mark(trace, 'windup');
-      if (spec.windup > 0) await this.sleep(spec.windup);
+      await this.inPlaceMove(id, motion, Math.max(spec.windup, motion.kind === 'none' || motion.kind === 'brace' ? 0 : 160));
       this.execSfx(p); this.fxExecute(p, targets);
       this.mark(trace, 'execution');
       const pose = this.eventPose(p);
@@ -931,9 +951,106 @@ export class BattleScene extends Phaser.Scene {
       else await this.sleep(spec.execution);
       impact();
       this.mark(trace, 'recovery');
-      await this.play(id, ['recovery'], undefined, spec.recovery);
+      await Promise.all([this.play(id, ['recovery'], undefined, spec.recovery), this.settleHome(id, Math.round(spec.recovery * 0.5))]);
     }
     this.setFrame(id, 'idle_a');
+  }
+
+  // ---------------------------------------------------------------- R8a: gerak serangan (translasi saja, piksel tetap utuh)
+
+  /** Arah "mundur" di panggung: party berdiri di kanan menghadap kiri, musuh di kiri menghadap kanan. */
+  private backDir(id: string): number { return this.isPlayerSide(id) ? 1 : -1; }
+  private tweenP(target: Phaser.GameObjects.GameObject, props: Record<string, number>, duration: number, ease = 'Sine.easeInOut', extra: Partial<Phaser.Types.Tweens.TweenBuilderConfig> = {}): Promise<void> {
+    if (duration <= 0) { Object.assign(target, props); return Promise.resolve(); }
+    return new Promise(resolve => this.tweens.add({ targets: target, ...props, duration, ease, ...extra, onComplete: () => resolve() }));
+  }
+  /** Ancang-ancang di tempat (bersama frame anticipation). Posisi dikembalikan oleh gerak windup/settleHome. */
+  private async anticipate(id: string, kind: AnticipationKind, ms: number): Promise<void> {
+    const s = this.sprites[id], home = this.homes[id];
+    if (!s || !home || ms <= 0) return;
+    this.motionLog.push(`${id}:${kind}`); if (this.motionLog.length > 60) this.motionLog.shift();
+    if (kind === 'lean_back') await this.tweenP(s, { x: home.x + this.backDir(id) * MOTION.leanBackPx }, Math.round(ms * 0.7), 'Quad.easeOut');
+    else if (kind === 'rise') await this.tweenP(s, { y: home.y - MOTION.risePx }, Math.round(ms * 0.7), 'Sine.easeOut');
+    else if (kind === 'tremble') {
+      const reps = Math.max(1, Math.floor(ms / 90));
+      await this.tweenP(s, { x: home.x + MOTION.tremblePx }, 45, 'Linear', { yoyo: true, repeat: reps - 1 });
+      s.x = home.x;
+    }
+  }
+  /** Gerak windup ke titik serang menurut profil. */
+  private async windupMove(id: string, m: MotionProfile, x: number, ms: number): Promise<void> {
+    const s = this.sprites[id]!, home = this.homes[id]!;
+    this.motionLog.push(`${id}:${m.kind}`); if (this.motionLog.length > 60) this.motionLog.shift();
+    if (m.kind === 'leap') {
+      // lengkung lompat: x linear, y naik lalu turun (bayangan mengecil saat di udara, lihat update)
+      const fromX = s.x, arc = MOTION.leapArcPx;
+      const box = { t: 0 };
+      await this.tweenP(box as unknown as Phaser.GameObjects.GameObject, { t: 1 }, ms, 'Linear', {
+        onUpdate: () => { s.x = fromX + (x - fromX) * box.t; s.y = home.y - Math.round(Math.sin(Math.PI * box.t) * arc); },
+      });
+      s.y = home.y;
+      return;
+    }
+    if (m.kind === 'charge') {
+      // mundur selangkah sambil gemetar, lalu serbu cepat dengan bayangan sisa
+      const back = this.tweenP(s, { x: home.x + this.backDir(id) * MOTION.chargeBackPx }, Math.round(ms * 0.4), 'Quad.easeOut');
+      await back;
+      await this.tweenP(s, { x: s.x + MOTION.tremblePx }, 40, 'Linear', { yoyo: true, repeat: 1 });
+      await this.approach(id, x, Math.round(ms * 0.45), true);
+      return;
+    }
+    if (m.kind === 'dash') { await this.approach(id, x, Math.round(ms * 0.65), true); await this.sleep(Math.round(ms * 0.2)); return; }
+    s.y = home.y;
+    await this.approach(id, x, ms, id === 'C01');
+  }
+  /** Kembali ke tempat: lompatan kecil untuk profil leap, jalan biasa untuk yang lain. */
+  private async returnHome(id: string, m: MotionProfile, ms: number): Promise<void> {
+    const s = this.sprites[id]!, home = this.homes[id]!;
+    if (m.kind === 'leap') {
+      const fromX = s.x, box = { t: 0 };
+      await this.tweenP(box as unknown as Phaser.GameObjects.GameObject, { t: 1 }, ms, 'Linear', {
+        onUpdate: () => { s.x = fromX + (home.x - fromX) * box.t; s.y = home.y - Math.round(Math.sin(Math.PI * box.t) * MOTION.hopBackArcPx); },
+      });
+    } else await this.approach(id, home.x, ms);
+    s.y = home.y;
+  }
+  /** Rapalan jarak jauh: maju selangkah ke arah lawan, lalu menahan selama windup. */
+  private async castStep(id: string, ms: number): Promise<void> {
+    const s = this.sprites[id], home = this.homes[id];
+    if (!s || !home) { await this.sleep(ms); return; }
+    await this.tweenP(s, { x: home.x - this.backDir(id) * MOTION.castStepPx, y: home.y }, Math.round(ms * 0.6), 'Quad.easeOut');
+    await this.sleep(Math.round(ms * 0.4));
+  }
+  /** Gerak aksi non-serangan di tempat. */
+  private async inPlaceMove(id: string, m: MotionProfile, ms: number): Promise<void> {
+    const s = this.sprites[id], home = this.homes[id];
+    this.motionLog.push(`${id}:${m.kind}`); if (this.motionLog.length > 60) this.motionLog.shift();
+    if (!s || !home) { await this.sleep(ms); return; }
+    if (m.kind === 'cast') return this.castStep(id, ms);
+    if (m.kind === 'shout') {
+      const reps = Math.max(2, Math.floor(ms / 70));
+      await this.tweenP(s, { x: home.x + MOTION.tremblePx }, 35, 'Linear', { yoyo: true, repeat: reps - 1 });
+      s.x = home.x; return;
+    }
+    if (m.kind === 'stomp') {
+      await this.tweenP(s, { y: home.y - MOTION.stompRisePx }, Math.round(ms * 0.55), 'Quad.easeOut');
+      await this.tweenP(s, { y: home.y }, Math.round(ms * 0.2), 'Quad.easeIn');
+      if (this.services.settings.get('screen_shake')) this.services.effects.shake(this, 120, 0.004);
+      await this.sleep(Math.round(ms * 0.25)); return;
+    }
+    if (m.kind === 'blink') {
+      await this.tweenP(s, { alpha: 0.15 }, Math.round(ms * 0.45), 'Quad.easeIn');
+      s.x = home.x + this.backDir(id) * 6;
+      await this.tweenP(s, { alpha: 1, x: home.x }, Math.round(ms * 0.55), 'Quad.easeOut'); return;
+    }
+    if (m.kind === 'brace') { s.x = home.x; s.y = home.y; }
+    await this.sleep(ms);
+  }
+  /** Pastikan aktor kembali tepat di tempatnya (posisi & alpha) setelah gerak di tempat. */
+  private settleHome(id: string, ms: number): Promise<void> {
+    const s = this.sprites[id], home = this.homes[id];
+    if (!s || !home || (s.x === home.x && s.y === home.y && s.alpha === 1)) return Promise.resolve();
+    return this.tweenP(s, { x: home.x, y: home.y, alpha: 1 }, ms, 'Quad.easeOut');
   }
   // ---------------------------------------------------------------- Phase 8: meteor, Perlindungan, banner naskah
 
@@ -1132,7 +1249,12 @@ export class BattleScene extends Phaser.Scene {
       const meta = this.meta(id);
       const alive = (actors.find(a => a.id === id)?.hp ?? 0) > 0;
       aura.setPosition(Math.round(s.x + (spec.anchor[0] - s.originX * meta.frame_size[0]) * s.scaleX), Math.round(s.y + (spec.anchor[1] - s.originY * meta.frame_size[1]) * s.scaleY));
-      aura.setVisible(s.visible && alive).setAlpha(s.alpha).setScale(s.scaleX, s.scaleY);
+      // R8a: aura mengikuti siluet pose idle (R5c); saat pose serang/antisipasi siluetnya tidak cocok -> pudar halus.
+      const f = String(s.frame.name), idlePose = f === String(meta.frames.idle_a?.index_0_based) || f === String(meta.frames.idle_b?.index_0_based);
+      const k = (aura.getData('k') as number | undefined) ?? 1;
+      const nk = idlePose ? Math.min(1, k + 0.12) : Math.max(0, k - 0.25);
+      aura.setData('k', nk);
+      aura.setVisible(s.visible && alive && nk > 0.02).setAlpha(s.alpha * nk).setScale(s.scaleX, s.scaleY);
     }
   }
   override update(_time: number, delta: number): void {
@@ -1157,7 +1279,12 @@ export class BattleScene extends Phaser.Scene {
     // B8: bayangan mengikuti posisi X sprite setiap frame (saat menyerang/mundur)
     for (const [id, s] of Object.entries(this.sprites)) {
       const sh = this.shadows[id];
-      if (sh && sh.visible) sh.setX(Math.round(s.x));
+      if (sh && sh.visible) {
+        sh.setX(Math.round(s.x));
+        // R8a: bayangan mengecil saat aktor melompat (lengkung leap)
+        const air = this.homes[id] ? Math.max(0, this.homes[id]!.y - s.y) : 0;
+        sh.setScale(air > 4 ? Math.max(0.5, 1 - air / 90) : 1);
+      }
     }
     this.applyConditions(state);
     if (this.locked || this.phase !== 'idle') return;
@@ -1199,7 +1326,7 @@ export class BattleScene extends Phaser.Scene {
       // merunduk saat SPD↓ (y), terhuyung saat sekarat (x, hanya saat menunggu perintah)
       const home = this.homes[a.id];
       fx.crouch = c.slow ? CONDITION.crouchPx : 0;
-      if (home && a.hp > 0) {
+      if (home && a.hp > 0 && !this.inMotion.has(a.id)) {
         s.y = home.y + fx.crouch;
         if (this.phase === 'idle' && !this.locked) s.x = home.x + staggerOffset(c, now, a.id.charCodeAt(1) * 431);
       }
@@ -1340,7 +1467,7 @@ export class BattleScene extends Phaser.Scene {
       enemyShadow: { x: this.enemyShadow.x, alpha: this.enemyShadow.alpha },
       vfx: { visible: this.vfx.visible, frame: this.vfx.frame.name }, history: this.history.slice(-150),
       fx: { active: this.fx.active(), running: this.fx.running(), played: this.fxLog.slice(-40) }, telegraphed: this.telegraphed,
-      impacts: this.impacts.slice(-30), traces: this.traces.slice(-20),
+      impacts: this.impacts.slice(-30), traces: this.traces.slice(-20), motions: this.motionLog.slice(-40), homes: { ...this.homes },
       calloutLog: this.calloutLog.slice(-12),
       cutinLog: this.cutinLog.slice(-12),
       cutinTimings: this.cutinTimings.slice(-12),

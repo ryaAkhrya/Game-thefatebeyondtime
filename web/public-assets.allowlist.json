@@ -396,6 +396,14 @@
     "sha256": "478b7abe58b929ef5d062067f3596722f287e1b7c5644f5693413ee6756d3a9d"
   },
   {
+    "path": "assets/battle/B04_BATTLE_R8.json",
+    "sha256": "2a60393d26e053fc2c2f8910d2da9dbd444f3bd0f4aece72a41ee71933f3ee1c"
+  },
+  {
+    "path": "assets/battle/B04_BATTLE_R8.png",
+    "sha256": "dfc5ec13b2f8f3b0cda9c6e84ae5f0b0038b2c49e47831c2ba219bcdeb3f1a91"
+  },
+  {
     "path": "assets/battle/B04_BATTLE_V1.json",
     "sha256": "fa01b408ef40ea2fc59c39c82a61b42b75a73c655a98aab0782efe9609b9829c"
   },
@@ -426,6 +434,14 @@
   {
     "path": "assets/battle/C01_GROUND_SLAM_ATLAS_PIXEL_PASS_V3_3.png",
     "sha256": "7ca9967dccd36610c00be51e664efe9851a9203aaf507ac3eafabaa298b67c75"
+  },
+  {
+    "path": "assets/battle/C02_BATTLE_R8.json",
+    "sha256": "708895c28323227b825e4d4177e865b537d6f7001410d88e3cf78081ec53bba9"
+  },
+  {
+    "path": "assets/battle/C02_BATTLE_R8.png",
+    "sha256": "a829e5930c35cf0766eab388dcbfb7c67bb38720c85198d4a88315f09cc5b21f"
   },
   {
     "path": "assets/battle/C02_BATTLE_V1.json",

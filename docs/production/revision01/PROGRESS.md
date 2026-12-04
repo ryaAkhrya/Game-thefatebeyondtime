@@ -646,8 +646,8 @@ Usulan: 4 phase tambahan (R7–R10), dengan detail di jawaban sesi ini. Menunggu
 | Phase | Isi | Status |
 |---|---|---|
 | **R7 Ending** | Perbaiki bug ending lewat Mode Developer (render beku + `drawImage` null); adegan jalan modern tepi sungai digambar ulang dengan dua karakter modern proper + animasi jalan 4–6 frame; rapikan adegan tebing & epilog | SELESAI (5 Des), di-commit & push (358c9e3) |
-| **R8 Battle art & animasi** | Varlgrim battle digambar ulang 1:1 tanpa blur; Velthia battle dari pose samping, ramping sesuai potret/dialog; animasi serang ancang-ancang → kena → kembali untuk semua aktor; tiap musuh beberapa variasi serangan; tempo battle diperlambat | Belum mulai |
-| **R9 NPC & pendukung** | Standar NPC tunggal (tinggi, outline, palet, jalan) lalu redraw semua warga Aveloria/Liora, pedagang, penjaga | Belum mulai |
+| **R8 Battle art & animasi** | Varlgrim battle digambar ulang 1:1 tanpa blur; Velthia battle dari pose samping, ramping sesuai potret/dialog; animasi serang ancang-ancang → kena → kembali untuk semua aktor; tiap musuh beberapa variasi serangan; tempo battle diperlambat | SELESAI (R8a–R8c, 5 Des), di-commit & push |
+| **R9 NPC & pendukung** | Standar NPC tunggal (tinggi, outline, palet, jalan) lalu redraw semua warga Aveloria/Liora, pedagang, penjaga | BERIKUTNYA |
 | **R10 World art pass** | Tileset hutan, Aveloria, Liora, Jalan Barat, interior, benteng disatukan bahasa visualnya + QA playthrough penuh (boleh R10a/R10b) | Belum mulai |
 
 ---
@@ -675,4 +675,48 @@ Deliverable: (1) bug ending lewat Mode Developer, (2) adegan jalan modern dengan
 2. Wajah/pakaian Yudis & Saffa adalah tebakan umum yang fiktif; bila GD ingin ciri tertentu (warna rambut, pakaian), tinggal ubah `modern.py`.
 3. Pose duduk tebing (Phase 10) dan latar lukisan tidak digambar ulang; hanya overlay awan dan beat To Be Continued yang dirapikan.
 4. Di-commit & push 358c9e3 atas instruksi GD. Berikutnya: R8 battle art & animasi.
+
+---
+
+## R8 — Battle art & animasi (5 Des 2026): `SELESAI — di-commit & push atas instruksi GD, menunggu review GD`
+
+Dipecah agar bisa diuji/direview per bagian:
+- **R8a (sistem, kode)**: tempo diperlambat + profil gerak per aktor/jurus (ancang-ancang → kena → kembali), variasi gerak tiap musuh. **SELESAI**
+- **R8b**: Velthia battle digambar ulang dari pose samping, ramping (skill pixel-art). **SELESAI**
+- **R8c**: Varlgrim battle digambar ulang 1:1 tanpa blur (skill pixel-art). **SELESAI**
+
+### R8a — profil gerak & tempo: `SELESAI`
+| Item | Hasil | File |
+|---|---|---|
+| **Profil gerak** | Modul murni `motionFor(aktor, jurus)`: `lunge`, `dash` (cepat + bayangan sisa), `leap` (lompat melengkung 46 px, bayangan mengecil), `charge` (mundur + gemetar lalu serbu), `double` (dua tebasan, dampak di tebasan kedua), `cast` (maju selangkah lalu merapal), `shout`, `brace`, `stomp` (naik lalu hentak, goyang kecil bila Screen Shake aktif), `blink` (memudar-muncul). Antisipasi: condong ke belakang, gemetar, naik 3 px; **hanya translasi**, tanpa squash (skala non-bulat merusak baris piksel). Serangan dasar dibedakan per aktor (Hollowling lompat, Bandit Pisau/Rubah dash, Kepala Bandit/Chronolith serbu, dst.). | `combat/motion.ts` (baru) |
+| **Jurus musuh yang dulu diam** | Jurus fisik kroco/R5c (`tebas_golok`, `gigitan`, `seruduk`, `cakar_senja`, `ayunan_lebar`, `pisau_beracun`, `tarikan_bayang`, `hantam_sumpah`) dulu jatuh ke cabang "non-serangan" (ganti pose di tempat); kini menerjang/lompat/serbu. Debuff/buff memakai gerak di tempat (rapal, teriak, bertahan, hentak, memudar). | `scenes/BattleScene.ts` (`animate`→`animateBody`, `windupMove`, `returnHome`, `castStep`, `inPlaceMove`, `settleHome`) |
+| **Tempo** | Fase antisipasi/windup/reaksi/pemulihan/serah giliran ×1,25, eksekusi ×1,125; hitstop & konfirmasi tetap (pukulan tetap tegas). Meteor & Perlindungan tidak diubah (tersinkron VFX). Satu aksi musuh kini ±2–3,5 s. | `combat/motion.ts` (`tempoTimeline`), `BattleScene.act` |
+| **Bug ditemukan & diperbaiki** | (1) `applyConditions` menimpa `y` semua aktor tiap frame → lompatan/naik/hentak tidak tampil; kini aktor yang bergerak (`inMotion`) dilewati. (2) Aura elit R5c mengikuti siluet pose idle → saat pose serang terlihat salah tempat; kini memudar halus di luar frame idle. | `scenes/BattleScene.ts` |
+| **QA** | `motions` + `homes` di `debugState`. | `tests/e2e/r8a-motion-qa.mjs` (baru), `tests/unit/revision01-r8a.test.ts` (baru) |
+
+**Verifikasi R8a:** `verify` 86 file / 1787 tes hijau, privacy PASS. **`r8a-motion-qa` 21/21**: 6 encounter (Hollowling Senja, Rubah Bayang, Kumbang+Briaroot, penyergapan bandit, Kepala Bandit, Wisplet Pucat), musuh benar-benar berpindah di layar (terjang ±250–330 px, lompat 45 px), 3–5 jenis gerak per encounter, semua aktor kembali tepat ke tempat (selain merunduk SPD↓ 2 px yang disengaja R2c), 0 error. Regresi: r2c 45/45, r2b-gate1 17/17, r2b-gate2 0 FAIL, r2d 8/8, r5 28/28. Screenshot: `.dev-cache/test-artifacts/r8a/`.
+
+**Jujur:** Briaroot (tumbuhan) kini juga menyerbu saat serangan dasar (sebelumnya pun menerjang); bila GD ingin ia tetap berakar, ganti profil `M02` di `ATTACK_BY_ACTOR`. Tempo 1,25× adalah tebakan; mudah diubah di `TEMPO`.
+
+### R8b — Velthia battle: `SELESAI`
+| Item | Hasil | File |
+|---|---|---|
+| **Gambar ulang** | 13 pose dari **tampak samping** (V3 diambil dari panel depan → gaun melebar, "gendut"). Ramping, tinggi 88 px (Yaric 94), rambut cokelat-merah bergelombang bervolume, anting emas, kerah tinggi, bahu terbuka, capelet + jubah plum mengalir bertepi emas, bros, gaun A-line dengan panel krem & lipatan. Pose: idle a/b (napas, rambut bergoyang), antisipasi (tangan ke dada + cahaya), cast (lengan lurus), heal (dua tangan menengadah), shield (telapak menahan), summon (dua lengan ke atas), followthrough, recovery, hit_recoil (terdorong, mata terpejam), hit_recover, death_start (berlutut membungkuk, tangan ke lantai), defeated (rebah). | `scripts/battle-art/velthia_r8b/{velthia,build_frames}.py`, `public/assets/battle/C02_BATTLE_R8.*` |
+| **Integrasi** | Key manifest `C02_BATTLE_V1` tetap; file ditukar ke R8 (indeks event cast tetap 3). Allowlist +2 entri. | `data/assetManifest.ts`, `scripts/approve-r5-assets.mjs` |
+| **QA** | Unit `revision01-r8b` 4 tes (kontrak, alpha keras, tinggi 86–96 px, kaki tepat di pivot, 13 pose unik); `revision01-r5` disesuaikan (manifest kini R8). Browser `r8b-velthia-qa.mjs` **10/10** (1920 & 1366): Velthia di panggung Chronolith, menapak di garis lajurnya, giliran Velthia → pose cast tertangkap saat dimainkan, 0 error. Screenshot `.dev-cache/test-artifacts/r8b/`. | `tests/unit/revision01-r8b.test.ts`, `tests/e2e/r8b-velthia-qa.mjs` |
+
+**Jujur:** iterasi 3 kali (v1 seperti tiang & wajah kosong → v2 rambut/jubah/rok → v3 wajah blok tangan + hidung dikecilkan). Tekstur lebih halus daripada Yaric (Yaric 41 warna bertekstur kuat); art tetap DRAFT. Kaki semula 1 px di bawah pivot, diperbaiki.
+
+### R8c — Varlgrim battle: `SELESAI`
+| Item | Hasil | File |
+|---|---|---|
+| **Gambar ulang 1:1** | 13 pose (V1 = turunan lukisan turnaround, blur & kaku; mati/KO hampir sama). Tinggi ±124 px (bos), mantel bertudung tebal bertepi perunggu, rambut panjang + janggut, tali dada bergesper, mantel panjang bersabuk, sepatu bot. Tongkat jadi prop terpisah: batang 5–6,5 px, kait **spiral** (±1,3 putaran), pita merah selalu menjuntai ke bawah. Pose: idle a/b, antisipasi (tongkat ditarik ke belakang), attack (ayunan mendatar), followthrough, recovery, hit_recoil/recover, death_start (berlutut satu kaki bertumpu tongkat), defeated (rebah + tongkat tergeletak), plant, raise, cast (tangan terulur, tongkat di tangan belakang). | `scripts/battle-art/varlgrim_r8c/{varlgrim,build_frames}.py`, `public/assets/battle/B04_BATTLE_R8.*` |
+| **Integrasi** | Key manifest `B04_BATTLE_V1` tetap, sel/pivot/event sama dengan V1 (jarak berhenti Varlgrim di battle tidak perlu diubah). Allowlist +2. Tes Phase 8 disesuaikan (publicPath B04 → R8; file V1 tetap diuji). | `data/assetManifest.ts`, `tests/unit/battle-art-phase8.test.ts` |
+| **QA** | Unit R8c 3 tes (kontrak sama V1, kunci khusus, alpha keras, 13 pose unik, tinggi 110–140 px, kaki di pivot, tidak terpotong). Browser `r8c-varlgrim-qa.mjs` **6/6** (1920 & 1366): Varlgrim menapak di garis tanahnya, antisipasi/plant/attack tertangkap saat dimainkan, 0 error. | `tests/unit/revision01-r8b.test.ts`, `tests/e2e/r8c-varlgrim-qa.mjs` |
+
+**Iterasi jujur:** v1 tongkat terlalu tipis, kait seperti cincin lolipop, pita melayang lepas saat diayun, puncak tongkat terpotong pada `raise`, kait menutupi wajah → v2/v3 diperbaiki. Siluet tudung di atas kepala terbaca agak runcing (sesuai turnaround yang bertudung); wajah kecil seperti Yaric. Art tetap DRAFT.
+
+### Verifikasi R8 keseluruhan
+- `verify`: **87 file / 1794 tes** hijau, privacy PASS 393 file.
+- Browser: r8a 21/21, r8b 10/10, r8c 6/6; regresi r2c 45/45, r2b-gate1 17/17, r2b-gate2 0 FAIL, r2d 8/8, r5 28/28. phase8: lihat di bawah.
 

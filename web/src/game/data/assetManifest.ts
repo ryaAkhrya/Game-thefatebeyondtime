@@ -75,9 +75,10 @@ export const ASSET_MANIFEST: readonly AtlasAsset[] = [
   // Phase 7 (Agent BA): atlas battle penuh dari desain resmi, dibuat skrip web/scripts/battle-art/build_{c02,b03,m05}.py. DRAFT/NEEDS_REVIEW.
   // Format BattleAtlas penuh (frame_size, frames{rect,pivot,duration_ms}, event) -- dibaca BattleScene lewat `${id}:meta` + fullAtlas().
   ...([
-    // R5b (B7 ulang): key tetap C02_BATTLE_V1 (kode battle tidak berubah), file = C02_BATTLE_V3 berkepadatan piksel asli (1:1 seperti Yaric).
-    ['C02_BATTLE_V1', 'C02', 'characters/C02_Velthia/C02_TURNAROUND_SIDE.png', 'characters/C02_Velthia/C02_BATTLE_ATLAS_DRAFT.json', [116, 112], 13, 'cast', 'C02_BATTLE_V3', 3,
-      'Velthia (tanpa senjata), menghadap KIRI. R5b: 13 pose berkepadatan piksel asli; badan diturunkan per material dari papan kostum Phase 10, kepala digambar tangan (web/scripts/battle-art/build_c02_r5b.py); alias attack=cast. Menggantikan V2 (x2, terbaca blur). Bukan gambar seniman.'],
+    // R8b: key tetap C02_BATTLE_V1 (kode battle tidak berubah), file = C02_BATTLE_R8 digambar ulang dari tampak SAMPING (ramping).
+    // V3 (R5b, dari panel depan papan kostum, terlihat gemuk) tetap ada di repo sebagai riwayat/cadangan, tidak dimuat.
+    ['C02_BATTLE_V1', 'C02', 'characters/C02_Velthia/C02_TURNAROUND_SIDE.png', 'characters/C02_Velthia/C02_BATTLE_ATLAS_DRAFT.json', [116, 112], 13, 'cast', 'C02_BATTLE_R8', 3,
+      'Velthia (tanpa senjata), menghadap KIRI. R8b: 13 pose digambar ulang dengan skill pixel-art (jalur Construct, wajah blok tangan, langkah painterly) dari tampak samping turnaround: ramping, rambut bergelombang, capelet + jubah plum bertepi emas (web/scripts/battle-art/velthia_r8b/); alias attack=cast. Menggantikan V3. Bukan gambar seniman.'],
     ['B03_BATTLE_V1', 'B03', 'bosses/B03_Chronolith/B03_NEW_CONCEPT_DRAFT.png', 'bosses/B03_Chronolith/B03_BATTLE_ATLAS_DRAFT.json', [192, 140], 13, 'attack', 'B03_BATTLE_V1', 4,
       'Chronolith, menghadap depan; busur+inti. 13 frame termasuk charge (tell), guard, special. Re-pose boneka kertas dari konsep resmi; perlu redraw seniman.'],
     ['M05_BATTLE_V1', 'M05', 'monsters/M05_Oathguard/M05_NEW_CONCEPT_DRAFT.png', 'monsters/M05_Oathguard/M05_BATTLE_ATLAS_DRAFT.json', [160, 128], 10, 'attack', 'M05_BATTLE_V1', 3,
@@ -91,8 +92,9 @@ export const ASSET_MANIFEST: readonly AtlasAsset[] = [
   // Phase 8 (Agent BA): atlas battle penuh Bab IV dari desain resmi (web/scripts/battle-art/build_{b04,m04,m06}.py). DRAFT/NEEDS_REVIEW.
   // Aktor: C04 (= B04 Varlgrim, key `C04`), M04 Gravorn, M06 Riftborn (juga 'Penguji'). Pakai `fullAtlas(cache.json.get(`${id}:meta`))`.
   ...([
-    ['B04_BATTLE_V1', 'C04', 'characters/C04_Varlgrim/C04_TURNAROUND_SIDE.png', 'characters/C04_Varlgrim/C04_BATTLE_ATLAS_DRAFT.json', [208, 176], 13, 'attack', 'B04_BATTLE_V1', 3,
-      'Varlgrim (B04/C04), menghadap KANAN (menuju party), tongkat kayu berpilin, bukan jam pasir. 13 frame: 10 standar + plant/raise/cast. Re-pose boneka kertas dari turnaround samping + gambar tongkat resmi; berlutut = tubuh diturunkan + sepatu belakang diputar. Perlu redraw seniman.'],
+    // R8c: key tetap B04_BATTLE_V1, file = B04_BATTLE_R8 digambar ulang 1:1 (V1 turunan lukisan, blur; tetap di repo sebagai cadangan).
+    ['B04_BATTLE_V1', 'C04', 'characters/C04_Varlgrim/C04_TURNAROUND_SIDE.png', 'characters/C04_Varlgrim/C04_BATTLE_ATLAS_DRAFT.json', [208, 176], 13, 'attack', 'B04_BATTLE_R8', 3,
+      'Varlgrim (B04/C04), menghadap KANAN (menuju party), tongkat kayu berpilin + pita merah, bukan jam pasir. 13 frame: 10 standar + plant/raise/cast. R8c: digambar ulang dengan skill pixel-art (Construct, wajah blok tangan, langkah painterly; web/scripts/battle-art/varlgrim_r8c/). Bukan gambar seniman.'],
     ['M04_BATTLE_V1', 'M04', 'monsters/M04_Gravorn/M04_NEW_CONCEPT_DRAFT.png', 'monsters/M04_Gravorn/M04_BATTLE_ATLAS_DRAFT.json', [176, 136], 11, 'attack', 'M04_BATTLE_V1', 3,
       'Gravorn, menghadap depan condong ke kanan. 11 frame: 10 standar + guard (lengan disilang). Re-pose boneka kertas dari konsep resmi; perlu redraw seniman.'],
     ['M06_BATTLE_V1', 'M06', 'monsters/M06_Riftborn/M06_NEW_CONCEPT_DRAFT.png', 'monsters/M06_Riftborn/M06_BATTLE_ATLAS_DRAFT.json', [160, 128], 10, 'attack', 'M06_BATTLE_V1', 3,
