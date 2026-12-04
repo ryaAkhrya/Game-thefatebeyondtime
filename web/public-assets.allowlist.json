@@ -840,6 +840,10 @@
     "sha256": "2efda6fe0c0e3e9527d745918c0072bfbd8e1b19a5d56ad8b1ab7f22c782c338"
   },
   {
+    "path": "assets/ending/modern_walk.png",
+    "sha256": "a3fae67c28359b9403787d8e9e240e8c6cef93fc395324c1e2f8cadd4dbd6602"
+  },
+  {
     "path": "assets/ending/seated.json",
     "sha256": "5adacc9a0c82f49abc831a457af63c8e76ea59acf4d172051720c69cda162e6f"
   },

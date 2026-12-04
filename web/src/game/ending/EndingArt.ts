@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import { getDisplay } from '../systems/DisplayController';
 import type { EndingStep } from './progress';
-import { ENDING_ART, SEATED_FRAME } from './artAssets';
+import { ENDING_ART, SEATED_FRAME, MODERN_FRAME } from './artAssets';
 import { DIRS, resolveAnims, type CharacterAnimMeta } from '../world/CharacterAnims';
 
 const W = 640, H = 360;
@@ -41,6 +41,48 @@ function cloud(c: Ctx, x: number, y: number, size: number, color: string): void 
   }
 }
 
+/** R7: formasi awan berarsir (gumpalan lingkaran, cahaya kiri-atas, 4 tone dari awan lukisan tebing, tanpa outline). */
+type Puff = readonly [number, number, number];
+const CLOUD_TONES = ['#f7bc98', '#dfa89b', '#c098a3', '#a3849b'] as const;
+function cloudForm(puffs: readonly Puff[], floor = H): HTMLCanvasElement {
+  const out = document.createElement('canvas'); out.width = W; out.height = H;
+  const c = out.getContext('2d')!;
+  const L = [-0.45, -0.78, 0.44];
+  const x0 = Math.max(0, Math.floor(Math.min(...puffs.map(p => p[0] - p[2])))), x1 = Math.min(W - 1, Math.ceil(Math.max(...puffs.map(p => p[0] + p[2]))));
+  const y0 = Math.max(0, Math.floor(Math.min(...puffs.map(p => p[1] - p[2])))), y1 = Math.min(H - 1, floor, Math.ceil(Math.max(...puffs.map(p => p[1] + p[2]))));
+  for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+    let best: Puff | null = null, depth = 0;
+    for (const p of puffs) { const d = (p[2] - Math.hypot(x + 0.5 - p[0], y + 0.5 - p[1])) / p[2]; if (d > depth) { best = p; depth = d; } }
+    if (!best) continue;
+    const nx = (x + 0.5 - best[0]) / best[2], ny = (y + 0.5 - best[1]) / best[2], nz = Math.sqrt(Math.max(0, 1 - nx * nx - ny * ny));
+    const lit = nx * L[0]! + ny * L[1]! + nz * L[2]!;
+    const tone = lit > 0.62 ? 0 : lit > 0.3 ? 1 : lit > -0.05 ? 2 : 3;
+    c.fillStyle = CLOUD_TONES[tone]!; c.fillRect(x, y, 1, 1);
+  }
+  return out;
+}
+const PATH_PUFFS: Puff[] = (() => {
+  // Jalan setapak awan yang mendatar & berkelok di langit kanan (jauh dari kastil agar tidak terbaca sebagai asap):
+  // lebar di dekat tebing, menyempit ke kejauhan. Janji "tersesat bersama".
+  const out: Puff[] = [];
+  for (let i = 0; i <= 110; i++) {
+    const t = i / 110, x = 560 - 300 * t, y = 112 - 34 * t + Math.sin(t * Math.PI * 3) * 9 * (1 - t * 0.5);
+    const r = (6.5 - 3.6 * t) * (1 + 0.22 * Math.sin(i * 1.7));
+    out.push([x, y, r]);
+    if (i % 4 === 0) out.push([x + r * 0.5, y - r * 0.55, r * 0.8]);
+  }
+  return out;
+})();
+const HEART_PUFFS: Puff[] = (() => {
+  // Cincin + diagonal terputus: lambang yang sama dengan pusaka Bab III dan Heart of Time.
+  const out: Puff[] = [], cx = 250, cy = 106, R = 27;
+  for (let a = 0; a < 360; a += 7.5) out.push([cx + Math.cos(a * Math.PI / 180) * R, cy + Math.sin(a * Math.PI / 180) * R * 0.92, 5.4 + (a % 45 === 0 ? 1.3 : 0)]);
+  for (let t = -R + 6; t <= R - 6; t += 1.5) if (Math.abs(t) > 3) out.push([cx + t, cy + t / 2, 3.4]);
+  return out;
+})();
+const BANK_PUFFS: Puff[] = [[384,126,8],[396,121,10],[410,117,12],[425,119,11],[440,116,13],[455,120,11],[468,124,9],[480,127,6],[404,127,9],[430,128,10],[458,128,9]];
+const BANK_FLOOR = 131;
+
 /** Reference-led Phase 10 backgrounds/poses with native pixel compositing; no real-person likeness. */
 export class EndingArt {
   readonly key = `ending-art-${nextArt++}`;
@@ -49,6 +91,8 @@ export class EndingArt {
   private base = document.createElement('canvas');
   private step: EndingStep | null = null;
   private lastFrame = -1;
+  private clouds = new Map<string, HTMLCanvasElement>();
+  private tintCanvas = Object.assign(document.createElement('canvas'), { width: MODERN_FRAME.width, height: MODERN_FRAME.height });
   constructor(private readonly scene: Phaser.Scene) {
     this.base.width = W; this.base.height = H;
     this.texture = scene.textures.createCanvas(this.key, W, H)!;
@@ -67,8 +111,9 @@ export class EndingArt {
     c.clearRect(0, 0, W, H); c.drawImage(this.base, 0, 0);
     const t = reduced ? ms * 0.5 : ms;
     if (['walk', 'artefact', 'awakening', 'memories'].includes(step)) {
-      this.modernFigure(c, playerX, 265, 0, moving ? Math.floor(ms / 180) : 0);
-      this.modernFigure(c, playerX - 32, 262, 1, moving ? Math.floor(ms / 210) : 0);
+      // Saffa sedikit di belakang (lebih jauh dari kamera), Yudis di depan; keduanya melangkah bersama.
+      this.modern2(c, 1, playerX - 21, 262, ms, moving, 2);
+      this.modern2(c, 0, playerX, 265, ms, moving, 0);
       if (step === 'artefact' || step === 'awakening') emblem(c, 442, 233, 8, '#b2bc71');
     }
     if (['remember', 'cliff-arrival', 'promise', 'cloud-path', 'cloud-heart', 'silhouettes'].includes(step)) {
@@ -87,20 +132,25 @@ export class EndingArt {
         rect(c, '#555b47', x!, y! - 5, 1, 5); rect(c, '#75765a', x! - 2 + bend, y! - 8, 1, 5);
       }
       if (step === 'cloud-path' || step === 'cloud-heart' || step === 'silhouettes') {
-        c.globalAlpha = Math.min(0.8, ms / 2600);
-        if (step === 'cloud-path') {
-          polygon(c, '#ece0cc', [[177,142],[198,136],[219,123],[255,116],[273,102],[286,101],[267,122],[228,133],[211,148],[177,151]]);
-          for (const x of [154,177,294,315]) polygon(c, '#c6c3b7', [[x,143],[x+8,114],[x+15,143]]);
-        } else if (step === 'cloud-heart') {
-          cloud(c, 174, 94, 1.1, '#e8d3ba'); emblem(c, 245, 118, 27, '#f2e0c5');
-        } else {
-          // Clouds part around two anonymous back-facing modern silhouettes, for the audience alone.
-          cloud(c, 146, 94, 1.7, '#e6d2c0');
-          this.modernFigure(c, 221, 144, 0, 0, '#9995a1'); this.modernFigure(c, 252, 144, 1, 0, '#9995a1');
-          cloud(c, 151, 145, 1.3, '#d4bdba');
+        // Simbol untuk penonton saja: muncul perlahan dan bergeser 1 px tiap ±1,6 s.
+        const fade = Math.min(1, ms / 2600), sway = Math.floor(t / 1600) % 3 - 1;
+        c.globalAlpha = 0.92 * fade;
+        if (step === 'cloud-path') c.drawImage(this.cloud('path', PATH_PUFFS), sway, 0);
+        else if (step === 'cloud-heart') c.drawImage(this.cloud('heart', HEART_PUFFS), sway, 0);
+        else {
+          this.modern2(c, 0, 417, 119, ms, false, 0, '#f2c3a2');
+          this.modern2(c, 1, 438, 119, ms, false, 3, '#f2c3a2', true);
+          this.modern2(c, 0, 418, 120, ms, false, 0, '#8d7393');
+          this.modern2(c, 1, 439, 120, ms, false, 3, '#8d7393', true);
+          c.drawImage(this.cloud('bank', BANK_PUFFS, BANK_FLOOR), sway, 0);
         }
         c.globalAlpha = 1;
       }
+    }
+    if (step === 'continued') {
+      // Tebing yang sama meredup ke malam; kartu "To Be Continued" punya konteks, bukan layar kosong.
+      this.seated(c, 'C02', 477, 256, ms); this.seated(c, 'C01', 450, 254, ms + 500);
+      c.globalAlpha = Math.min(0.78, 0.45 + ms / 9000); c.fillStyle = '#17131f'; c.fillRect(0, 0, W, H); c.globalAlpha = 1;
     }
     if ((step === 'archive' || step === 'heirloom' || step === 'heart') && !this.scene.textures.exists(ENDING_ART[step].key)) {
       c.globalAlpha = 0.14 + Math.min(0.28, ms / 12000);
@@ -111,7 +161,8 @@ export class EndingArt {
   private paintBase(step: EndingStep): void {
     const c = this.base.getContext('2d')!; c.imageSmoothingEnabled = false;
     rect(c, '#17131f', 0, 0, W, H);
-    if (['era', 'continued', 'credits', 'message', 'complete'].includes(step)) {
+    if (step === 'continued') { this.cliff(c); return; }
+    if (['era', 'credits', 'message', 'complete'].includes(step)) {
       if (step === 'credits' || step === 'complete') { cloud(c, 40, 230, 1.4, '#211c2a'); cloud(c, 430, 75, 1, '#24202d'); }
       return;
     }
@@ -200,23 +251,37 @@ export class EndingArt {
     }
     rect(c,'#17131f',0,0,W,32);rect(c,'#17131f',0,303,W,57);
   }
-  private modernFigure(c: Ctx, x: number, y: number, variant: number, frame: number, color = '#252632'): void {
-    // Anonymous fictional backs: contoured hair, shoulders, arms and a small gait.
-    // No face, skin tone, partner likeness or real wardrobe is inferred.
-    const xx=Math.round(x), stride=[0,1,0,-1][frame%4]!, cloudTint=color!=='#252632';
-    const shade=cloudTint?'#898690':'#252631', light=cloudTint?'#aba4ac':'#4b4855';
-    polygon(c,color,[[xx-3,y-41],[xx+3,y-41],[xx+6,y-38],[xx+6,y-32],[xx+3,y-29],[xx-3,y-29],[xx-6,y-32],[xx-6,y-37]]);
-    rect(c,light,xx-3,y-40,5,1);rect(c,shade,xx-5,y-34,2,5);
-    rect(c,color,xx-3,y-30,6,4);
-    polygon(c,color,[[xx-4,y-28],[xx+4,y-28],[xx+8,y-24],[xx+7,y-14],[xx+6,y-10],[xx-6,y-10],[xx-7,y-15],[xx-8,y-24]]);
-    polygon(c,light,[[xx-4,y-27],[xx+3,y-27],[xx+5,y-24],[xx+3,y-24],[xx-3,y-25],[xx-5,y-22]]);
-    rect(c,shade,xx+3,y-23,3,12);rect(c,light,xx-5,y-21,1,9);
-    polygon(c,color,[[xx-7,y-25],[xx-9,y-22],[xx-10,y-15+stride],[xx-8,y-12+stride],[xx-7,y-16]]);
-    polygon(c,color,[[xx+7,y-25],[xx+9,y-22],[xx+10,y-15-stride],[xx+8,y-12-stride],[xx+7,y-16]]);
-    rect(c,shade,xx-6,y-11,5,9+stride);rect(c,color,xx+1,y-11,5,9-stride);
-    rect(c,color,xx-7,y-3+stride,7,3);rect(c,color,xx+1,y-3-stride,7,3);
-    rect(c,light,xx-6,y-2+stride,5,1);rect(c,shade,xx+2,y-2-stride,5,1);
-    if(variant)rect(c,light,xx-4,y-26,8,1);
+  /**
+   * R7: karakter modern dari sheet sprite (0 Yudis, 1 Saffa). Jalan 6 frame hanya saat bergerak; diam = idle + kedip.
+   * `tint` mewarnai rata (siluet di awan), `flip` menghadap kiri.
+   */
+  private modern2(c: Ctx, row: 0 | 1, x: number, y: number, ms: number, moving: boolean, phase: number, tint?: string, flip = false): void {
+    if (!this.scene.textures.exists(ENDING_ART.modernWalk.key)) return;
+    const src = this.scene.textures.get(ENDING_ART.modernWalk.key).getSourceImage() as HTMLImageElement;
+    const F = MODERN_FRAME;
+    const col = moving
+      ? (Math.floor(ms * F.walkFps / 1000) + phase) % F.walkFrames
+      : ((ms + phase * 900) % 3400 < 130 ? F.blink : F.idle);
+    const dx = Math.round(x - F.pivotX), dy = Math.round(y - F.pivotY);
+    let from: CanvasImageSource = src, sx = col * F.width, sy = row * F.height;
+    if (tint) {
+      const t = this.tintCanvas;
+      const tc = t.getContext('2d')!; tc.imageSmoothingEnabled = false;
+      tc.clearRect(0, 0, F.width, F.height); tc.globalCompositeOperation = 'source-over';
+      tc.drawImage(src, sx, sy, F.width, F.height, 0, 0, F.width, F.height);
+      tc.globalCompositeOperation = 'source-atop'; tc.fillStyle = tint; tc.fillRect(0, 0, F.width, F.height);
+      tc.globalCompositeOperation = 'source-over';
+      from = t; sx = 0; sy = 0;
+    }
+    if (flip) {
+      c.save(); c.translate(dx + F.width, dy); c.scale(-1, 1);
+      c.drawImage(from, sx, sy, F.width, F.height, 0, 0, F.width, F.height); c.restore();
+    } else c.drawImage(from, sx, sy, F.width, F.height, dx, dy, F.width, F.height);
+  }
+  private cloud(id: string, puffs: readonly Puff[], floor?: number): HTMLCanvasElement {
+    let canvas = this.clouds.get(id);
+    if (!canvas) { canvas = cloudForm(puffs, floor); this.clouds.set(id, canvas); }
+    return canvas;
   }
   private sourceFrame(c: Ctx, key: string, row: number, ms: number, x: number, y: number): void {
     if (!this.scene.textures.exists(key)) return;
@@ -229,7 +294,7 @@ export class EndingArt {
     if (!f) return;
     c.drawImage(src,f.cutX,f.cutY,32,48,Math.round(x-16),Math.round(y-47),32,48);
   }
-  private background(c: Ctx, name: Exclude<keyof typeof ENDING_ART, 'seated'>): boolean {
+  private background(c: Ctx, name: Exclude<keyof typeof ENDING_ART, 'seated' | 'modernWalk'>): boolean {
     const key = ENDING_ART[name].key;
     if (!this.scene.textures.exists(key)) return false;
     c.drawImage(this.scene.textures.get(key).getSourceImage() as HTMLImageElement, 0, 0, W, H);

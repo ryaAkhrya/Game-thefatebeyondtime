@@ -192,8 +192,13 @@ export class DevMenuScene extends Phaser.Scene {
       checkpoints.reset();
       gameState.load(data);
       this.closing = true;
-      for (const key of [SCENE_KEYS.Pause, SCENE_KEYS.Settings, SCENE_KEYS.SaveLoad, SCENE_KEYS.RpgMenu, SCENE_KEYS.Shop, SCENE_KEYS.Journal, SCENE_KEYS.SliceEnd, SCENE_KEYS.World, SCENE_KEYS.Hud, SCENE_KEYS.Battle, SCENE_KEYS.Ending]) {
-        if (this.scene.isActive(key) || this.scene.isPaused(key)) this.scene.stop(key);
+      // R7: hentikan SEMUA scene lain (termasuk Title/Interior yang ter-pause oleh overlay ini).
+      // Sebelumnya Title tetap ter-pause & terlihat; EndingScene berada di bawah Title dalam urutan
+      // scene sehingga Ending "beku" di layar Title meski state-nya berjalan sampai complete.
+      const keep = new Set<string>([SCENE_KEYS.DevMenu, SCENE_KEYS.Transition, SCENE_KEYS.Boot]);
+      for (const key of Object.values(SCENE_KEYS)) {
+        if (keep.has(key)) continue;
+        if (this.scene.isActive(key) || this.scene.isPaused(key) || this.scene.isSleeping(key)) this.scene.stop(key);
       }
       const startData = preset.encounter ? { encounter: preset.encounter } : preset.endingReplay ? { replay: true } : undefined;
       router.goto(this, preset.scene, startData);

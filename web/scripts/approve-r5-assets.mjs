@@ -28,6 +28,8 @@ const reviewed = [
   'assets/characters/final/C02_explore.png', 'assets/characters/final/C02_explore.json',
   'assets/characters/final/C03_explore.png', 'assets/characters/final/C03_explore.json',
   'assets/characters/final/C07_explore.png', 'assets/characters/final/C07_explore.json',
+  // R7: dua karakter modern FIKTIF untuk adegan jalan Ending (skill pixel-art, scripts/ending-art/modern_r7). Tanpa foto/kemiripan orang nyata.
+  'assets/ending/modern_walk.png',
 ];
 const entries = new Map(JSON.parse(readFileSync(catalog, 'utf8')).map(e => [e.path, e]));
 let n = 0;
@@ -41,4 +43,4 @@ for (const path of reviewed) {
   n++;
 }
 writeFileSync(catalog, JSON.stringify([...entries.values()].sort((a, b) => a.path < b.path ? -1 : a.path > b.path ? 1 : 0), null, 2) + '\n');
-console.log(`R5: ${n} path fiksi eksplisit dipin; file lain tetap tidak disetujui.`);
+console.log(`R5/R7: ${n} path fiksi eksplisit dipin; file lain tetap tidak disetujui.`);

@@ -10,6 +10,7 @@ import { CinematicSequencer } from '../ending/CinematicSequencer';
 import { ENDING_DIRECTION, CREDITS, PUBLIC_ECHO_FRAGMENTS, ENDING_NARRATION, ARTEFACT_SCRIPT, AWAKENING_SCRIPT, epilogueScript } from '../ending/direction';
 import { ENDING_STEPS, endingCheckpoint, type EndingStep } from '../ending/progress';
 import { EndingArt } from '../ending/EndingArt';
+import { MODERN_WALK_SPEED } from '../ending/artAssets';
 import { drawPersonalMemory, drawAnniversaryMessage } from '../ending/PersonalMemoryFrame';
 import type { PersonalMemory, AnniversaryContent } from '../ending/memorySchema';
 
@@ -203,7 +204,7 @@ export class EndingScene extends Phaser.Scene {
     if (!this.replay) this.services.gameState.tick(delta/1000);
     const auto=this.sequence.update(delta),ms=this.sequence.time;
     let moving=false;
-    if(this.step==='walk'&&!this.changing){const dir=this.services.input.getMoveDirection();if(dir==='left'||dir==='right'){const old=this.playerX;this.playerX=Phaser.Math.Clamp(this.playerX+(dir==='right'?1:-1)*Math.min(delta,50)*0.075,180,418);moving=old!==this.playerX;}}
+    if(this.step==='walk'&&!this.changing){const dir=this.services.input.getMoveDirection();if(dir==='left'||dir==='right'){const old=this.playerX;this.playerX=Phaser.Math.Clamp(this.playerX+(dir==='right'?1:-1)*Math.min(delta,50)*MODERN_WALK_SPEED,180,418);moving=old!==this.playerX;}}
     this.art?.render(this.step,ms,this.playerX,moving,this.services.settings.get('reduced_flashes'));
     if(!this.changing)this.fade.setAlpha(1-this.sequence.fade);
     const textAlpha=Math.min(1,Math.max(0,(ms-450)/700));this.revealObjects.forEach(o=>o.setAlpha(textAlpha));
