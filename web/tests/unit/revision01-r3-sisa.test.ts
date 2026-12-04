@@ -177,8 +177,9 @@ describe('R3 sisa F7: variasi aktivitas warga', () => {
       const kinds = new Set(ACTIVITY_RESIDENTS[area].map(a => a.kind));
       expect([...kinds].sort()).toEqual(['chat', 'child', 'draw', 'hoe']);
       const chat = ACTIVITY_RESIDENTS[area].filter(a => a.kind === 'chat');
-      expect(chat).toHaveLength(2);
-      expect(chat[0]!.partner).toBe(chat[1]!.id); expect(chat[1]!.partner).toBe(chat[0]!.id);
+      // R5d (F9): Liora punya pasangan kedua di perluasan timur → jumlah genap, tiap warga berpasangan timbal balik
+      expect(chat.length % 2).toBe(0); expect(chat.length).toBeGreaterThanOrEqual(2);
+      for (const c of chat) expect(chat.find(o => o.id === c.partner)?.partner).toBe(c.id);
     }
   });
   it('posisi & rute bisa dipijak, tidak di titik berdiri pintu, tidak menumpuk dengan NPC lain', () => {

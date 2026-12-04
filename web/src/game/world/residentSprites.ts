@@ -19,6 +19,9 @@ export const RESIDENT_VARIANT: Readonly<Record<string, string>> = {
   // Liora — aktivitas & penduduk berpatroli
   liora_farmer: 'farmer', liora_water: 'drawer_b', liora_chat_a: 'villager_a', liora_chat_b: 'villager_b',
   liora_child_a: 'child_blue', liora_child_b: 'child_tan', liora_guard: 'lookout', liora_drying: 'dryer',
+  // R5d (F9): perluasan Liora (aktivitas & interior baru; memakai varian atlas yang sudah ada)
+  liora_wheat: 'gardener', liora_river: 'drawer', liora_pen_a: 'neighbor', liora_pen_b: 'baker', liora_child_c: 'child_red',
+  fisher: 'porter', herder: 'merchant', healer: 'vendor',
   // interior
   baker: 'baker', weaver: 'weaver', innkeeper: 'innkeeper', farmer: 'farmer', kid: 'child_tan',
 };

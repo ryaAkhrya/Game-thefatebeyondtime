@@ -1,4 +1,5 @@
 import { ELITE_AURA, ELITE_AURA_SHEET, R5C_BATTLE_ASSETS } from '../data/r5cAssets';
+import { preloadDragon } from '../world/dragonArt';
 import { OUTFITS, OUTFIT_BASE_KEYS, outfitKey, outfitPaths } from '../rpg/outfits';
 import Phaser from 'phaser';
 import { COLORS } from '../config/palette';
@@ -74,6 +75,8 @@ export class BootScene extends Phaser.Scene {
       this.load.spritesheet(outfitKey(OUTFIT_BASE_KEYS.battle, o), p.battle, { frameWidth: 96, frameHeight: 96 });
       for (const k of OUTFIT_BASE_KEYS.portraits) this.load.image(outfitKey(k, o), p.portrait(k));
     }
+    // R5d: naga Sayap Senja (duduk, terbang, pecahan)
+    preloadDragon(this.load);
     // Siluet Title Screen (turunan crop referensi, DRAFT).
     for (const key of TITLE_ART_KEYS) this.load.image(key, `assets/title/${key}.png`);
   }

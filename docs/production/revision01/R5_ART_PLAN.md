@@ -15,6 +15,6 @@
 | **R5a** | **B9/K10** Main Menu jadi satu komposisi piksel (latar senja Aveloria dari bukit, Yaric & Velthia dari belakang memakai sprite eksplorasi Phase 10, judul tanpa lime, menu berbingkai UI kit) · **B5** lapangan luar gerbang Aveloria (rumput bertekstur bahasa tile hutan, jalan berpinggiran, pohon 1:1) · **B7** Velthia battle dibangun ulang dari turnaround Phase 10 (pose di grid asli → Scale2x → outline 1 px) · **B2** Derria: pass bersih-bersih "burik" (piksel derau tunggal, wajah) di atlas Phase 10 | Lembar review sebelum/sesudah; **berhenti untuk review GD** (pelajaran pilot Nambo) |
 | **R5b** | **B4** warga Bab I–II pindah dari grafik kode ke atlas 32×48 (perluasan generator warga Bab III) dengan frame aktivitas (nyangkul, menimba, menyapu, angkut, ngobrol, anak, Pengingat Jurus) + animasi jalan asli · **A2** frame lari follower (Torvan, Velthia) · frame duduk istirahat (Yaric + follower) & Zira duduk | Review GD |
 | **R5c** | **H2** pakaian Derria mengubah tampilan (palette swap jubah/baju di sprite eksplorasi, battle, potret) · **K5** varian elit (warna + moveset) + kroco baru + bandit manusia & event bandit (F6), simulasi difficulty | Review GD + simulasi |
-| **R5d** | **F9** perluasan Liora (ladang, sungai + jembatan, rumah tambahan yang bisa dimasuki) · art naga Sayap Senja | Review GD |
+| **R5d** | **F9** perluasan Liora (ladang, sungai + jembatan, rumah tambahan yang bisa dimasuki) · art naga Sayap Senja | **DONE 4 Des** — menunggu review GD (PROGRESS.md §R5d) |
 
 Urutan bisa diubah GD. Bab IV & Ending tetap R6.

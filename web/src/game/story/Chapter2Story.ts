@@ -124,6 +124,10 @@ export class Chapter2Story {
     if (id === 'drying_worker') return say('C2-WORKER', 'Kayu ini dijemur untuk bingkai Zira. Yang lembap kusisihkan agar tidak merusak ukiran.', 'Pekerja kayu');
     if (id === 'liora_to_forest') return this.has(C2.zira) ? [{ type: 'changeArea', area: 'forest_2' }] : [{ type: 'toast', text: 'Temui Zira dulu.' }];
     if (id === 'liora_to_city') return [{ type: 'changeArea', area: 'west_road', at: { ...WEST_FROM_LIORA } }];
+    // R5d (F9): perluasan Liora — flavor, tanpa flag cerita (DRAFT_IMPL)
+    if (id === 'lio_shrine') return say('R5D-SHRINE', 'Kuil kecil desa. Batu kiri berukir aliran sungai, batu kanan berukir tiga bintang. Di altar ada lilin pendek dan apel yang masih segar.');
+    if (id === 'lio_pen') return say('R5D-PEN', 'Domba-domba mengunyah tanpa peduli. Seekor ayam menatapmu lama sekali, lalu kembali mematuk tanah.');
+    if (id === 'lio_scarecrow') return say('R5D-SCARECROW', 'Orang-orangan sawah bertopi caping. Bajunya bertambal biru, mirip tambalan baju petani di sebelahnya.');
     return [];
   }
   private forest(id: string): StoryAction[] {

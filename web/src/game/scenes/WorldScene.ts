@@ -56,7 +56,7 @@ import { memberVitals } from '../rpg/vitals';
 import { effectiveStats } from '../rpg/progression';
 import { DRAGON_REST, WEST_CHEST, drawWestRoadGround, loadWestRoad } from '../world/westRoad';
 import { WEST_CHEST_FLAG, WEST_REST_PACK_FLAG } from '../story/westRoadStory';
-import { DRAGON_SIT_ORIGIN, DRAGON_TEX, ensureDragonTextures } from '../world/dragonArt';
+import { DRAGON_ANIM, DRAGON_SHARD_OFFSET, DRAGON_SIT_BODY, DRAGON_SIT_ORIGIN, DRAGON_TEX, ensureDragonTextures } from '../world/dragonArt';
 import { DRAGON_TAMED, flyAvailability, flyDestinations } from '../world/flight';
 
 
@@ -132,7 +132,7 @@ export class WorldScene extends Phaser.Scene {
   /** R5c (F6): pementasan event bandit Jalan Barat. */
   private banditArt?: BanditEventArt;
   /** R3e: naga Sayap Senja (Tebing Angin) & permintaan Terbang dari menu Jeda. */
-  private dragon?: Phaser.GameObjects.Image;
+  private dragon?: Phaser.GameObjects.Sprite;
   private dragonShard?: Phaser.GameObjects.Image;
   private pendingFly: string | null = null;
 
@@ -903,15 +903,16 @@ export class WorldScene extends Phaser.Scene {
   }
 
   /** R3e: taruh naga duduk (menghadap kiri) + bayangan + collision tubuh. */
-  private placeDragon(x: number, y: number): Phaser.GameObjects.Image {
+  private placeDragon(x: number, y: number): Phaser.GameObjects.Sprite {
     ensureDragonTextures(this);
     this.dragon?.destroy();
-    const shadow = this.add.ellipse(x, y + 1, 64, 12, 0x10161a, 0.35).setDepth(y - 1);
-    const d = this.add.image(x, y, DRAGON_TEX.sit).setOrigin(DRAGON_SIT_ORIGIN.x, DRAGON_SIT_ORIGIN.y).setDepth(y);
+    const shadow = this.add.ellipse(x + 14, y + 1, 92, 12, 0x10161a, 0.35).setDepth(y - 1);
+    const d = this.add.sprite(x, y, DRAGON_TEX.sit, 0).setOrigin(DRAGON_SIT_ORIGIN.x, DRAGON_SIT_ORIGIN.y).setDepth(y);
     d.once(Phaser.GameObjects.Events.DESTROY, () => shadow.destroy());
     d.setData('shadow', shadow);
-    this.loaded.collision.setDynamic('dragon', { x: x - 34, y: y - 12, w: 68, h: 14 });
-    this.tweens.add({ targets: d, y: y - 1, duration: 900, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' }); // napas
+    const b = DRAGON_SIT_BODY;
+    this.loaded.collision.setDynamic('dragon', { x: x + b.dx, y: y + b.dy, w: b.w, h: b.h });
+    d.play(DRAGON_ANIM.breathe); // napas: dada & sayap naik 1 px (frame digambar, bukan tween)
     this.dragon = d;
     return d;
   }
@@ -920,10 +921,11 @@ export class WorldScene extends Phaser.Scene {
   private async dragonFlyBy(pickup: boolean): Promise<void> {
     ensureDragonTextures(this);
     const cam = this.cameras.main, view = cam.worldView;
-    const f = this.add.image(view.x - 80, view.y + 20, DRAGON_TEX.fly).setDepth(9500);
+    // R5d: art terbang menghadap KANAN; kedua lintasan bergerak ke kanan → tanpa flip
+    const f = this.add.sprite(view.x - 80, view.y + 20, DRAGON_TEX.fly, 1).setDepth(9500).play(DRAGON_ANIM.flap);
     this.services.audio.playSfx('SFX_ENEMY_ATTACK', { volume: 0.5, rate: 0.55 });
     if (!pickup) {
-      f.setPosition(this.player.x, this.player.y - 40).setFlipX(true);
+      f.setPosition(this.player.x, this.player.y - 40);
       await new Promise<void>(r => this.tweens.add({ targets: f, x: view.right + 140, y: view.y - 60, duration: 1100, ease: 'Quad.easeIn', onComplete: () => { f.destroy(); r(); } }));
       return;
     }
@@ -949,12 +951,15 @@ export class WorldScene extends Phaser.Scene {
       const d = this.placeDragon(DRAGON_REST.x, DRAGON_REST.y);
       const shadow = d.getData('shadow') as Phaser.GameObjects.Ellipse;
       this.tweens.killTweensOf(d);
+      d.stop().setTexture(DRAGON_TEX.fly, 2).setOrigin(0.5, 0.82);  // turun dengan sayap mengayun
       d.setY(DRAGON_REST.y - 90).setAlpha(0.2); shadow.setScale(0.3);
+      d.setFlipX(true).play(DRAGON_ANIM.flap);
       await new Promise<void>(r => this.tweens.add({ targets: d, y: DRAGON_REST.y, alpha: 1, duration: 900, ease: 'Quad.easeIn', onComplete: () => r() }));
+      d.stop().setFlipX(false).setTexture(DRAGON_TEX.sit, 0).setOrigin(DRAGON_SIT_ORIGIN.x, DRAGON_SIT_ORIGIN.y).play(DRAGON_ANIM.breathe);
       this.tweens.add({ targets: shadow, scale: 1, duration: 300 });
       this.services.effects.shake(this, 260, 0.005);
       audio.playSfx('SFX_GRAVORN_ATTACK', { volume: 0.6, rate: 0.6 });
-      this.dragonShard = this.add.image(DRAGON_REST.x + 18, DRAGON_REST.y - 44, DRAGON_TEX.shard).setDepth(DRAGON_REST.y + 1).setTint(0xb48cff);
+      this.dragonShard = this.add.image(DRAGON_REST.x + DRAGON_SHARD_OFFSET.x, DRAGON_REST.y + DRAGON_SHARD_OFFSET.y, DRAGON_TEX.shard).setDepth(DRAGON_REST.y + 1);
       this.tweens.add({ targets: this.dragonShard, alpha: 0.55, duration: 260, yoyo: true, repeat: -1 });
       await this.wait(350);
       audio.playSfx('SFX_ENEMY_ATTACK', { volume: 0.7, rate: 0.5 });
@@ -962,7 +967,7 @@ export class WorldScene extends Phaser.Scene {
     }
     if (stage === 'shard') {
       this.actionLog.push('dragon:shard');
-      await new Promise<void>(r => this.tweens.add({ targets: this.player, y: DRAGON_REST.y + 26, x: DRAGON_REST.x - 6, duration: 600, onComplete: () => r() }));
+      await new Promise<void>(r => this.tweens.add({ targets: this.player, y: DRAGON_REST.y + 22, x: DRAGON_REST.x + 30, duration: 700, onComplete: () => r() }));
       this.player.facing = 'up';
       audio.playSfx('SFX_TIME_DISTORTION', { volume: 0.7 });
       if (!this.services.settings.get('reduced_flashes')) this.cameras.main.flash(120, 180, 140, 255);

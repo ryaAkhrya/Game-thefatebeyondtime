@@ -181,7 +181,7 @@ try {
       await devWorld(page, 'c2_liora');
       w = await world(page);
       const lio = w.chapter2?.activities ?? [];
-      check('F7: Liora — 6 warga beraktivitas', lio.length === 6 && ['hoe', 'draw', 'chat', 'child'].every(k => lio.some(a => a.kind === k)), JSON.stringify(lio));
+      check('F7: Liora — warga beraktivitas (6 desa inti + 5 perluasan R5d)', lio.length === 11 && ['hoe', 'draw', 'chat', 'child'].every(k => lio.some(a => a.kind === k)), JSON.stringify(lio));
       for (const [name, x, y] of [['res_liora_kids', 580, 500], ['res_liora_farm', 700, 600], ['res_liora_well', 440, 320]]) {
         await page.evaluate(([tx, ty]) => window.__tfbt.qa.teleport(tx, ty), [x, y]);
         await page.waitForTimeout(900);

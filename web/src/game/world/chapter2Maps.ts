@@ -5,7 +5,8 @@ import type { LoadedMap } from './forest1';
 import { FOREST2_SPAWN, LIORA_SPAWN } from '../story/chapter2Flags';
 import { FOREST2_EXTRA_SOLIDS } from '../data/maps/forest2.map.mjs';
 import { LIORA_ITEMS, decorSolids } from '../data/maps/town.layout.mjs';
-import { drawTown } from './townArt';
+import { LIO_MAP, LIO_PEN, LIO_SHRINE, LIO_WALK, fieldSolids, newHouseSolids, pondSolids, riverSolids } from '../data/maps/liora.r5d.mjs';
+import { drawTown, type TownArt } from './townArt';
 import { INTERIORS, doorInteractableId, doorRect } from './interiors';
 import { ACTIVITY_RESIDENTS } from './residentActivities';
 
@@ -16,7 +17,11 @@ const VILLAGE_SOLIDS: Rect[] = [
   { x: 504, y: 304, w: 96, h: 32 }, // Zira's frame-repair bench
   { x: 344, y: 408, w: 48, h: 32 }, // drying rack, off the main path
   ...decorSolids(LIORA_ITEMS), // dekorasi baru Liora (sumur, pagar, kebun, jemuran...) dengan jejak sesuai dasar visualnya
+  // R5d (F9): perluasan — rumah baru, ladang, sungai (kecuali jembatan), kolam
+  ...newHouseSolids(), ...fieldSolids(), ...riverSolids(), ...pondSolids(),
 ];
+/** R5d (F9): pintu keluar selatan pindah ke tepi selatan baru (jalan desa diteruskan). */
+export const LIORA_SOUTH_EXIT = { x: 432, y: LIO_WALK.y + LIO_WALK.h - 10, w: 96, h: 10 } as const;
 const FOREST_SOLIDS: Rect[] = [
   { x: 344, y: 512, w: 24, h: 16 }, // old marker: can be read from the southern trail
   { x: 888, y: 368, w: 32, h: 16 }, // second marker / deliberate branch landmark
@@ -30,8 +35,8 @@ function base(id: 'liora' | 'forest_2', width: number, height: number, spawn: Fo
     props: [], npcs: [], walkable: [], solidRects: [], interactables: [], triggers: [] };
 }
 export function buildLiora(): ForestMap {
-  const m = base('liora', 960, 704, { ...LIORA_SPAWN });
-  m.walkable = [{ shape: 'rect', x: 96, y: 96, w: 768, h: 552 }];
+  const m = base('liora', LIO_MAP.w, LIO_MAP.h, { ...LIORA_SPAWN });
+  m.walkable = [{ shape: 'rect', ...LIO_WALK }]; // R5d (F9): 30×22 → 60×45 tile; desa inti lama tidak bergeser
   m.solidRects = VILLAGE_SOLIDS.map((s, i) => ({ ...s, id: `liora_solid_${i}` }));
   m.interactables = [
     { id: 'zira', kind: 'npc', verb: 'Bicara', x: 460, y: 312, w: 44, h: 40 },
@@ -40,14 +45,18 @@ export function buildLiora(): ForestMap {
     { id: 'village_guard', kind: 'npc', verb: 'Bicara', x: 408, y: 568, w: 40, h: 36 },
     { id: 'drying_worker', kind: 'npc', verb: 'Bicara', x: 328, y: 452, w: 40, h: 36 },
     { id: 'liora_to_forest', kind: 'sign', verb: 'Ke Hutan 2', x: 460, y: 112, w: 40, h: 24 },
-    { id: 'liora_to_city', kind: 'sign', verb: 'Ke Aveloria', x: 460, y: 624, w: 40, h: 24 },
+    { id: 'liora_to_city', kind: 'sign', verb: 'Ke Aveloria', x: 516, y: LIORA_SOUTH_EXIT.y - 34, w: 36, h: 24 },
+    // R5d (F9): kuil kecil & kandang di perluasan timur
+    { id: 'lio_shrine', kind: 'object', verb: 'Periksa kuil', x: LIO_SHRINE.x - 30, y: LIO_SHRINE.y - 4, w: 60, h: 20 },
+    { id: 'lio_pen', kind: 'object', verb: 'Lihat kandang', x: LIO_PEN.x0 + 96, y: LIO_PEN.y1 - 8, w: 32, h: 20 },
+    { id: 'lio_scarecrow', kind: 'object', verb: 'Periksa', x: 252, y: 928, w: 40, h: 16 },
     // R3 sisa (F7): warga beraktivitas
     ...ACTIVITY_RESIDENTS.liora.map(n => ({ id: n.id, kind: 'npc' as const, verb: 'Bicara', x: n.x - 12, y: n.y - 14, w: 24, h: 28 })),
     // R3c (K9): semua rumah Liora bisa dimasuki
     ...INTERIORS.filter(d => d.area === 'liora').map(d => ({ id: doorInteractableId(d.id), kind: 'object' as const, verb: 'Masuk', ...doorRect(d) })),
   ];
   // R3b (F2): keluar desa dengan berjalan melewati tepi jalan (selatan → Jalan Barat, utara → Hutan Lama)
-  m.triggers = [{ id: 'liora_south_exit', x: 432, y: 638, w: 96, h: 10 }, { id: 'liora_north_exit', x: 432, y: 96, w: 96, h: 10 }];
+  m.triggers = [{ id: 'liora_south_exit', ...LIORA_SOUTH_EXIT }, { id: 'liora_north_exit', x: 432, y: 96, w: 96, h: 10 }];
   return m;
 }
 export function loadLiora(): LoadedMap {
@@ -109,8 +118,8 @@ export function loadForest2(): LoadedMap {
 }
 
 /** Small code-native environment DRAFT. Geometry and landmarks are shared with the collision data above. */
-export function drawChapter2Ground(scene: Phaser.Scene, area: 'liora' | 'forest_2'): void {
-  if (area === 'liora') { drawTown(scene, 'liora'); return; } // art Liora: tanah hasil baking + sprite atlas (gen-town-art.mjs)
+export function drawChapter2Ground(scene: Phaser.Scene, area: 'liora' | 'forest_2'): TownArt | undefined {
+  if (area === 'liora') return drawTown(scene, 'liora'); // art Liora: tanah hasil baking + sprite atlas (gen-town-art.mjs)
   const g = scene.add.graphics().setDepth(-1000);
   const rect = (x: number, y: number, w: number, h: number, c: number): void => { g.fillStyle(c); g.fillRect(x, y, w, h); };
   {
@@ -129,4 +138,5 @@ export function drawChapter2Ground(scene: Phaser.Scene, area: 'liora' | 'forest_
   }
   const label = (x: number, y: number, value: string): void => { scene.add.text(x, y, value, { fontFamily: "'Source Sans 3', sans-serif", fontStyle: '600', fontSize: '9px', color: '#e1d9bd', backgroundColor: '#3b4240', padding: { x: 4, y: 2 }, resolution: Math.max(2, scene.cameras.main.zoom) }).setDepth(-500); };
   label(128, 488, 'LIORA'); label(792, 304, 'BERISTIRAHAT'); label(1064, 424, 'JALAN LAMA');
+  return undefined;
 }

@@ -27,8 +27,8 @@ function reachable(c: CollisionMap, a: { x: number; y: number }, b: { x: number;
 
 describe('R3c F8/K9: interior', () => {
   const maps = { aveloria: loadAveloria(), liora: loadLiora() };
-  it('K9: Liora semua rumah (4), Aveloria 4 bangunan (+ istana di peta kota)', () => {
-    expect(INTERIORS.filter(d => d.area === 'liora')).toHaveLength(4);
+  it('K9: Liora semua rumah (4 + 3 perluasan R5d), Aveloria 4 bangunan (+ istana di peta kota)', () => {
+    expect(INTERIORS.filter(d => d.area === 'liora')).toHaveLength(7);
     expect(INTERIORS.filter(d => d.area === 'aveloria')).toHaveLength(4);
   });
   it('setiap pintu: titik berdiri bisa dipijak & menghadap atas menarget pintu tersebut', () => {

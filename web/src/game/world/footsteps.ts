@@ -27,6 +27,8 @@ export function surfaceAt(area: string, x: number, y: number): Surface {
   if (area === 'liora') {
     // Jalan setapak utama utara-selatan dan jalur tengah ke bangku Zira = tanah; halaman/ladang = rumput.
     if ((x >= 432 && x <= 528) || (y >= 290 && y <= 376 && x >= 320 && x <= 640)) return 'dirt';
+    // R5d (F9): jalan timur-barat diteruskan ke tepi timur (jembatan papan berbunyi seperti tanah keras) + lorong tepi timur
+    if ((y >= 290 && y <= 376 && x <= 1776) || (x >= 1416 && x <= 1480 && y >= 360 && y <= 1040)) return 'dirt';
     return 'grass';
   }
   if (area === 'forest_1') {

@@ -2,6 +2,7 @@
 // Setiap item: f = nama frame atlas, x,y = titik pijak (tengah-bawah), d = override kedalaman, flip, id, sh:false = tanpa bayangan,
 // sol = [dx,dy,w,h] jejak tabrakan relatif titik pijak (hanya untuk benda dekoratif BARU; bangunan memakai solid lama).
 // Semua benda hanya visual: tidak ada trigger/interaksi yang berubah.
+import { LIO_R5D_ITEMS } from './liora.r5d.mjs';
 
 export const AVELORIA_ATLAS = 'town_aveloria';
 export const LIORA_ATLAS = 'town_liora';
@@ -72,18 +73,7 @@ export const AVELORIA_ITEMS = [
   { f: 'ave_roadsign', x: 608, y: 1352, sol: [-4, -3, 8, 3], id: 'liora_sign' },
 ];
 
-// Cincin pohon/semak di luar area jalan (deterministik; celah di jalan utara-selatan agar jalan ke hutan dan Aveloria terbuka).
-function lioraRing() {
-  let seed = 7;
-  const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
-  const out = [];
-  const kinds = ['lio_fir', 'lio_apple', 'lio_fir', 'lio_bush'];
-  for (let x = 98; x < 870; x += 44 + Math.floor(rnd() * 14)) { if (x > 404 && x < 556) continue; out.push({ f: kinds[Math.floor(rnd() * 3)], x: x + Math.floor(rnd() * 12), y: 88 + Math.floor(rnd() * 6) }); }
-  for (let y = 150; y < 660; y += 56 + Math.floor(rnd() * 16)) { out.push({ f: kinds[Math.floor(rnd() * 3)], x: 60 + Math.floor(rnd() * 22), y }); out.push({ f: kinds[Math.floor(rnd() * 3)], x: 898 + Math.floor(rnd() * 22), y: y + 20 }); }
-  for (let x = 110; x < 860; x += 40 + Math.floor(rnd() * 14)) { if (x > 420 && x < 540) continue; out.push({ f: 'lio_bush', x, y: 684 + Math.floor(rnd() * 8) }); }
-  out.push({ f: 'lio_fir', x: 70, y: 690 }, { f: 'lio_fir', x: 890, y: 694 }, { f: 'lio_fir', x: 30, y: 640 }, { f: 'lio_fir', x: 930, y: 640 });
-  return out;
-}
+// R5d (F9): cincin pohon lama (batas desa 30×22) diganti cincin baru + perluasan di liora.r5d.mjs.
 export const LIORA_ITEMS = [
   // --- rumah ---
   { f: 'lio_house_nw', x: 232, y: 280 }, { f: 'lio_house_ne', x: 728, y: 280 }, { f: 'lio_house_sw', x: 232, y: 512 }, { f: 'lio_house_se', x: 736, y: 512 },
@@ -116,9 +106,8 @@ export const LIORA_ITEMS = [
   { f: 'lio_bush', x: 160, y: 288 }, { f: 'lio_fern', x: 312, y: 296 }, { f: 'lio_fern', x: 646, y: 296 }, { f: 'lio_fern', x: 172, y: 520 },
   // --- gerbang hutan, papan petunjuk, pos penjaga ---
   { f: 'lio_gate', x: 480, y: 132, id: 'gate', sols: [[-46, -6, 8, 6], [38, -6, 8, 6]] },
-  { f: 'lio_signpost', x: 444, y: 646, sol: [-4, -3, 8, 3], id: 'sign_city' },
   { f: 'lio_lantern', x: 396, y: 604, sol: [-5, -4, 10, 4] }, { f: 'lio_barrel', x: 380, y: 598, sol: [-8, -6, 16, 6] },
-  ...lioraRing(),
+  ...LIO_R5D_ITEMS, // R5d (F9): perluasan timur & selatan + cincin pohon baru
 ];
 
 /** Jejak tabrakan tambahan (dekorasi baru) dari item yang memiliki `sol`. */

@@ -91,11 +91,19 @@ export class Chapter2View {
   /** R5b: warga diam yang bekerja (menjemur kain, dua frame). */
   private readonly workers: ResidentSprite[] = [];
   private clock = 0;
+  /** R5d (F9): hewan kandang Liora (frame atlas berganti: ayam mematuk, domba merumput), tiap ekor dengan fase sendiri. */
+  private readonly animals: { img: Phaser.GameObjects.Image; a: string; b: string; period: number; phase: number }[] = [];
   /** R3 sisa (F7): warga Liora beraktivitas. */
   private readonly activities: ActivityResident[] = [];
   constructor(scene: Phaser.Scene, private readonly loaded: LoadedMap, private readonly interactables: Interactable[]) {
     const area = loaded.map.id as 'liora' | 'forest_2';
-    if (area === 'forest_2') drawForest2(scene); else drawChapter2Ground(scene, area);
+    const town = area === 'forest_2' ? (drawForest2(scene), undefined) : drawChapter2Ground(scene, area);
+    if (town) for (const [id, img] of town.byId) {
+      if (!id.startsWith('anim_')) continue;
+      const hen = id.startsWith('anim_hen');
+      const seed = [...id].reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) >>> 0, 7);
+      this.animals.push({ img, a: hen ? 'lio_hen_a' : 'lio_sheep_a', b: hen ? 'lio_hen_b' : 'lio_sheep_b', period: hen ? 900 + (seed % 500) : 2600 + (seed % 1400), phase: seed % 2000 });
+    }
     if (area === 'liora') {
       registerCharacterAnims(scene, 'C07_CH2_EXPLORE', 'c07', scene.cache.json.get('C07_CH2_EXPLORE:meta') as CharacterAnimMeta | undefined, 6);
       this.zira = scene.add.sprite(480, 320, 'C07_CH2_EXPLORE', 0).setOrigin(0.5, 47 / 48).setDepth(320);
@@ -193,6 +201,7 @@ export class Chapter2View {
 
   update(player: { x: number; y: number; facing: Facing }, moving: boolean, delta: number, sprinting = false, busy = false): void {
     this.clock += delta;
+    for (const an of this.animals) { const t = (this.clock + an.phase) % an.period; an.img.setFrame(t < an.period * (an.a === 'lio_hen_a' ? 0.55 : 0.6) ? an.a : an.b); }
     for (const a of this.activities) a.update(delta, busy, player);
     for (const wk of this.workers) { if (busy) wk.move('down', false); else wk.pose(Math.floor(this.clock / 700) % 2 ? 'dry_1' : 'dry_0', true); }
     for (const v of this.villagers) {

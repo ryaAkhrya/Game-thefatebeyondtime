@@ -523,3 +523,47 @@ Sebahasa dengan Bandit Golok A (kepadatan & tekstur Yaric), siluet berbeda. Ditu
 **Belum beres / jujur:** (1) Art bandit/kroco masih draf (GD: "masih jelek"); pose battle = turunan idle (geser/condong), bukan animasi gambar terpisah, jadi serangan terasa "meluncur". (2) Kroco baru & elit di Hutan Lama/Bab II terlalu mudah (percobaan pertama 100%); hanya Hollowling Senja yang terasa elit (92%). Dibiarkan aman karena opsional; bisa dinaikkan di R6. (3) Kepala Bandit cukup panjang (±10 ronde). (4) Derria terima kasih diuji di unit, belum di browser. (5) Ukuran Kumbang/Rubah di battle lebih kecil dari Hollowling (sengaja "sebesar anjing").
 
 **Berikutnya:** R5d (F9 perluasan Liora + art naga Sayap Senja). Catatan R6: naikkan tantangan elit/kroco R5c bila GD ingin; pose battle bandit/kroco masih turunan idle.
+
+---
+
+## R5d — Perluasan Liora (F9) + art naga Sayap Senja (4 Des 2026): `DONE — di-commit & push atas instruksi GD, menunggu review GD`
+
+Instruksi GD (4 Des): "Lanjut R5d, R5 harus selesai semua, gunakan skills, bentuk naga harus bagus banget." Skill **pixel-art** dipanggil sebelum mulai (aturan CLAUDE.md). Jalur concept/image generator **tidak** dipakai (butuh persetujuan GD).
+
+### 1. Naga Sayap Senja (K11) — art baru, di game
+| Item | Hasil | File |
+|---|---|---|
+| Duduk | 3/4 menghadap kiri, 128×104, kaki y=100: leher S, dua tanduk krem melengkung ke belakang, sirip pipi, mata emas, duri tengkuk, sayap setengah terlipat tegak dengan jari sayap + selaput jingga senja berlekuk, sayap jauh di belakang, pelat perut amber bersegmen, ekor melingkar ke depan berujung sirip. **2 frame napas** (dada & sayap naik 1 px), bukan tween | `scripts/world-art/dragon_r5d/sit.py`, `common.py` |
+| Terbang | Samping menghadap kanan, 160×120, **3 frame kepakan** (atas, tengah, bawah; badan naik-turun 2 px), sayap bersiku + jari mengipas + selaput sampai pinggul | `scripts/world-art/dragon_r5d/fly.py` |
+| Pecahan | 12×16, jalur Grid (sprite-text) | `build_frames.py` (SHARD) |
+| Proses | Construct (kit skill) → langkah painterly `paint.py` (tekstur sebahasa Yaric) → sprite-text `src/*.txt`. 1:1, alpha keras. 5 ronde: v1 leher lurus/kepala kecil/sayap layar datar → v2 leher S, sayap berlekuk, duri → v3 bentuk bayangan tangan & kontur kaki → terbang v1 sayap kaku seperti buku → v2 siku + selaput ke pinggul → v3 frame atas tidak lagi kotak | — |
+| Runtime | Spritesheet dimuat BootScene; `placeDragon` memakai animasi napas; saat mendarat naga turun dengan frame terbang (dibalik) lalu duduk; fly-by memakai kepakan **tanpa flip** (art menghadap kanan; dulu pickup terbang ke kanan sambil menghadap kiri). Collision tubuh & posisi pecahan disesuaikan ukuran baru; Yaric berjalan ke sayap (pecahan) bukan ke dada | `world/dragonArt.ts` (ditulis ulang, kode raster R3e dihapus), `scenes/{Boot,World}Scene.ts` |
+
+### 2. Liora diperluas (F9) — 30×22 → **60×45 tile (1920×1440)**
+Desa inti lama **tidak digeser** (koordinat cerita, Zira, ukiran, pintu, warga, save lama tetap). Perluasan:
+- **Timur:** jalan timur-barat diteruskan, **sungai kecil berkelok** (utara→selatan, riak, bibir tanah/batu, alang-alang) dengan **jembatan kayu** (lantai papan dibaking, susur utara/selatan sprite berdepth), kebun apel, **kuil kecil dua ukiran** (batu ukir sungai & tiga bintang, altar), lorong tepi timur, **3 rumah baru bisa dimasuki** (Rumah Pencari Ikan, Rumah Peternak, Rumah Tabib Desa → Liora total **7 rumah**, K9), **kandang** (pagar, palung, jerami, 3 domba merumput + 4 ayam mematuk, frame berganti per ekor).
+- **Selatan:** jalan desa diteruskan ke tepi selatan baru (pintu keluar ke Jalan Barat pindah ke y≈1334; tiba dari Jalan Barat/Terbang di (480,1312)), **ladang gandum + ladang bibit** dengan orang-orangan sawah, kebun sayur, jerami, gerobak, jemuran, **kolam kecil**, rumpun pohon, petak bunga.
+- **Warga baru (F7):** petani gandum (nyangkul), penimba sungai, sepasang warga mengobrol dekat kandang, anak mencari katak keliling kolam. Interaksi flavor: kuil, kandang, orang-orangan sawah. Semua baris **DRAFT_IMPL**.
+- **Art:** ayam/domba/orang-orangan sawah = skill pixel-art jalur Grid (`scripts/town-art/lio-r5d/*.txt`); pagar tegak (ronde 2: v1 terbaca rantai), susur jembatan, alang-alang, kuil = kit proyek (`lio-r5d.mjs`); 3 rumah = varian warna rumah lama (bukan gambar baru). Sungai/jembatan/ladang/kolam dibaking (`lio-ground.mjs` digeneralisasi).
+- **Geometri bersama** visual + tabrakan: `src/game/data/maps/liora.r5d.mjs` (sungai kecuali jembatan, kolam, ladang, rumah).
+
+| File diubah | |
+|---|---|
+| Baru | `data/maps/liora.r5d.{mjs,d.mts}`, `scripts/town-art/lio-r5d.mjs` + `lio-r5d/*.txt`, `scripts/world-art/dragon_r5d/*`, `public/assets/world/dragon/*`, `tests/e2e/r5d-qa.mjs` |
+| Ubah | `data/maps/town.layout.mjs` (cincin pohon lama diganti), `scripts/town-art/{lio-ground,lio-all}.mjs`, `world/{chapter2Maps,Chapter2View,interiors,residentActivities,residentSprites,footsteps,westRoad,dragonArt}.ts`, `story/Chapter2Story.ts`, `scenes/{Boot,World}Scene.ts`, `public-assets.allowlist.json`, aset `town/liora_*` |
+| Tes diperbarui (perubahan disengaja) | `townReach` (struktur R5d masuk geometri dasar; +8 titik wajib terjangkau: titik tiba baru, warga baru, seberang jembatan, kuil, kandang), `revision01-r3c` (Liora 4→7 rumah), `revision01-r3-sisa` (pasangan obrolan boleh >1), e2e `r3-sisa-qa` (warga Liora 6→11) |
+
+### Verifikasi
+- `npm --prefix web run verify` exit 0: tsc 0 error, **82 file / 1760 tes**, build OK, privacy PASS 388 file.
+- Browser: `node web/tests/e2e/r5d-qa.mjs` **10/10** (menyeberang jembatan, sungai menghalangi di luar jembatan, 3 rumah baru dimasuki, kuil tertarget, keluar selatan baru → Jalan Barat → kembali tiba di ujung selatan, 0 error konsol); `r3-qa` **22/22** (termasuk naga mendarat/jinak/Terbang ke Liora); `r3-sisa-qa` **22/22**; `r5-qa` **28/28**; playthrough Bab I–III `r3-playthrough-qa` **57/57** (run pertama 42/43 gagal di audiensi C3 Aveloria Bab III = flaky waktu pemicu; tidak menyentuh kode itu; run ulang lulus).
+- Screenshot dicek: `.dev-cache/test-artifacts/r5d/` (jembatan, kandang, ladang, kolam, kuil, interior), `r3/dragon_{arrive,tamed}.png`.
+- Lembar review GD: `r5/R5D_DRAGON_SHEET.png` (naga di sebelah Yaric untuk skala), `r5/R5D_LIORA_MAP.png` (peta penuh ½×).
+
+### Belum beres / jujur
+1. Naga: pose duduk paling kuat; frame terbang hanya tampil ±1 detik saat fly-by, kaki terlipatnya masih kotak dan frame "bawah" selaputnya agak rata. Tidak ada animasi kepala/ekor terpisah.
+2. Rumah baru = varian warna rumah lama (siluet sama dengan NE/SE/SW).
+3. "Kuil dua ukiran" dibuat sebagai prop baru; dua ukiran cerita (`carving_a/b`) tetap di bangku Zira (tidak dipindah agar alur cerita aman).
+4. Hewan hanya berganti frame di tempat (tidak berkeliaran).
+5. Baris NPC/flavor baru DRAFT_IMPL, belum naskah GD.
+
+**R5 (R5a–R5d) selesai seluruhnya dari sisi implementasi; semua art tetap NEEDS_REVIEW.** Berikutnya: R6 (polish Bab IV, Ending, QA menyeluruh) setelah review GD.

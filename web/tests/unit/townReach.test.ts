@@ -6,6 +6,8 @@ import { AVELORIA_ITEMS, LIORA_ITEMS, decorSolids } from '../../src/game/data/ma
 import { findInteractable, probeRect } from '../../src/game/world/Interaction';
 import { CITY_SPAWN } from '../../src/game/story/aveloriaFlags';
 import { LIORA_SPAWN, RETURN_SPAWN } from '../../src/game/story/chapter2Flags';
+import { fieldSolids, newHouseSolids, pondSolids, riverSolids } from '../../src/game/data/maps/liora.r5d.mjs';
+import { LIORA_FROM_WEST } from '../../src/game/world/westRoad';
 
 // Geometri ASLI sebelum Polish Sprint 2 (disalin dari aveloria.ts/chapter2Maps.ts): dekorasi hanya boleh menambah penghalang kecil.
 const AVE_BASE_SOLIDS: Rect[] = [
@@ -17,6 +19,8 @@ const AVE_BASE_SOLIDS: Rect[] = [
 const LIO_BASE_SOLIDS: Rect[] = [
   { x: 152, y: 160, w: 160, h: 120 }, { x: 648, y: 160, w: 160, h: 120 }, { x: 160, y: 400, w: 144, h: 112 }, { x: 664, y: 408, w: 144, h: 104 },
   { x: 504, y: 304, w: 96, h: 32 }, { x: 344, y: 408, w: 48, h: 32 },
+  // R5d (F9): struktur perluasan (bukan dekorasi): rumah baru, ladang, sungai kecuali jembatan, kolam
+  ...newHouseSolids(), ...fieldSolids(), ...riverSolids(), ...pondSolids(),
 ];
 
 const STEP = 4;
@@ -76,7 +80,9 @@ const aveNpcFeet: [number, number][] = ([...CITY_NPCS.map(n => [n.x, n.y] as [nu
   .filter(([x, y]) => !(x === 912 && y === 776)); // Azie berdiri di teras arsip (di dalam solid lama), bukan titik pijak pemain
 checkMap('Aveloria', buildAveloria(), loadAveloria().collision, AVE_BASE_SOLIDS, AVELORIA_ITEMS, [CITY_SPAWN, { x: 640, y: 1312 }, { x: 648, y: 552 }], aveNpcFeet);
 checkMap('Liora', buildLiora(), loadLiora().collision, LIO_BASE_SOLIDS, LIORA_ITEMS, [LIORA_SPAWN, { x: 480, y: 160 }, RETURN_SPAWN].filter((_, i) => i < 2),
-  [[480, 320], [428, 584], [348, 464], [480, 112], [480, 640]]);
+  [[480, 320], [428, 584], [348, 464], [480, 112], [480, 640],
+    // R5d (F9): titik tiba dari Jalan Barat/Terbang, warga baru, seberang jembatan, depan kuil & kandang
+    [LIORA_FROM_WEST.x, LIORA_FROM_WEST.y], [300, 956], [1214, 568], [1500, 560], [1528, 560], [1448, 600], [982, 556], [1648, 880]]);
 
 describe('item art', () => {
   it('semua frame yang dipakai layout ada di atlas yang dibangkitkan', async () => {

@@ -3,7 +3,7 @@ import type { Rect } from './Collision';
 /**
  * R3c (F8, K9): interior rumah. MURNI (tanpa Phaser): data ruangan + pintu luar. Ruangan dibuka sebagai overlay
  * (InteriorScene) di atas dunia yang di-pause; keluar = kembali tepat di depan pintu. Save tidak berubah (posisi tetap di luar).
- * K9: Liora semua rumah (4), Aveloria 4 bangunan (2 rumah warga, penginapan, arsip) + istana (ruang audiensi yang sudah ada).
+ * K9: Liora semua rumah (4 + 3 perluasan R5d = 7), Aveloria 4 bangunan (2 rumah warga, penginapan, arsip) + istana (ruang audiensi yang sudah ada).
  * Bangunan lain diberi kalimat "Hmm, pemiliknya lagi nggak ada." Semua baris DRAFT_IMPL; naskah final R4.
  */
 export const ROOM_W = 416;
@@ -82,6 +82,17 @@ export const INTERIORS: readonly InteriorDef[] = [
   { id: 'lio_house_se', name: 'Rumah Keluarga Penebang', area: 'liora', style: 'wood', door: { x: 736, y: 512 },
     furniture: [...home(L), { f: 'lio_woodpile', atlas: L, x: 92, y: 236, solid: [50, 14] }],
     npcs: [{ id: 'kid', x: 300, y: 214, coat: 0x9a6a4a, task: 'drying', label: 'Anak penebang', lines: ['Kakak dari Aveloria? Katanya di sana ada lonceng yang bunyinya dua kali!', 'Ayah bilang jangan main ke tebing di jalan barat. Katanya ada yang besar tinggal di sana…'] }] },
+  // R5d (F9): rumah baru di perluasan timur (seberang jembatan). Baris DRAFT_IMPL.
+  { id: 'lio_house_river', name: 'Rumah Pencari Ikan', area: 'liora', style: 'wood', door: { x: 1592, y: 280 },
+    furniture: [...home(L), { f: 'lio_barrel_water', atlas: L, x: 92, y: 236, solid: [22, 12], inspect: 'Tong berisi air sungai. Dua ekor ikan kecil berenang berputar-putar, menunggu jadi makan malam.' }],
+    npcs: [{ id: 'fisher', x: 300, y: 214, coat: 0x4f6f78, task: 'watch', label: 'Pencari ikan', lines: ['Sungai ini biasanya tenang. Tapi akhir-akhir ini arusnya kadang berbalik sebentar, lalu normal lagi. Aneh, kan?', 'Kalau mau lihat ikan, berdiri saja di jembatan pagi-pagi. Mereka suka bayangan papannya.'] }] },
+  { id: 'lio_house_herder', name: 'Rumah Peternak', area: 'liora', style: 'wood', door: { x: 1680, y: 624 },
+    furniture: [...home(L), { f: 'lio_hay', atlas: L, x: 300, y: 236, solid: [42, 14], inspect: 'Jerami kering untuk alas domba. Baunya seperti matahari sore.' }],
+    npcs: [{ id: 'herder', x: 150, y: 214, coat: 0x8a7a5a, task: 'watch', label: 'Peternak', lines: ['Domba-dombaku gelisah tiap senja. Mereka menatap ke arah tebing di jalan barat, semuanya bareng.', 'Ayam-ayam itu bebas keliling, jadi hati-hati melangkah. Yang paling gendut namanya Ratu. Jangan bilang siapa-siapa.'] }] },
+  { id: 'lio_house_healer', name: 'Rumah Tabib Desa', area: 'liora', style: 'wood', door: { x: 1576, y: 1000 },
+    furniture: [...home(L).map(f => f.f === PROC.hearth ? { ...f, inspect: 'Panci kecil berisi rebusan daun. Pahitnya tercium sampai ke pintu.' } : f),
+      { f: 'lio_rack_a', atlas: L, x: 300, y: 236, solid: [58, 14], inspect: 'Ikatan daun dan akar yang dijemur terbalik. Tiap ikat diberi tali warna berbeda.' }],
+    npcs: [{ id: 'healer', x: 150, y: 214, coat: 0x6a7a6a, task: 'sort', label: 'Tabib desa', lines: ['Luka dari hutan utara sembuhnya lambat, seolah lukanya lupa harus menutup. Bawa ramuan kalau ke sana.', 'Zira? Dia datang tiap bulan untuk minyak kayu. Katanya biar ukirannya tidak retak. Aku curiga itu cuma alasan buat ngobrol.'] }] },
 ];
 
 export const interiorById = (id: string): InteriorDef | undefined => INTERIORS.find(r => r.id === id);

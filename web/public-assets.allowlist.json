@@ -913,15 +913,15 @@
   },
   {
     "path": "assets/environment/town/liora_atlas.json",
-    "sha256": "2b707d068960d10bfab7feae2045f55dfc786c3867dc9515ba11ad58337c3ec1"
+    "sha256": "d4556c3bdc388b9988ab36548394bac1576ee79ab95206e31339be7d7069d8ad"
   },
   {
     "path": "assets/environment/town/liora_atlas.png",
-    "sha256": "fa2d03fe9ec59af88cdd83b780b67bd1afcca6e3d11aabc1f77dea0b8cc29746"
+    "sha256": "19734e9c1fa467fab434a68dfa5e35e51b17301cefd871a07bed28820a6924c6"
   },
   {
     "path": "assets/environment/town/liora_ground.png",
-    "sha256": "ad5f22935be64f270e299e7e7c49416aacc176d9e75bc03723af31b9295e3f8b"
+    "sha256": "5467596a22740f7d51f5bae71117956b76412cd387b4e0cebb27d2aad55de9f0"
   },
   {
     "path": "assets/environment/town/town_c4_atlas.json",
@@ -1478,6 +1478,18 @@
   {
     "path": "assets/vfx/vfx_velthia.png",
     "sha256": "4494eae47eff1f18cbd54faf3ee1f81315355656a3f8614949d2c2891c91967f"
+  },
+  {
+    "path": "assets/world/dragon/sayap_senja_fly.png",
+    "sha256": "6a88a8327d37dd0047bf0a4706c89b87a4a1b3d703d8d6d2951baebde2940590"
+  },
+  {
+    "path": "assets/world/dragon/sayap_senja_shard.png",
+    "sha256": "409902c1e2f0f9476b804c2924c08907112e2ca166ffb98207068c2325158df1"
+  },
+  {
+    "path": "assets/world/dragon/sayap_senja_sit.png",
+    "sha256": "d84e75ef1e11d37e236189b79b0dce12f9231c48fef9f3706156e3c91b26b128"
   },
   {
     "path": "legal/fonts.txt",

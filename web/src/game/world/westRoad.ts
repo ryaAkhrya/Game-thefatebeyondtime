@@ -15,7 +15,8 @@ export const WEST_FROM_AVELORIA = { x: 1868, y: 560, facing: 'left' } as const;
 export const WEST_FROM_LIORA = { x: 52, y: 472, facing: 'right' } as const;
 /** Titik tiba di kota/desa saat datang dari Jalan Barat. */
 export const AVELORIA_FROM_WEST = { x: 640, y: 1320, facing: 'up' } as const;
-export const LIORA_FROM_WEST = { x: 480, y: 616, facing: 'up' } as const;
+/** R5d (F9): Liora diperluas ke selatan → tiba di ujung selatan jalan desa yang baru. */
+export const LIORA_FROM_WEST = { x: 480, y: 1312, facing: 'up' } as const;
 export const WEST_CHEST = { x: 600, y: 884 } as const;
 export const CLIFF_SPOT = { x: 1008, y: 132 } as const;
 /** R3 sisa (F3): pos istirahat — api unggun di pelataran tanah kecil utara jalan, di antara zona rumput barat & selatan. */

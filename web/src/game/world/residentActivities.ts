@@ -50,6 +50,18 @@ export const ACTIVITY_RESIDENTS: Readonly<Record<'aveloria' | 'liora', readonly 
     { id: 'liora_child_b', kind: 'child', x: 648, y: 450, coat: 0xa8704a, role: 'Anak desa',
       route: { id: 'liora_child_b', pts: [[648, 450], [500, 450], [500, 420], [648, 420]], speed: 46, pauseMs: 250 },
       lines: ['Aku nggak mau jadi monster terus!'] },
+    // R5d (F9): warga di perluasan timur & selatan (DRAFT_IMPL)
+    { id: 'liora_wheat', kind: 'hoe', x: 300, y: 956, coat: 0x8a7448, flip: true, role: 'Petani gandum', phaseMs: 650,
+      lines: ['Gandum tahun ini tumbuh miring ke utara, semuanya. Orang-orangan sawahku sampai kalah pamor.'] },
+    { id: 'liora_river', kind: 'draw', x: 1214, y: 568, coat: 0x5a6e80, role: 'Penimba sungai', phaseMs: 300,
+      lines: ['Air sumur buat minum, air sungai buat kebun. Kata nenekku, jangan pernah dibalik.'] },
+    { id: 'liora_pen_a', kind: 'chat', x: 1500, y: 560, coat: 0x7c6a52, partner: 'liora_pen_b', lead: true, role: 'Warga desa',
+      lines: ['Domba si peternak kabur lagi kemarin. Ketemu di jembatan, bengong lihat air.'] },
+    { id: 'liora_pen_b', kind: 'chat', x: 1528, y: 560, coat: 0x6a6f84, flip: true, partner: 'liora_pen_a', role: 'Warga desa',
+      lines: ['Domba juga butuh liburan, tahu.'] },
+    { id: 'liora_child_c', kind: 'child', x: 740, y: 1096, coat: 0x7a8a4a, role: 'Anak desa',
+      route: { id: 'liora_child_c', pts: [[740, 1096], [980, 1096], [980, 1240], [740, 1240]], speed: 44, pauseMs: 400 },
+      lines: ['Aku lagi cari katak paling besar di kolam. Kemarin ada yang segede kepalan tangan!'] },
   ],
 };
 export const ACTIVITY_IDS: Readonly<Record<'aveloria' | 'liora', readonly string[]>> = {
