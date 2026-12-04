@@ -623,3 +623,29 @@ Rencana kerja:
 | Tes | `revision01-r6.test.ts` +4 tes U1–U3; `aveloria-c4-story` mengharapkan skrip papan R6 (perubahan disengaja) | `tests/unit/*` |
 
 **Verifikasi akhir:** `verify` exit 0 — tsc 0 error, **84 file / 1775 tes**, build OK, privacy PASS 388 file. Browser `START=c4` (naga + bandit) **36/36 PASS**: R6-U1-01..04 diputar lalu terbang pulang, R6-U2-01, R6-U3-01, 0 softlock, 0 error konsol.
+
+---
+
+## Pasca-R6 — Analisis feedback GD (4 Des 2026, belum ada perubahan kode)
+
+Feedback GD: ending "hilang"/error lewat Mode Developer; adegan jalan modern (tepi sungai) jelek, karakter & animasi jalan harus proper; nilai keseluruhan 7/10; world belum siap (pixel jelek, terasa tempelan); NPC tidak konsisten/kurang serius; Varlgrim battle blur & jelek; Velthia battle terlihat gendut, tidak sesuai dialog/potret; tiap battle perlu animasi serang bervariasi dan tidak terlalu cepat (musuh & party).
+
+Temuan teknis (diuji headless, dev server lokal):
+1. **Bug ending via F9 terkonfirmasi.** Preset `jump:ending` (`systems/DevMode.ts`) menjalankan state `era → complete` tanpa softlock, tetapi **render beku di satu bingkai tebing gelap** sepanjang semua beat (adegan sungai, pusaka, arsip tidak pernah tampil). Lompat dari dalam World memicu `TypeError: Cannot read properties of null (reading 'drawImage')` (Frame.updateUVs: tekstur canvas sudah dihancurkan). Playthrough normal (`r6-full-playthrough-qa`, `r6_ending_sheet.png`) tampil benar, jadi masalahnya ada di jalur Mode Developer → EndingScene (penghentian scene/tekstur di `DevMenuScene.ts:195`).
+2. Adegan `walk` modern: dua siluet hitam polos, tanpa animasi jalan berarti (`ending/EndingArt.ts`).
+3. Varlgrim battle `B04_BATTLE_V1` (176 px tinggi) diturunkan dari lukisan turnaround (`C04_TURNAROUND_SIDE.png`), bukan digambar 1:1, sehingga terlihat blur.
+4. Velthia battle `C02_BATTLE_V3` diambil dari panel **depan** papan kostum lalu dipakai sebagai pose samping, jadi siluet gaun melebar dan tampak gendut.
+5. Permintaan GD melampaui K1 ("tanpa redraw cast penuh"): Varlgrim, NPC, dan karakter modern butuh gambar ulang. Perlu keputusan GD untuk merevisi K1.
+
+Usulan: 4 phase tambahan (R7–R10), dengan detail di jawaban sesi ini. Menunggu keputusan GD.
+
+### Keputusan GD (4 Des 2026): "setuju, K1 dicabut"
+- **K1 dicabut.** Redraw cast dan NPC kini diizinkan. Yaric tetap jadi patokan ukuran, outline, dan palet. Semua aset baru tetap NEEDS_REVIEW dan dicatat di `ASSET_INDEX.md`. Larangan menjalankan `web/scripts/author-nambo-pilot.py` tetap berlaku (pilot lama ditolak).
+- **Phase revisi tambahan disetujui: 4 phase (R7–R10), R10 boleh dipecah R10a/R10b → total 4–5 sesi kerja.** Urutan:
+
+| Phase | Isi | Status |
+|---|---|---|
+| **R7 Ending** | Perbaiki bug ending lewat Mode Developer (render beku + `drawImage` null); adegan jalan modern tepi sungai digambar ulang dengan dua karakter modern proper + animasi jalan 4–6 frame; rapikan adegan tebing & epilog | BERIKUTNYA |
+| **R8 Battle art & animasi** | Varlgrim battle digambar ulang 1:1 tanpa blur; Velthia battle dari pose samping, ramping sesuai potret/dialog; animasi serang ancang-ancang → kena → kembali untuk semua aktor; tiap musuh beberapa variasi serangan; tempo battle diperlambat | Belum mulai |
+| **R9 NPC & pendukung** | Standar NPC tunggal (tinggi, outline, palet, jalan) lalu redraw semua warga Aveloria/Liora, pedagang, penjaga | Belum mulai |
+| **R10 World art pass** | Tileset hutan, Aveloria, Liora, Jalan Barat, interior, benteng disatukan bahasa visualnya + QA playthrough penuh (boleh R10a/R10b) | Belum mulai |
