@@ -528,6 +528,8 @@ Sebahasa dengan Bandit Golok A (kepadatan & tekstur Yaric), siluet berbeda. Ditu
 
 ## R5d — Perluasan Liora (F9) + art naga Sayap Senja (4 Des 2026): `DONE — di-commit & push atas instruksi GD, menunggu review GD`
 
+Commit: `aaf3670` (origin/main).
+
 Instruksi GD (4 Des): "Lanjut R5d, R5 harus selesai semua, gunakan skills, bentuk naga harus bagus banget." Skill **pixel-art** dipanggil sebelum mulai (aturan CLAUDE.md). Jalur concept/image generator **tidak** dipakai (butuh persetujuan GD).
 
 ### 1. Naga Sayap Senja (K11) — art baru, di game
