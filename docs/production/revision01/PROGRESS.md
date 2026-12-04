@@ -572,7 +572,7 @@ Desa inti lama **tidak digeser** (koordinat cerita, Zira, ukiran, pintu, warga, 
 
 ---
 
-## R6 — Polish Bab IV, Ending & QA Menyeluruh (mulai 4 Des 2026): `DONE — U1–U3 disetujui & diimplementasikan; di-commit & push atas instruksi GD (4 Des)`
+## R6 — Polish Bab IV, Ending & QA Menyeluruh (mulai 4 Des 2026): `DONE — U1–U3 disetujui & diimplementasikan; di-commit & push atas instruksi GD (14faf62, 4 Des)`
 
 **Keputusan GD (4 Des):** naga Sayap Senja & perluasan Liora R5d **disetujui**. Instruksi: "eksekusi R6 keseluruhan".
 
