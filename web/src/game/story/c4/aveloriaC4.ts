@@ -1,6 +1,6 @@
 import { C4_RETURN_AVELORIA } from '../../dialogue/chapter4';
 import {
-  C4_AVE_AZIE, C4_AVE_BELL, C4_AVE_DERRRIA, C4_AVE_FENCE_SIGN, C4_AVE_GUARD, C4_AVE_PORTER, C4_AVE_RES_A, C4_AVE_RES_B, C4_AVE_RES_C, C4_AVE_ROSTER_CLOSE,
+  C4_AVE_AZIE, C4_AVE_BELL, C4_AVE_DERRRIA, C4_AVE_FENCE_SIGN, C4_AVE_GUARD, C4_AVE_PORTER, C4_AVE_RES_A, C4_AVE_RES_B, C4_AVE_RES_C,
   C4_AVE_SIGN, C4_AVE_TALRIC, C4_AVE_TALRIC_AFTER, C4_AVE_VELTHIA_AFTER, C4_AVE_VELTHIA_CLOSE, C4_AVE_VENDOR,
 } from '../../dialogue/chapter4.aveloria';
 import type { DialogueScript } from '../../dialogue/types';
@@ -8,6 +8,10 @@ import type { GameState } from '../../systems/GameState';
 import type { StoryAction } from '../Chapter1Story';
 import { C4 } from '../chapter4Flags';
 import { AVELORIA_C4_IDS } from '../../world/aveloriaC4';
+import { R6_AVE_DERRIA_BANDIT, R6_AVE_ROSTER } from '../../dialogue/r6Lines';
+
+/** R5c: event bandit Jalan Barat selesai (lihat rpg/derrria.ts). */
+const BANDIT_DONE = 'r5c.bandit_done';
 
 /**
  * Aveloria sesudah menara tua runtuh (Chapter IV, C4-07 "Kembali kepada rakyat"). MURNI (tanpa Phaser).
@@ -56,11 +60,12 @@ export class AveloriaC4Story {
     if (id === ids.velthia) return this.has(C4.complete) ? [{ type: 'dialogue', script: C4_AVE_VELTHIA_AFTER }] : this.close(C4_AVE_VELTHIA_CLOSE);
     if (id === ids.roster) {
       if (!this.has(C4.returnSeen)) return this.toast('Temui Talric, Azie, dan Velthia lebih dulu.');
-      return this.has(C4.complete) ? [{ type: 'dialogue', script: C4_AVE_ROSTER_CLOSE }] : this.close(C4_AVE_ROSTER_CLOSE);
+      // R6 (U3): catatan Zira di pojok papan
+      return this.has(C4.complete) ? [{ type: 'dialogue', script: R6_AVE_ROSTER }] : this.close(R6_AVE_ROSTER);
     }
     if (id === ids.talric) return [{ type: 'dialogue', script: this.has(C4.complete) ? C4_AVE_TALRIC_AFTER : C4_AVE_TALRIC }];
     if (id === ids.azie) return [{ type: 'dialogue', script: C4_AVE_AZIE }];
-    if (id === ids.derrria) return [{ type: 'dialogue', script: C4_AVE_DERRRIA }];
+    if (id === ids.derrria) return [{ type: 'dialogue', script: this.has(BANDIT_DONE) ? R6_AVE_DERRIA_BANDIT : C4_AVE_DERRRIA }]; // R6 (U2)
     const resident = RESIDENT_LINES[id];
     if (resident) return [{ type: 'dialogue', script: resident }];
     if (id === ids.bell) return [{ type: 'dialogue', script: C4_AVE_BELL }];

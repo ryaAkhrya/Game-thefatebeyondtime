@@ -1336,7 +1336,7 @@ export class BattleScene extends Phaser.Scene {
 
   debugState(): Record<string, unknown> {
     return { ...this.session.engine.snapshot(), encounter: this.encounter, locked: this.locked, phase: this.phase, menu: this.panel.mode,
-      sprites: Object.fromEntries(Object.entries(this.sprites).map(([id, s]) => [id, { x: s.x, y: s.y, footY: s.y + (1 - s.originY) * this.meta(id).frame_size[1] - 1, frame: s.frame.name, originX: s.originX, originY: s.originY, alpha: s.alpha }])),
+      sprites: Object.fromEntries(Object.entries(this.sprites).map(([id, s]) => [id, { x: s.x, y: s.y, footY: s.y + (1 - s.originY) * this.meta(id).frame_size[1] - 1, groundY: this.groundY[id], frame: s.frame.name, originX: s.originX, originY: s.originY, alpha: s.alpha }])),
       enemyShadow: { x: this.enemyShadow.x, alpha: this.enemyShadow.alpha },
       vfx: { visible: this.vfx.visible, frame: this.vfx.frame.name }, history: this.history.slice(-150),
       fx: { active: this.fx.active(), running: this.fx.running(), played: this.fxLog.slice(-40) }, telegraphed: this.telegraphed,

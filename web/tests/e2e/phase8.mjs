@@ -88,6 +88,8 @@ async function perform(page, kind, id, target) {
   if (kind === 'attack') { await selectMenu(page, 'attack'); await press(page, 'Enter'); }
   else if (kind === 'defend') { await selectMenu(page, 'defend'); await press(page, 'Enter'); }
   else if (kind === 'aegis') { await selectMenu(page, 'velthia_aegis'); await press(page, 'Enter'); }
+  else if (kind === 'gema') { await selectMenu(page, 'gema_takdir'); await press(page, 'Enter'); }
+  else if (kind === 'self') { await selectMenu(page, 'skill'); await press(page, 'Enter'); await selectMenu(page, id); await press(page, 'Enter'); }
   else if (kind === 'potion') { await selectMenu(page, 'item'); await press(page, 'Enter'); await selectMenu(page, 'potion'); await press(page, 'Enter'); }
   else { await selectMenu(page, 'skill'); await press(page, 'Enter'); await selectMenu(page, id); await press(page, 'Enter'); }
   if (await page.evaluate(() => window.__tfbt.battle()?.menu === 'target')) { await selectMenu(page, target); await press(page, 'Enter'); }
@@ -112,6 +114,7 @@ function decide(b, opts = {}) {
   if (actor.id === 'C02') {
     const skills = actor.skills ?? [];
     if (windowIntent && ag && !ag.covered && skills.includes('velthia_aegis') && !opts.skipAegis) return ['aegis'];
+    if ((actor.gema ?? 0) >= 100 && !stall && !windowIntent) return ['gema'];
     const down = b.actors.find(a => a.side === 'player' && a.hp <= 0);
     if (down && potions > 0 && b.revivePotion) return ['potion', null, down.id];
     if (stall) return ['defend'];
@@ -127,7 +130,13 @@ function decide(b, opts = {}) {
   if (frac(actor) < 0.3 && potions > 0) return ['potion', null, actor.id];
   if (v && v.hp > 0 && frac(v) < 0.3 && v.mp < 4 && potions > 0) return ['potion', null, 'C02'];
   if (mark && mark.id === actor.id && !windowIntent) return ['defend'];
-  if (actor.mp >= 4 && (actor.skills ?? []).includes('ground_slam')) return ['skill', 'ground_slam', focus];
+  // R6 re-baseline: pemain wajar sesudah R2 memakai Gema Takdir dan jurus aktif (selaras tests/unit/revision01-r6-balance.test.ts)
+  const ys = actor.skills ?? [];
+  const bossFoe = foes.find(a => a.id === 'C04');
+  if ((actor.gema ?? 0) >= 100 && !stall) return ['gema', null, (bossFoe ?? foes[0]).id];
+  if (bossFoe && !has(bossFoe, 'def_down') && actor.mp >= 6 && ys.includes('pecah_zirah')) return ['skill', 'pecah_zirah', bossFoe.id];
+  if (actor.mp >= 10 && ys.includes('tebas_kembar')) return ['skill', 'tebas_kembar', focus];
+  if (actor.mp >= 4 && ys.includes('ground_slam')) return ['skill', 'ground_slam', focus];
   return ['attack', null, focus];
 }
 async function fight(page, { limit = 120, watch, ...opts } = {}) {
@@ -153,7 +162,12 @@ async function winBattle(page, label, opts = {}) {
 }
 /** Lanjutkan dari kartu hasil, tunggu dunia, lalu mainkan dialog pasca-battle (mis. uji Perlindungan, C4-03). Mengembalikan baris dialog. */
 async function finishBattle(page) {
-  await press(page, 'Enter');
+  // R6 re-baseline: struk MENANG R2b punya beberapa langkah (EXP, naik level, Jurus Baru) — tekan Enter sampai dunia kembali.
+  for (let i = 0; i < 40; i++) {
+    const sc = await scenes(page);
+    if (sc.includes('WorldScene') && !sc.includes('BattleScene')) break;
+    await press(page, 'Enter'); await page.waitForTimeout(300);
+  }
   await page.waitForFunction(() => window.__tfbt.activeScenes().includes('WorldScene') && window.__tfbt.transition()?.mode === 'open', null, { timeout: 15000 });
   return talk(page);
 }
@@ -326,7 +340,7 @@ try {
         const doors = (await world(page)).view3?.doors;
         check(`${tag}: Pintu Heart terbuka sesudah checkpoint (lentera Serambi), tidak sebelumnya`, doors?.heart === true || doors?.heart === 'open' || flagOf(await state(page), 'checkpoint.c4_before_varlgrim'), JSON.stringify(doors));
       } else { await page.evaluate(() => window.__tfbt.qa.chapter4('boss')); await waitWorld(page); }
-      if (full) { const bd = await page.evaluate(() => window.__tfbt.qa.build()); check(`${tag}: pemain memakai zirah Benteng dan membelanjakan poin jurus (aksi RPG asli)`, bd.C01.equipment.armor === 'warden_plate' && bd.C02.equipment.armor === 'keeper_robe' && bd.C01.skills.length > 1 && bd.C02.skills.length > 5, JSON.stringify(bd)); }
+      if (full) { const bd = await page.evaluate(() => window.__tfbt.qa.build()); check(`${tag}: pemain memakai zirah Benteng; jurus aktif maks 3 (K8, poin jurus dihapus)`, bd.C01.equipment.armor === 'warden_plate' && bd.C02.equipment.armor === 'keeper_robe' && bd.C01.moves.length >= 1 && bd.C01.moves.length <= 3 && bd.C02.moves.length >= 1 && bd.C02.moves.length <= 3, JSON.stringify(bd)); }
       const pre = await state(page);
       check(`${tag}: pra-boss: checkpoint, Perlindungan terbuka, party Yaric+Velthia`, flagOf(pre, 'checkpoint.c4_before_varlgrim') && flagOf(pre, 'c4.aegis_learned') && pre.party.join() === 'C01,C02');
       // Pada jalur singkat adegan dunia baru dimuat ulang oleh pintasan QA; teleport yang bertabrakan dengan pemuatan dapat tertimpa, jadi ulangi bila pemicu belum menyala.
@@ -349,7 +363,7 @@ try {
       const b0 = await battle(page);
       check(`${tag}: Varlgrim (C04) terlihat pada frame render (piksel nyata)`, (await vis(page, 'C04')).ratio > 0.1);
       check(`${tag}: Velthia dan Yaric terlihat`, (await vis(page, 'C02')).ratio > 0.08 && (await vis(page, 'C01')).ratio > 0.08);
-      check(`${tag}: boss berdiri di garis tanah yang sama dengan Yaric dan kaki tidak melayang`, Math.abs(b0.sprites.C04.footY - b0.sprites.C01.footY) <= 2);
+      check(`${tag}: boss berdiri di garis tanah yang sama dengan Yaric dan kaki tidak melayang`, Math.abs((b0.sprites.C04.groundY ?? b0.sprites.C04.footY) - (b0.sprites.C01.groundY ?? b0.sprites.C01.footY)) <= 2);
       check(`${tag}: Velthia punya Perlindungan dan muatan penuh`, b0.actors.find(a => a.id === 'C02').skills.includes('velthia_aegis') && b0.actors.find(a => a.id === 'C02').aegis === 1);
       await shot(page, 'varlgrim_intro');
       await layoutOK(page, `${tag}: layout battle Varlgrim rapi`);

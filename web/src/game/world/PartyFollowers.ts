@@ -1,6 +1,6 @@
 import type Phaser from 'phaser';
 import { playState, registerCharacterAnims, registerSitAnim, type CharacterAnimMeta } from './CharacterAnims';
-import { FollowTrail, facingFrom, type Facing4 } from './followTrail';
+import { FollowTrail, facingFrom, type Facing4, keepGap } from './followTrail';
 import { SPRINT_SPEED } from './movement';
 import { RunDust } from './runDust';
 
@@ -75,8 +75,8 @@ export class PartyFollowers {
     this.trail.push(player.x, player.y);
     const maxStep = SPRINT_SPEED * 1.15 * (deltaMs / 1000);
     this.list.forEach((f, k) => {
-      const target = this.trail.sample(FOLLOW_SPACING * (k + 1));
       const s = f.sprite;
+      const target = keepGap(s, this.trail.sample(FOLLOW_SPACING * (k + 1)), player);
       let dx = target.x - s.x, dy = target.y - s.y;
       const dist = Math.hypot(dx, dy);
       if (dist > SNAP_DIST) { this.snap(player); return; }

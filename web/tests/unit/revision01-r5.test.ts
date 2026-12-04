@@ -84,11 +84,13 @@ describe('R5b B7 — Velthia battle V3 berkepadatan piksel asli', () => {
     for (const k of ['cast', 'heal', 'shield', 'summon']) expect(meta.frames[k], k).toBeDefined();
     expect(meta.frames.attack.rect).toEqual(meta.frames.cast.rect);
     const colors = new Set<number>();
+    let softAlpha = 0; // R6: hitung dulu lalu satu assert (expect per piksel terlalu lambat, sempat timeout 5 s saat CPU sibuk)
     for (let i = 0; i < png.data.length; i += 4) {
       const a = png.data[i + 3]!;
-      expect([0, 255]).toContain(a);
+      if (a !== 0 && a !== 255) softAlpha++;
       if (a) colors.add((png.data[i]! << 16) | (png.data[i + 1]! << 8) | png.data[i + 2]!);
     }
+    expect(softAlpha, 'piksel alpha tidak keras').toBe(0);
     expect(colors.size).toBeLessThanOrEqual(32);
   });
 

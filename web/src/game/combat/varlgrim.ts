@@ -6,8 +6,9 @@ import type { VarlgrimCommand } from '../story/chapter4Flags';
  * Semua angka DRAFT, disetel lewat simulasi (tests/unit/varlgrim-balance.test.ts). Dokumen: docs/production/VARLGRIM_BOSS_DESIGN.md.
  * Modul ini murni data dan fungsi pola; BattleEngine mengeksekusi efeknya.
  */
-/** R2: dinaikkan dari HP 1150 / ATK 50 / MAG 44 karena pasif lama kini dilebur ke stat pemain (P3); disetel ulang lewat tests/unit/varlgrim-balance.test.ts. DRAFT. */
-export const VARLGRIM_STATS: Stats = { HP: 1240, MP: 0, ATK: 58, DEF: 16, MAG: 48, MDEF: 12, SPD: 8 };
+/** R2: dinaikkan dari HP 1150 / ATK 50 / MAG 44 karena pasif lama kini dilebur ke stat pemain (P3). R6: HP 1240 → 1120 (simulasi state asli
+ *  `revision01-r6-balance.test.ts`: percobaan pertama 55% → ±81%, ±24 → ±21 ronde). DRAFT. */
+export const VARLGRIM_STATS: Stats = { HP: 1120, MP: 0, ATK: 58, DEF: 16, MAG: 48, MDEF: 12, SPD: 8 };
 
 export const VARLGRIM = {
   /** Fase 2 di HP <= 66%, fase 3 di HP <= 35% (dievaluasi hanya di luar jeda telegraf). */

@@ -301,7 +301,7 @@ function boot(): void {
          * Bab IV (hanya QA, build produksi publik tidak memuat hook ini): menyusun save Bab III selesai dengan hadiah nyata lalu maju ke tahap.
          * start | trial | checkpoint | boss | heart | echo | return. `battle` langsung membuka battle; `opts.hp/mp` mengubah vitals.
          */
-        chapter4: (stage: 'c3end' | 'start' | 'trial' | 'checkpoint' | 'boss' | 'heart' | 'echo' | 'return' | 'camp' | 'complete', battle?: EncounterId, opts?: { hp?: Partial<Record<'C01' | 'C02', number>>; mp?: Partial<Record<'C01' | 'C02', number>>; endingPreview?: boolean }) => {
+        chapter4: (stage: 'c3end' | 'start' | 'trial' | 'checkpoint' | 'boss' | 'heart' | 'echo' | 'return' | 'camp' | 'complete', battle?: EncounterId, opts?: { hp?: Partial<Record<'C01' | 'C02', number>>; mp?: Partial<Record<'C01' | 'C02', number>>; endingPreview?: boolean; dragon?: boolean; bandit?: boolean }) => {
           services.checkpoints.reset();
           let d: GameStateData = applyReward(applyReward(services.gameState.startNewGame(), HOLLOWLING_REWARD).data, MOURNFANG_REWARD).data;
           d.chapter = 'II'; d.area = 'forest_2';
@@ -315,6 +315,8 @@ function boot(): void {
           for (const f of [C3.templeFight1, C3.templeFight2, C3.chronolith, C3.chronolithOutroSeen, C3.hiddenName, C3.promise, C3.complete]) d.flags[f] = true;
           d = applyReward(d, CHRONOLITH_REWARD).data;
           d.items.potion = 3;
+          if (opts?.dragon) d.flags['r3.dragon_tamed'] = true; // R6 QA: naga Bab II sudah dijinakkan (U1)
+          if (opts?.bandit) d.flags['r5c.bandit_done'] = true; // R6 QA: event bandit Bab II selesai (U2)
           d.area = 'temple'; d.position = { ...TEMPLE_BATTLE_RETURN.chronolith };
           if (stage === 'c3end') { services.gameState.load(d); game.scene.getScene('TitleScene').scene.start('WorldScene'); return; }
           d = enterChapter4(d); d.position = { ...FORTRESS_SPAWN };

@@ -18,6 +18,8 @@ import {
   FortressPuzzleSession, RIFT_SEGMENTS, anchorTouch, isAnchorId, isSealId, riftSolved, sealActivate, sealsSolved, type RiftBits,
 } from '../../world/fortressPuzzle';
 import { MOVE_REMINDER_ID, moveReminderActions } from '../moveReminderStory';
+import { R6_RETURN_DRAGON } from '../../dialogue/r6Lines';
+import { DRAGON_TAMED } from '../../world/flight';
 
 /**
  * Nama op `{type:'c4'}` yang dipahami FortressView (lihat docs/production/sprint4/F.md). `to_aveloria` ditangani WorldScene (lead).
@@ -106,7 +108,9 @@ export class FortressStory {
       case MOVE_REMINDER_ID: return moveReminderActions(this.state.snapshot()!, 'fortress');
       case 'courier_b': return [talk(C4_REPORT_B), flag(C4.reportB)];
       case 'outer_gate':
-        return this.has(C4.creatorReveal) ? [talk(C4_RETURN_GATE), c4('to_aveloria')] : [talk(F_OUTER_GATE)];
+        if (!this.has(C4.creatorReveal)) return [talk(F_OUTER_GATE)];
+        // R6 (U1): bila naga Sayap Senja sudah dijinakkan, ia menjemput (sinematik terbang); selain itu pudar seperti semula
+        return this.has(DRAGON_TAMED) ? [talk(C4_RETURN_GATE), talk(R6_RETURN_DRAGON), c4('to_aveloria', 'dragon')] : [talk(C4_RETURN_GATE), c4('to_aveloria')];
       case 'door_seal': return sealsSolved(this.flags) ? [] : [talk(F_DOOR_SEAL)];
       case 'door_shortcut': return this.has(FORT.shortcutOpen) ? [] : [talk(F_DOOR_SHORTCUT)];
       case 'trial_gate': return this.has(C4.aegisLearned) ? [toast('Gerbang besi sudah terbuka.')] : [talk(F_TRIAL_GATE)];

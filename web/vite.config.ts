@@ -27,6 +27,8 @@ export default defineConfig(({ mode }) => ({
     environment: 'node',
     // Pixel-by-pixel audits and atlas generation are CPU-heavy; keep process contention bounded on Windows.
     maxWorkers: 2,
+    // R6: audit piksel/simulasi bisa melewati 5 s saat CPU dipakai proses lain (browser e2e); 20 s mencegah timeout palsu.
+    testTimeout: 20_000,
     include: ['tests/unit/**/*.test.ts'],
     setupFiles: ['tests/unit/setup.ts'],
   },

@@ -539,6 +539,12 @@ export class WorldScene extends Phaser.Scene {
       case 'c4': {
         this.actionLog.push(`c4:${a.op}${a.arg === undefined ? '' : `:${a.arg}`}`);
         if (a.op === 'to_aveloria') {
+          // R6 (U1): Sayap Senja menjemput party di Gerbang Luar (Velthia ikut naik), lalu melintas saat tiba di Aveloria
+          if (a.arg === 'dragon') {
+            await this.view3?.handleAction('dragon_board');
+            await this.dragonFlyBy(true);
+            this.registry.set('r3.flyArrival', true);
+          }
           this.leaving = true;
           gameState.load(returnToAveloria(gameState.snapshot()!, { ...AVELORIA_C4_SPAWN })); this.services.checkpoints.requestAutosave();
           this.services.router.goto(this, SCENE_KEYS.World);

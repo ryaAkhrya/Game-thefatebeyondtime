@@ -36,6 +36,22 @@ export class FollowTrail {
   }
 }
 
+/**
+ * R6: jarak minimum follower–pemain. Saat pemain berbalik arah (maju ke peti lalu mundur), titik jejak `spacing` px di
+ * belakang bisa jatuh di tubuh pemain sehingga sprite menumpuk. Follower tidak pernah diarahkan ke dalam `minGap`; bila sasaran
+ * jejak terlalu dekat, ia terdorong ke tepi lingkar itu di sisinya sendiri.
+ */
+export const FOLLOW_MIN_GAP = 14;
+export function keepGap(cur: TrailPoint, target: TrailPoint, player: TrailPoint, minGap = FOLLOW_MIN_GAP): TrailPoint {
+  const dT = Math.hypot(target.x - player.x, target.y - player.y);
+  if (dT >= minGap) return target;
+  // terlalu dekat: follower terdorong ke tepi lingkar minGap di sisi tempat ia berdiri (pemain yang berbalik "mendorongnya")
+  let dx = cur.x - player.x, dy = cur.y - player.y, d = Math.hypot(dx, dy);
+  if (d < 0.01) { dx = target.x - player.x; dy = target.y - player.y; d = Math.hypot(dx, dy); }
+  if (d < 0.01) { dx = 0; dy = 1; d = 1; }
+  return { x: player.x + (dx / d) * minGap, y: player.y + (dy / d) * minGap };
+}
+
 export type Facing4 = 'up' | 'down' | 'left' | 'right';
 /** Arah hadap dari vektor gerak (sumbu dominan). */
 export function facingFrom(dx: number, dy: number, fallback: Facing4): Facing4 {

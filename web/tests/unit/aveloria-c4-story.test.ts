@@ -9,6 +9,7 @@ import { C4_RETURN_AVELORIA } from '../../src/game/dialogue/chapter4';
 import * as D from '../../src/game/dialogue/chapter4.aveloria';
 import { AVELORIA_C4_IDS } from '../../src/game/world/aveloriaC4';
 import { DISPLAY_NAMES } from '../../src/game/dialogue/types';
+import { R6_AVE_ROSTER } from '../../src/game/dialogue/r6Lines';
 
 class MockState {
   readonly flags: Record<string, boolean> = {};
@@ -75,7 +76,7 @@ describe('AveloriaC4Story: urutan flag dan penutup Bab IV', () => {
     expect(setup().story.interact(AVELORIA_C4_IDS.roster)).toEqual([{ type: 'toast', text: expect.any(String) }]);
     const { story } = setup([C4.returned, C4.returnSeen]);
     const a = story.interact(AVELORIA_C4_IDS.roster);
-    expect(types(a)).toEqual(['dialogue', 'setFlag', 'objective']); expect(a[0]).toMatchObject({ script: D.C4_AVE_ROSTER_CLOSE }); expect(setFlags(a)).toEqual([C4.complete]);
+    expect(types(a)).toEqual(['dialogue', 'setFlag', 'objective']); expect(a[0]).toMatchObject({ script: R6_AVE_ROSTER }); expect(setFlags(a)).toEqual([C4.complete]); // R6 (U3): + catatan Zira
   });
 
   it('bicara dengan Velthia sesudah adegan: dialog penutup -> complete', () => {

@@ -1,7 +1,7 @@
 import type Phaser from 'phaser';
 import { C2 } from '../story/chapter2Flags';
 import { footBox, type Facing } from './Collision';
-import { FollowTrail, facingFrom } from './followTrail';
+import { FollowTrail, facingFrom, keepGap } from './followTrail';
 import { FOLLOW_SPACING } from './PartyFollowers';
 import { SPRINT_SPEED } from './movement';
 import { playState, registerCharacterAnims, type CharacterAnimMeta } from './CharacterAnims';
@@ -221,7 +221,7 @@ export class Chapter2View {
       this.trail.reset(this.followX, this.followY); this.trailReady = true;
     }
     this.trail.push(player.x, player.y);
-    const t = this.trail.sample(FOLLOW_SPACING);
+    const t = keepGap({ x: this.followX, y: this.followY }, this.trail.sample(FOLLOW_SPACING), player);
     const maxStep = SPRINT_SPEED * 1.15 * (delta / 1000);
     let dx = t.x - this.followX, dy = t.y - this.followY;
     const dist = Math.hypot(dx, dy);

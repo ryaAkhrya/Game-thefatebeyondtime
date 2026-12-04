@@ -45,9 +45,12 @@ describe('Varlgrim: balancing (stat dari kurva level, parametrik)', () => {
     expect(l9.rounds).toBeGreaterThanOrEqual(14); expect(l9.rounds).toBeLessThanOrEqual(22); expect(l10.rounds).toBeGreaterThanOrEqual(12);
     expect(l10.meteors).toBeGreaterThanOrEqual(1); // pemain terkuat pun tidak dapat melewati meteor dengan menyerang cepat
   });
-  it('pemain level rendah (L7, tanpa pasif/perlengkapan Benteng, 1 Potion) kalah bila hanya biasa-biasa saja: tidak ada jalan pintas dari level', () => {
-    expect(play(PROFILES.low, smartC4).outcome).toBe('defeat');
-    expect(batch(PROFILES.low, smartC4, 30, 0.2).win).toBeLessThan(0.3);
+  it('pemain level rendah (L7, tanpa pasif/perlengkapan Benteng, 1 Potion): paling banter menang tipis, dan dengan sedikit salah langkah sering kalah', () => {
+    // R6: HP Varlgrim 1240 -> 1120 (target percobaan pertama 75-90% pada state asli). L7 tanpa perlengkapan tidak terjangkau jalur
+    // normal (jalur minimum = L8), jadi kontraknya dilonggarkan dari "selalu kalah" menjadi "margin tipis / sering kalah".
+    const r = play(PROFILES.low, smartC4);
+    expect(r.outcome === 'defeat' || r.hpLeft / r.hpMax < 0.3).toBe(true);
+    expect(batch(PROFILES.low, smartC4, 30, 0.2).win).toBeLessThan(0.6);
   });
   it('sembrono (tidak membaca telegraf: tanpa Perlindungan/Bertahan/Pulih) selalu kalah di L7-L10, termasuk pemain terkuat', () => {
     for (const o of [PROFILES.low, PROFILES.avg, PROFILES.avg9, PROFILES.high]) { const r = play(o, recklessC4); expect(r.outcome, `L${o.level}`).toBe('defeat'); expect(r.aegisCasts).toBe(0); }
@@ -59,7 +62,7 @@ describe('Varlgrim: balancing (stat dari kurva level, parametrik)', () => {
   it('variasi pemain (bukan RNG): L9 dengan 20% aksi acak masih menang di sebagian besar percobaan; L8 menang sebagian; hasil dapat diulang persis', { timeout: 30000 }, () => {
     const l9 = batch(PROFILES.avg9, smartC4, 40, 0.2), l8 = batch(PROFILES.avg, smartC4, 40, 0.2);
     expect(l9.win).toBeGreaterThan(0.45); expect(l9.win).toBeLessThan(0.95);
-    expect(l8.win).toBeGreaterThan(0.15); expect(l8.win).toBeLessThan(l9.win);
+    expect(l8.win).toBeGreaterThan(0.15); expect(l8.win).toBeLessThanOrEqual(l9.win); // R6: sesudah HP 1120 keduanya bisa sama
     expect(batch(PROFILES.avg9, smartC4, 10, 0.2)).toEqual(batch(PROFILES.avg9, smartC4, 10, 0.2)); // deterministik
     const hard = batch(PROFILES.avg9, smartC4, 40, 0.35); expect(hard.win).toBeLessThan(l9.win); expect(hard.win).toBeGreaterThan(0.2); // sembrono turun tetapi tidak mustahil
   });

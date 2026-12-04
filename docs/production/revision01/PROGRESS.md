@@ -3,9 +3,9 @@
 > **Catatan untuk Game Director & AI Sesi Berikutnya:**
 > File ini adalah sumber kebenaran status revisi (6 Phase: R1–R6). Setiap AI yang mengeksekusi pekerjaan **wajib** memperbarui file ini sebelum/sesudah eksekusi dan memberi tahu user apa yang sedang dikerjakan.
 
-**Terakhir diperbarui:** 3 Desember 2026  
-**Phase aktif:** `R5 IN_PROGRESS — R5a SELESAI, MENUNGGU REVIEW GD (belum di-commit). Berikutnya R5b. Rencana: R5_ART_PLAN.md`  
-**Status keseluruhan:** `R1: DONE` · `R2: DONE (R2c/R2d/Pengingat Jurus selesai 3 Des)` · `R3: DONE kecuali F9 (ditunda ke R5) + sisa kecil di bawah` · `R4: DONE (di-push 53a974d)` · `R5: IN_PROGRESS (R5a selesai, menunggu review GD; K1 = opsi a)` · `R6: PENDING`
+**Terakhir diperbarui:** 4 Desember 2026  
+**Phase aktif:** `R6 DONE (4 Des 2026) — di-commit & push atas instruksi GD; Revisi 01 R1–R6 selesai`  
+**Status keseluruhan:** `R1: DONE` · `R2: DONE` · `R3: DONE` · `R4: DONE` · `R5: DONE (naga + Liora R5d disetujui GD 4 Des)` · `R6: DONE (di-push)`
 
 > **Keputusan K1 ulang (Game Director, 2 Des 2026): opsi (a).** Semua cast tetap memakai sprite Phase 10. R5 hanya membenahi yang spesifik dikeluhkan: Derria (B2), Velthia battle blur (B7), warga code-drawn (B4), gerbang Aveloria (B5), plus Main Menu (B9/K10), frame lari (A2), palet outfit (H2), dan monster baru/elit (K5). **Tidak ada redraw cast penuh.**
 
@@ -27,7 +27,7 @@
 | **R3** | Dunia, peta, random encounter, interior, follower, aktivitas NPC, **naga jinak fast travel (`K11`)** | `PENDING` | — |
 | **R4** | Narasi & dialog (`G1–G5, G7, G8, K12, K13, D6 lore`) — draft dokumen dulu sebelum masuk kode | `DONE (53a974d)` | `R4_NASKAH_DRAFT.md` |
 | **R5** | Art spesifik (`B2, B4, B5, B7`), redesign Main Menu `B9/K10`, frame lari, palette Derria `H2`, kroco baru + elit `K5=C` | `PENDING` | K1 = opsi (a): tidak ada redraw cast penuh |
-| **R6** | Polish Bab IV & Ending (`K3`), simulasi difficulty, playthrough QA bebas bug | `PENDING` | — |
+| **R6** | Polish Bab IV & Ending (`K3`), simulasi difficulty, playthrough QA bebas bug | `DONE` | Menunggu review GD; lihat bagian R6 |
 
 ---
 
@@ -569,3 +569,57 @@ Desa inti lama **tidak digeser** (koordinat cerita, Zira, ukiran, pintu, warga, 
 5. Baris NPC/flavor baru DRAFT_IMPL, belum naskah GD.
 
 **R5 (R5a–R5d) selesai seluruhnya dari sisi implementasi; semua art tetap NEEDS_REVIEW.** Berikutnya: R6 (polish Bab IV, Ending, QA menyeluruh) setelah review GD.
+
+---
+
+## R6 — Polish Bab IV, Ending & QA Menyeluruh (mulai 4 Des 2026): `DONE — U1–U3 disetujui & diimplementasikan; di-commit & push atas instruksi GD (4 Des)`
+
+**Keputusan GD (4 Des):** naga Sayap Senja & perluasan Liora R5d **disetujui**. Instruksi: "eksekusi R6 keseluruhan".
+
+Rencana kerja:
+1. Audit Bab IV & Ending (kode + browser via preset F9, screenshot) → daftar masalah.
+2. Perbaikan non-naskah: bug, visual/UI, pacing teknis, fade NPC (F13), standar R2–R5 yang belum sampai Bab IV.
+3. Simulasi difficulty + penyetelan: Varlgrim (strategi lama phase8 kalah 3×), Chronolith (±98% percobaan pertama, target 75–90%), elit/kroco R5c (terlalu mudah).
+4. Re-baseline e2e `phase8` (tes usang sejak R2b/K8/R2c) + playthrough otomatis penuh Title → Ending.
+5. Perubahan dialog Bab IV/Ending: **draf dokumen dulu** (aturan R4), tidak langsung masuk kode.
+
+### Hasil R6 (4 Des 2026, Claude Code)
+
+| Item | Hasil | File |
+|---|---|---|
+| **Simulasi difficulty Bab IV, state asli** | Simulasi baru memakai GameState sungguhan (BattleSession, 3 jurus aktif, Gema Takdir, perlengkapan peti Benteng, RNG ber-seed, 200 seed wajar + 200 percobaan pertama 30% aksi acak). Simulasi lama `varlgrim-balance` memakai party fiktif (Velthia 5 jurus, Yaric hanya Ground Slam, tanpa Gema), jadi angkanya tidak lagi mewakili game. | `tests/unit/revision01-r6-balance.test.ts` (baru), laporan `.dev-cache/r6-balance.json` |
+| **Varlgrim disetel** | Sebelum: wajar 100%, **percobaan pertama 55,5%**, 23,7 ronde (di bawah target 75–90%). Grid HP×ATK (100 seed): HP 1240 → **1120** (ATK/MAG tetap) memberi **±81%** percobaan pertama, ±20,6 ronde. Kontrak meteor/Perlindungan tidak berubah (pemain terkuat tanpa Perlindungan tetap kalah di meteor pertama). | `combat/varlgrim.ts` |
+| Tes `varlgrim-balance` (party fiktif) | Dua asersi dilonggarkan dengan alasan tercatat: L7 tanpa perlengkapan "selalu kalah" → "menang tipis / sering kalah" (L7 tidak terjangkau jalur normal, minimum L8); L8 ≤ L9 (bukan <) | `tests/unit/varlgrim-balance.test.ts` |
+| **Chronolith: sengaja tidak diubah** | Jalur minimum (L4) 90% percobaan pertama (sesuai target). L5 (battle opsional diambil) ±100%. Grid HP 410–490 × ATK 39–45: setiap setelan yang menurunkan L5 ke ≤90% menjatuhkan jalur minimum ke 15–60% ("tebing" L4→L5). Pemain yang mengambil battle opsional memang pantas lebih mudah. | — |
+| Musuh Benteng lain | Riftborn/Gravorn/pos jaga/uji Perlindungan/koridor: wajar 100%, percobaan pertama 98–100%, 5–8 ronde (Gravorn 8 = batu besar semi-boss) | — |
+| Elit/kroco R5c | Tidak dinaikkan (catatan R5c: "bila GD ingin"; belum ada permintaan) | — |
+| **Follower menumpuk dengan Yaric** (temuan audit screenshot Benteng: Velthia menempel di Arsip/Heart/Gema) | Saat pemain berbalik arah, titik jejak 22 px jatuh di tubuh pemain → follower berjalan "masuk". Fungsi murni `keepGap`: sasaran < 14 px dari pemain didorong ke tepi lingkar 14 px di sisi follower. Dipakai di semua follower: generik (`PartyFollowers`), Torvan Hutan Lama, Velthia Benteng. | `world/followTrail.ts`, `world/{PartyFollowers,Chapter2View,FortressView}.ts`, `tests/unit/revision01-r6.test.ts` (baru) |
+| **Re-baseline e2e `phase8`** | `finishBattle` menekan Enter sampai dunia kembali (struk MENANG R2b berlangkah); cek "poin jurus" → cek maks 3 jurus aktif (K8); cek garis tanah memakai `groundY` (kaki terukur R2c; `debugState` battle kini melaporkannya); strategi battle memakai Gema Takdir + Pecah Zirah/Tebas Kembar (selaras simulasi R6). | `tests/e2e/phase8.mjs`, `scenes/BattleScene.ts` (debug saja) |
+| **Playthrough penuh otomatis** | Skrip baru: Title → Mulai Baru → Bab I–III (identik R3) → Bab IV berjalan sungguhan (kurir, 6 battle, lentera, barak, segel, Arsip/Perlindungan, uji, jangkar, pintasan, checkpoint, Varlgrim, dua pengunci, Ruang Gema, Gerbang Luar) → Aveloria pascaruntuh → Ending sampai `game.complete`. `START=c4` untuk mulai dari akhir Bab III asli. `settle` menunggu transisi terbuka sebelum screenshot. | `tests/e2e/r6-full-playthrough-qa.mjs` (baru) |
+| Tes flaky timeout | Audit per-piksel Velthia V3 memanggil `expect` per piksel (timeout 5 s saat CPU sibuk) → hitung dulu, satu assert. `testTimeout` vitest 5 s → 20 s (7 timeout palsu saat e2e berjalan bersamaan). | `tests/unit/revision01-r5.test.ts`, `vite.config.ts` |
+| **Naskah** | Audit: pacing dialog Bab IV/Ending sudah berlapis (bukan adegan 4 baris); ejaan Derria benar di layar; "???" tidak relevan di Bab IV. Tiga usulan kecil opsional (pulang naik naga, Derria & kain pedagang, catatan Zira) → **draf menunggu GD**, belum masuk kode. | `docs/production/revision01/R6_NASKAH_DRAFT.md` (baru) |
+
+**Audit visual (screenshot playthrough, `.dev-cache/test-artifacts/r6-playthrough/`):** Benteng, 6 battle Bab IV, Heart/menara runtuh, Ruang Gema, Aveloria pascaruntuh, dan 16 beat Ending tampil utuh tanpa layar kosong atau teks keluar bingkai. Lembar Ending: `.dev-cache/test-artifacts/r6_ending_sheet.png`. Balok ungu di screenshot Aula Lonceng = animasi transisi temporal yang belum selesai membuka (skrip kini menunggu transisi terbuka). Dua "calon teleport" di Benteng = pemain dikembalikan ke titik aman battle saat layar gelap (disengaja).
+
+### Verifikasi
+- `npm --prefix web run verify` exit 0: tsc 0 error, **84 file / 1771 tes** (baru: `revision01-r6-balance` 8, `revision01-r6` 3), build OK, privacy PASS 388 file.
+- **Playthrough penuh otomatis Title → Ending** `node web/tests/e2e/r6-full-playthrough-qa.mjs`: **87/87 PASS**, 84/84 langkah cerita, 0 softlock, 0 error konsol/pageerror, ±17 menit, 16 beat Ending publik sampai `game.complete`. 19 "calon teleport" dipilah: perpindahan bab (Bab II mulai), adegan naga, adegan nama Yaric, audiensi Bab III, kembali dari battle Benteng, dan artefak sampling ±40–60 px saat lari (pola sama dengan baseline R3; tidak ada teleport baru). Run cepat `START=c4`: 33/33.
+- **e2e `phase8` (Bab IV) re-baseline: 166/166 PASS** (1366 & 1920): Benteng penuh, 6 battle lewat UI, Varlgrim 3 fase + meteor + Perlindungan **menang di percobaan pertama** (metrik kekalahan semua 0), Heart, C4-07 verbatim, save/load, retry meteor & penuh, aksesibilitas goyang/kilat, battle berurutan, tanpa BGM.
+
+### Belum beres / jujur
+1. Varlgrim: angka simulasi, belum playtest manusia (phase8 memainkan Varlgrim lewat UI dengan strategi skrip dan menang di percobaan pertama di kedua resolusi).
+2. Follower yang didorong `keepGap` tidak memakai collision (sama seperti sebelumnya, follower tidak bertabrakan), jadi di sudut sempit bisa menempel dinding sampai 14 px.
+3. Dialog Bab IV tetap bernada berat/formal; pass gaya bahasa tidak dikerjakan tanpa keputusan GD.
+4. Baris U1–U3 berstatus `source: 'R6'` (naskah disetujui GD); belum ada review visual manusia untuk sinematik naga pulang.
+5. Ending privat (foto/pesan) tidak diuji (tidak ada data nyata; build publik melewati beat `memories`/`message` sesuai desain).
+
+### Keputusan GD (4 Des): "setuju semua U1–U3, lalu commit dan push" → diimplementasikan
+| Usulan | Implementasi | File |
+|---|---|---|
+| **U1** pulang naik Sayap Senja | Bila `r3.dragon_tamed`: Gerbang Luar → C4-07-GATE → 4 baris naga (persis draf) → Velthia naik (`dragon_board`) → sinematik jemput `dragonFlyBy(true)` → tiba di Aveloria dengan fly-by. Tanpa naga: perilaku lama | `dialogue/r6Lines.ts` (baru), `story/c4/fortress.ts`, `scenes/WorldScene.ts`, `world/FortressView.ts` |
+| **U2** Derria & kain pedagang | Baris tambahan bila `r5c.bandit_done` | `dialogue/r6Lines.ts`, `story/c4/aveloriaC4.ts` |
+| **U3** catatan Zira | Disisipkan di papan daftar sesudah baris pengamatan ke-3 (dua jalur: menutup bab & sesudahnya) | `dialogue/r6Lines.ts`, `story/c4/aveloriaC4.ts` |
+| Tipe & QA | `source` dialog + `'R6'`; hook QA `chapter4(stage, battle, { dragon, bandit })`; playthrough mencatat ID baris dialog + cek U1–U3 | `dialogue/types.ts`, `src/main.ts`, `tests/e2e/r6-full-playthrough-qa.mjs` |
+| Tes | `revision01-r6.test.ts` +4 tes U1–U3; `aveloria-c4-story` mengharapkan skrip papan R6 (perubahan disengaja) | `tests/unit/*` |
+
+**Verifikasi akhir:** `verify` exit 0 — tsc 0 error, **84 file / 1775 tes**, build OK, privacy PASS 388 file. Browser `START=c4` (naga + bandit) **36/36 PASS**: R6-U1-01..04 diputar lalu terbang pulang, R6-U2-01, R6-U3-01, 0 softlock, 0 error konsol.

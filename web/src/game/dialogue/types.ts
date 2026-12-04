@@ -38,7 +38,7 @@ export interface DialogueLine {
   /** Path portrait sumber di assets/ (sesuai DIALOGUE_EVENTS.json); salinan runtime diturunkan dari ID. */
   portrait?: string;
   /** Asal teks, untuk audit editorial. */
-  source: 'DIALOGUE_EVENTS' | 'CHAPTER_I_SCRIPT' | 'CHAPTER_II_SCRIPT' | 'REUSE' | 'DRAFT_IMPL' | 'R4';
+  source: 'DIALOGUE_EVENTS' | 'CHAPTER_I_SCRIPT' | 'CHAPTER_II_SCRIPT' | 'REUSE' | 'DRAFT_IMPL' | 'R4' | 'R6';
   /**
    * R4 (G5/K13): baris ini memperkenalkan nama tokoh. Saat baris tampil, label tokoh itu berhenti menjadi "???"
    * (flag `known.<id>`; untuk C01 = `identity.name_known`). Dimulai dari baris ini sendiri.

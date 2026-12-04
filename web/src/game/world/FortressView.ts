@@ -9,7 +9,7 @@ import {
 import { FORTRESS_ATLAS_KEY, FORTRESS_GROUND_KEY } from '../data/fortressAssets';
 import { footBox, type Facing } from './Collision';
 import { ResidentSprite } from './residentSprites';
-import { FollowTrail, facingFrom } from './followTrail';
+import { FollowTrail, facingFrom, keepGap } from './followTrail';
 import { FOLLOW_SPACING } from './PartyFollowers';
 import { SPRINT_SPEED } from './movement';
 import { RunDust } from './runDust';
@@ -235,6 +235,9 @@ export class FortressView implements AreaView3 {
   async handleAction(op: string, arg?: string | number): Promise<void> {
     const a = String(arg ?? '');
     switch (op) {
+      case 'dragon_board': // R6 (U1): Velthia naik ke punggung naga bersama Yaric (sprite disembunyikan oleh pickup)
+        this.velthiaBusy = true; this.velthia?.setVisible(false); this.velthiaDust?.update(0, 0, false, 'down');
+        break;
       case 'seal_on':
         this.frame(a, `${a}_on`);
         break;
@@ -446,7 +449,7 @@ export class FortressView implements AreaView3 {
     this.trail.push(player.x, player.y);
     const near = Math.hypot(player.x - this.followX, player.y - this.followY) < 110;
     if (!near) this.trailSynced = false;
-    const t = near && this.trailSynced ? this.trail.sample(FOLLOW_SPACING) : { x: player.x, y: player.y + 14 };
+    const t = near && this.trailSynced ? keepGap({ x: this.followX, y: this.followY }, this.trail.sample(FOLLOW_SPACING), player) : { x: player.x, y: player.y + 14 };
     const maxStep = SPRINT_SPEED * 1.15 * (delta / 1000);
     let dx = t.x - this.followX, dy = t.y - this.followY;
     const dist = Math.hypot(dx, dy);
