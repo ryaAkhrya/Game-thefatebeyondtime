@@ -55,6 +55,8 @@ export type StoryAction =
   | { type: 'toast'; text: string }
   /** `flag` = gerbang idempotensi (hadiah sekali); tanpa `flag` memakai flag peti Bab I. */
   | { type: 'giveItem'; item: string; count: number; flag?: string }
+  /** R5c (F6): hadiah ledger sekali (emas/item) lewat applyReward. */
+  | { type: 'reward'; reward: { id: string; exp: number; gold: number; items?: Readonly<Record<string, number>> }; toast?: string }
   | { type: 'npc'; id: 'nambo'; op: 'face_player' | 'step_aside' }
   | { type: 'openThicket' }
   | { type: 'openChest' }

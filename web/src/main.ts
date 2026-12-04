@@ -181,6 +181,31 @@ function boot(): void {
           services.gameState.setFlag('reward.c1_chest_potion.claimed');
           game.scene.getScene('TitleScene').scene.start('WorldScene');
         },
+        /** R5c (F6): Bab II pulang (Torvan + fragmen) di Jalan Barat dekat gerobak bandit. */
+        banditEvent: () => {
+          services.checkpoints.reset();
+          const d = DEV_PRESETS.find(p => p.id === 'c2_veyrath_intro')!.build();
+          for (const f of ['boss.veyrath', 'c2.veyrath_seen', 'c2.fragment_a', 'story.c2_fragments']) d.flags[f] = true;
+          d.area = 'west_road'; d.position = { x: 1330, y: 500, facing: 'right' };
+          services.gameState.load(d);
+          game.scene.getScene('TitleScene').scene.start('WorldScene');
+        },
+        /** R5c (K5): langsung ke battle tertentu (mis. wild_m01e) dengan party Bab II pulang. */
+        battleR5c: (encounter: string) => {
+          services.checkpoints.reset();
+          const d = DEV_PRESETS.find(p => p.id === 'c2_veyrath_intro')!.build();
+          d.area = 'west_road'; d.position = { x: 1330, y: 500, facing: 'right' };
+          services.gameState.load(d);
+          game.scene.getScene('TitleScene').scene.start('BattleScene', { encounter });
+        },
+        /** R5c (H2): pasang armor Yaric (uji tampilan pakaian; hanya ?qa=1). Barang ditambahkan dulu bila belum punya. */
+        equipYaric: (id: string) => {
+          const d = services.gameState.snapshot();
+          if (!d) return 'no game';
+          if (id !== 'travel_coat' && !d.items[id]) d.items[id] = 1;
+          services.gameState.load(d);
+          return services.gameState.apply(equip(services.gameState.snapshot()!, 'armor', id, 'C01'));
+        },
         /** R5b: party Yaric+Torvan (Bab II, sesudah Torvan bergabung) di pos istirahat Jalan Barat — uji follower lari & duduk. */
         westRestParty: () => {
           services.checkpoints.reset();

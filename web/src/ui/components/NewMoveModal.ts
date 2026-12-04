@@ -1,3 +1,4 @@
+import { outfitKey } from '../../game/rpg/outfits';
 import Phaser from 'phaser';
 import { COLORS, css } from '../../game/config/palette';
 import type { IntentEvent } from '../../game/core/InputManager';
@@ -31,7 +32,7 @@ const PORTRAIT: Record<string, readonly string[]> = {
  * Skala dibulatkan ke kelipatan 1/4 piksel sumber agar resampling konsisten; bingkai emas tipis + alas plum.
  */
 function portraitThumb(scene: Phaser.Scene, ui: Ui, charId: string, x: number, y: number, size: number, depth: number): Phaser.GameObjects.GameObject[] {
-  const key = (PORTRAIT[charId] ?? []).find(k => scene.textures.exists(k));
+  const key = (PORTRAIT[charId] ?? []).map(k => charId === 'C01' ? outfitKey(k) : k).find(k => scene.textures.exists(k));
   const out: Phaser.GameObjects.GameObject[] = [
     ui.rect(x - 1, y - 1, size + 2, size + 2, COLORS.goldMuted, 0.9, depth),
     ui.rect(x, y, size, size, COLORS.plumDark, 1, depth),

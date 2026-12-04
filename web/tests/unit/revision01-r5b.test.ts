@@ -142,7 +142,7 @@ describe('R5b — frame duduk istirahat (Yaric, Velthia, Torvan, Zira)', () => {
 
   it('istirahat beranimasi mendudukkan Yaric + follower; Zira duduk di adegan teh', () => {
     const world = readFileSync(join(SRC, 'game/scenes/WorldScene.ts'), 'utf8');
-    expect(world).toMatch(/registerSitAnim\(this, SPRITE_KEYS\.yaric/);
+    expect(world).toMatch(/registerSitAnim\(this, yt\.key, yt\.tag/); // R5c: tekstur pakaian aktif
     expect(world).toMatch(/this\.followers\?\.sit\(true\)/);
     expect(world).toMatch(/this\.followers\?\.sit\(false\)/);
     const interior = readFileSync(join(SRC, 'game/scenes/InteriorScene.ts'), 'utf8');

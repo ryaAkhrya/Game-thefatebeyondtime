@@ -1,3 +1,4 @@
+import { outfitKey } from '../rpg/outfits';
 import Phaser from 'phaser';
 import { MenuList, type MenuItem } from '../../ui/components/MenuList';
 import { uiSfx } from '../../ui/kit/sfx';
@@ -209,7 +210,7 @@ export class RpgMenuScene extends Phaser.Scene {
 
   private renderStatus(body: { bodyX: number; bodyW: number }, top: number, stats: ReturnType<typeof effectiveStats>, vitals: { hp: number; mp: number }, c: { level: number; exp: number; classId: string; moves: string[]; pendingMoves: string[]; equipment: Record<EquipmentSlot, string | null> }, who: string): void {
     const ui = this.ui;
-    const key = `${this.characterId}_NEUTRAL`;
+    const key = this.characterId === 'C01' ? outfitKey('C01_NEUTRAL') : `${this.characterId}_NEUTRAL`; // R5c: ikut pakaian
     if (this.textures.exists(key)) {
       const src = this.textures.get(key).getSourceImage() as HTMLImageElement;
       const h = 262;

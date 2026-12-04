@@ -1,3 +1,5 @@
+import { BANDIT_EVENT, R5C_BANDIT_CHIEF, R5C_BANDIT_END, R5C_BANDIT_END_2, R5C_BANDIT_OPEN } from '../dialogue/r5cLines';
+import { BANDIT_FLAGS } from '../combat/r5cEnemies';
 import type { GameState } from '../systems/GameState';
 import type { StoryAction } from './Chapter1Story';
 import { c2Draft } from '../dialogue/chapter2';
@@ -15,16 +17,39 @@ export const WEST_CHEST_FLAG = 'r3.west_chest';
 const say = (id: string, text: string, label?: string): StoryAction[] =>
   [{ type: 'dialogue', script: { id, nodes: [c2Draft(`${id}-X001`, text, 'SYSTEM', undefined, label)] } }];
 
+/** R5c (F6): event bandit aktif = Bab II perjalanan pulang (Torvan ikut, fragmen dibawa), Bab II belum ditutup, belum selesai. */
+export function banditEventActive(flags: Readonly<Record<string, boolean>>, chapter: string): boolean {
+  return chapter === 'II' && !!flags[C2.torvan] && !!flags[C2.fragments] && !flags[C2.complete] && !flags[BANDIT_EVENT.done];
+}
+
 /** Jalan Barat: hanya penghubung & eksplorasi; tidak ada flag cerita utama di sini. Naga Tebing Angin = R3e. */
 export class WestRoadStory {
   constructor(private readonly state: GameState) {}
   private has(f: string): boolean { return this.state.hasFlag(f); }
+
+  /** R5c (F6): lanjutan event sesudah battle (scene dunia dibuat ulang saat kembali dari battle). */
+  onStart(): StoryAction[] {
+    if (this.has(BANDIT_FLAGS.ambush) && !this.has(BANDIT_EVENT.chiefSeen)) return [
+      { type: 'dialogue', script: R5C_BANDIT_CHIEF }, { type: 'setFlag', flag: BANDIT_EVENT.chiefSeen }, { type: 'battle', encounter: 'bandit_chief' },
+    ];
+    if (this.has(BANDIT_FLAGS.chief) && !this.has(BANDIT_EVENT.done)) return [
+      { type: 'dialogue', script: R5C_BANDIT_END }, { type: 'reward', reward: BANDIT_EVENT.reward, toast: 'Mendapat 40 emas, 2 Potion, 1 Dupa Penolak.' },
+      { type: 'dialogue', script: R5C_BANDIT_END_2 }, { type: 'setFlag', flag: BANDIT_EVENT.done },
+    ];
+    return [];
+  }
 
   objective(fragmentsDone: boolean): string {
     return fragmentsDone ? 'Lanjutkan ke timur, pulang ke Aveloria.' : 'Ikuti Jalan Barat menuju Liora.';
   }
 
   interact(id: string): StoryAction[] {
+    // R5c (F6): gerobak kain dicegat bandit
+    if (id === 'bandit_cart') {
+      const d = this.state.snapshot()!;
+      if (!banditEventActive(d.flags, d.chapter) || this.has(BANDIT_FLAGS.ambush)) return [];
+      return [{ type: 'dialogue', script: R5C_BANDIT_OPEN }, { type: 'battle', encounter: 'bandit_ambush' }];
+    }
     if (id === 'west_sign') return say('R3-WEST-SIGN', 'Barat: Liora. Timur: Aveloria. Utara: Tebing Angin — "jangan naik saat angin senja."');
     if (id === 'west_chest') return this.has(WEST_CHEST_FLAG) ? [{ type: 'toast', text: 'Peti ini sudah kosong.' }]
       : [{ type: 'giveItem', item: 'potion', count: 2, flag: WEST_CHEST_FLAG }, { type: 'toast', text: 'Mendapat 2 Potion.' }];
@@ -42,6 +67,10 @@ export class WestRoadStory {
   }
 
   trigger(id: string): StoryAction[] {
+    if (id === 'bandit_near') {
+      const d = this.state.snapshot()!;
+      return banditEventActive(d.flags, d.chapter) && !this.has(BANDIT_EVENT.nearFlag) ? [{ type: 'toast', text: '"Tolong! Siapa pun!"' }, { type: 'setFlag', flag: BANDIT_EVENT.nearFlag }] : [];
+    }
     if (id === 'west_to_aveloria') return [{ type: 'changeArea', area: 'aveloria', at: { ...AVELORIA_FROM_WEST } }];
     if (id === 'west_to_liora') return [{ type: 'changeArea', area: 'liora', at: { ...LIORA_FROM_WEST } }];
     // R4 (G7): melewati pos istirahat saat pulang membawa fragmen bersama Torvan → api unggun (sekali)

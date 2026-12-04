@@ -1,3 +1,8 @@
+import { applyReward } from '../rpg/progression';
+import { banditEventActive } from '../story/westRoadStory';
+import { BANDIT_FLAGS } from '../combat/r5cEnemies';
+import { drawBanditEvent, type BanditEventArt } from '../world/banditEvent';
+import { outfitKey, outfitTag } from '../rpg/outfits';
 import Phaser from 'phaser';
 import { isEnding } from '../ending/progress';
 import { nextStoryChapter } from '../story/chapterFlow';
@@ -124,6 +129,8 @@ export class WorldScene extends Phaser.Scene {
   private ward = new WardTracker();
   private westChest?: Phaser.GameObjects.Image;
   private westRest?: WestRestArt;
+  /** R5c (F6): pementasan event bandit Jalan Barat. */
+  private banditArt?: BanditEventArt;
   /** R3e: naga Sayap Senja (Tebing Angin) & permintaan Terbang dari menu Jeda. */
   private dragon?: Phaser.GameObjects.Image;
   private dragonShard?: Phaser.GameObjects.Image;
@@ -182,7 +189,8 @@ export class WorldScene extends Phaser.Scene {
     this.createAnimations();
     const saved = gameState.snapshot()!.position;
     const hasSaved = saved.x > 0 || saved.y > 0;
-    this.player = this.makeWalker(SPRITE_KEYS.yaric, hasSaved ? saved.x : map.spawn.x, hasSaved ? saved.y : map.spawn.y, hasSaved ? saved.facing : map.spawn.facing, 4, 'c01');
+    const yt = this.yaricTexture();
+    this.player = this.makeWalker(yt.key, hasSaved ? saved.x : map.spawn.x, hasSaved ? saved.y : map.spawn.y, hasSaved ? saved.facing : map.spawn.facing, 4, yt.tag);
     const nm = map.npcs[0];
     if (nm) {
       this.nambo = this.makeWalker(SPRITE_KEYS.nambo, nm.x, nm.y, nm.facing, 6, 'c08');
@@ -230,6 +238,15 @@ export class WorldScene extends Phaser.Scene {
     // R3 sisa (F3): pos istirahat Jalan Barat (api unggun + bungkusan pengelana)
     this.westRest = map.id === 'west_road' ? drawWestRest(this) : undefined;
     this.westRest?.pack.setVisible(!gameState.hasFlag(WEST_REST_PACK_FLAG));
+    // R5c (F6): event bandit — gerobak & bandit hanya tampil selama event aktif dan battle pertama belum dimenangkan
+    this.banditArt = undefined;
+    if (map.id === 'west_road') {
+      const snap = gameState.snapshot()!;
+      const show = banditEventActive(snap.flags, snap.chapter) && !snap.flags[BANDIT_FLAGS.ambush];
+      if (show) this.banditArt = drawBanditEvent(this, this.loaded.collision);
+      const it = this.interactables.find(i => i.id === 'bandit_cart');
+      if (it) it.enabled = show;
+    }
 
     // R3e: Sayap Senja beristirahat di Tebing Angin sesudah dijinakkan
     this.dragon = undefined; this.dragonShard = undefined;
@@ -278,6 +295,7 @@ export class WorldScene extends Phaser.Scene {
   // ------------------------------------------------------------------ frame
 
   override update(_time: number, delta: number): void {
+    this.refreshOutfit();
     if (!this.hud?.ready || this.leaving) return;
     if (this.pendingFly && !this.busy && this.services.input.topLayerId === 'world') { const dest = this.pendingFly; this.pendingFly = null; void this.runActions([{ type: 'fly', dest }]); }
     if (!document.hidden) this.services.gameState.tick(delta / 1000);
@@ -673,6 +691,17 @@ export class WorldScene extends Phaser.Scene {
       case 'toast':
         this.hud.toast(a.text);
         break;
+      case 'reward': {
+        // R5c (F6): hadiah ledger sekali (emas/item) lewat applyReward
+        const res = applyReward(gameState.snapshot()!, a.reward);
+        if (res.receipt) {
+          gameState.load(res.data);
+          this.services.audio.playSfx('SFX_ITEM_PICKUP');
+          if (a.toast) this.hud.toast(a.toast);
+          this.actionLog.push(`reward:${a.reward.id}`);
+        }
+        break;
+      }
       case 'giveItem':
         if (!gameState.hasFlag(a.flag ?? FLAG.chestReward)) {
           gameState.addItem(a.item, a.count);
@@ -711,6 +740,11 @@ export class WorldScene extends Phaser.Scene {
           gameState.setPosition(this.player.x, this.player.y, this.player.facing, 'fortress');
         } else if (a.encounter && isWildEncounter(a.encounter)) {
           gameState.setPosition(this.player.x, this.player.y, this.player.facing, this.loaded.map.id as AreaId); // kembali ke tempat yang sama
+        } else if (a.encounter === 'bandit_ambush' || a.encounter === 'bandit_chief') {
+          // R5c (F6): kembali ke Jalan Barat di depan gerobak; pulih penuh sebelum Kepala Bandit (retry ramah, seperti boss lain)
+          if (a.encounter === 'bandit_chief') gameState.load(restOnWestRoad(gameState.snapshot()!));
+          this.player.x = 1380; this.player.y = 470; this.player.facing = 'right';
+          gameState.setPosition(this.player.x, this.player.y, this.player.facing, 'west_road');
         } else if (a.encounter === 'mournfang') {
           gameState.load(restBeforeMournfang(gameState.snapshot()!));
           this.player.x = BOSS_CHECKPOINT.x; this.player.y = BOSS_CHECKPOINT.y; this.player.facing = BOSS_CHECKPOINT.facing;
@@ -808,7 +842,8 @@ export class WorldScene extends Phaser.Scene {
     });
     this.actionLog.push('rest:animated');
     this.player.facing = 'down';
-    const sitKey = registerSitAnim(this, SPRITE_KEYS.yaric, 'c01', this.cache.json.get(`${SPRITE_KEYS.yaric}:meta`) as CharacterAnimMeta | undefined);
+    const yt = this.yaricTexture();
+    const sitKey = registerSitAnim(this, yt.key, yt.tag, this.cache.json.get(`${yt.key}:meta`) as CharacterAnimMeta | undefined);
     this.resting = true;
     if (sitKey) { this.player.sprite.anims.play(sitKey, true); this.actionLog.push('rest:sit'); }
     this.followers?.sit(true);
@@ -1054,7 +1089,29 @@ export class WorldScene extends Phaser.Scene {
 
   // ---------------------------------------------------------- sprite helper
 
-  private makeWalker(key: string, x: number, y: number, facing: Facing, cols: 4 | 6, tag: 'c01' | 'c08'): Walker {
+  /** R5c (H2): tekstur & tag animasi Yaric sesuai pakaian aktif (varian __market / __warden), jatuh ke bawaan bila belum dimuat. */
+  private yaricTexture(): { key: string; tag: string } {
+    const key = outfitKey(SPRITE_KEYS.yaric);
+    if (key === SPRITE_KEYS.yaric || !this.textures.exists(key)) return { key: SPRITE_KEYS.yaric, tag: 'c01' };
+    const tag = outfitTag('c01');
+    registerCharacterAnims(this, key, tag, this.cache.json.get(`${key}:meta`) as CharacterAnimMeta | undefined, 4);
+    return { key, tag };
+  }
+
+  /** Ganti tekstur pemain bila pakaian berubah (mis. sesudah menu Perlengkapan). Murah: hanya membandingkan kunci. */
+  private refreshOutfit(): void {
+    const s = this.player?.sprite;
+    if (!s) return;
+    const yt = this.yaricTexture();
+    if (s.texture.key === yt.key) return;
+    s.anims.stop();
+    s.setTexture(yt.key, s.frame.name as unknown as number);
+    s.setData('tag', yt.tag);
+    if (!this.resting) playState(s, yt.tag, this.player.state, this.player.facing);
+    this.actionLog.push(`outfit:${yt.key}`);
+  }
+
+  private makeWalker(key: string, x: number, y: number, facing: Facing, cols: 4 | 6, tag: string): Walker {
     const shadow = this.add.ellipse(x, y - 1, 20, 6, 0x10161a, 0.38).setDepth(y - 1);
     const sprite = this.add.sprite(x, y, key, DIR_ROW[facing] * cols).setOrigin(0.5, 47 / 48).setDepth(y);
     sprite.setData('tag', tag);
@@ -1111,6 +1168,8 @@ export class WorldScene extends Phaser.Scene {
       interactables: this.interactables.map(i => ({ id: i.id, x: Math.round(i.x), y: Math.round(i.y), w: Math.round(i.w), h: Math.round(i.h), enabled: i.enabled !== false })),
       chapter2: this.chapter2?.debug() ?? null,
       followers: this.followers?.debug() ?? [],
+      playerTexture: this.player?.sprite.texture.key ?? null,
+      banditEvent: !!this.banditArt,
       resting: this.resting, followersSitting: this.followers?.isSitting ?? false, playerAnim: this.player?.sprite.anims.currentAnim?.key ?? null,
       encounter: { steps: this.encCounter.steps, threshold: this.encCounter.threshold, grass: this.grass?.count ?? 0, log: this.encLog.slice(-8), zone: zoneAt(this.loaded.map.id, this.player.x, this.player.y, AREA_ENCOUNTERS[this.loaded.map.id]?.zones ?? [])?.id ?? null },
       speed: Math.round(this.curSpeed),

@@ -425,3 +425,101 @@ Instruksi GD: "lanjut R5." Rencana dan sub-phase: `docs/production/revision01/R5
 - Terpasang lokal di `.claude/skills/` (di-gitignore): `pixelfx` @ 5294518 (render `fire/torch` berhasil; bagian "publish ke Patch" di SKILL.md dihapus). `spritecast` sempat disalin lalu **dihapus** atas instruksi GD.
 - `claude-code-game-studios` TIDAK dipasang: menunggu keputusan GD.
 - File diubah: `CLAUDE.md` (aturan skill), `.gitignore`, `.vercelignore`, file ini. Belum di-commit.
+
+> Catatan: setup pixelfx di atas sudah di-commit terpisah (`d36ba0b`, 4 Des), belum di-push.
+
+---
+
+## Phase R5c — Pakaian Derria, Musuh Baru, Event Bandit (Sesi 13, 4 Des 2026, Claude Code) — `DONE`, di-commit & push atas instruksi GD
+
+**Keputusan GD (4 Des):** review R5b **OK semua** (Velthia V3, warga, lari & duduk). Pakaian (H2) **hanya untuk Yaric**. Usulan Claude yang belum dijawab dan dipakai sebagai default (bisa diubah GD): kroco baru = kumbang lumut + rubah bayang; event bandit di Jalan Barat Bab II.
+
+**Rencana (disetujui GD "lanjut"):** (1) lembar contoh art (swatch 3 pakaian Yaric di eksplorasi/battle/potret, 1 bandit, 1 elit) → **checkpoint review GD**; (2) draft dialog event bandit → **checkpoint review GD**; (3) implementasi H2 + K5 + F6 + simulasi 200 seed (target menang percobaan pertama 75–90%); (4) verify + QA browser; (5) catat. VFX lewat skill pixelfx. Tidak commit sebelum diperintah.
+
+### Langkah 1 — lembar contoh art: `DONE — MENUNGGU REVIEW GD`
+Lembar: `docs/production/revision01/r5/R5C_SAMPLE_SHEET.png` (semua DRAFT / NEEDS_REVIEW, belum masuk game).
+- **Pakaian Yaric (H2):** recolor berbasis hue hanya pada mantel (mask rentang merah + komponen terhubung besar, agar kulit/rambut/tali pedang tidak ikut) di atlas eksplorasi, battle v3.3, dan potret. Merah bawaan / Jaket Pasar biru tua / Rompi Penjaga zaitun. Atlas battle bukan palet tertutup (±15 rb warna), jadi swap = pemetaan hue dengan kecerahan dipertahankan. Sisa beberapa piksel merah di tepi sprite eksplorasi akan dirapikan saat produksi.
+- **Bandit (K5):** rig Yaric ditolak (greatsword menempel di kaki di semua frame + jadi klon Yaric). Dilukis kode di kepadatan 1:1 (`web/scripts/battle-art/bandit_painter.py`, poligon + bayangan volume otomatis + outline tinta Yaric), menghadap kanan, ±84 px. Dua varian: Golok dan Pisau. 3 putaran perbaikan; masih sedikit lebih kaku/datar dibanding Yaric.
+- **Elit (K5):** Hollowling Senja = recolor tubuh plum → karat bara (mata/gigi tetap). Aura elit = efek baru skill pixelfx `status/elite-aura` (loop 2 s, 24 frame, 12 fps; lidah api di tepi oval badan, cincin bara putus di lantai, percik naik), lolos `tools/check.mjs`. Sumber efek ada di `.claude/skills/pixelfx/` (di-gitignore): saat produksi, salinan efek + sheet hasil render akan dimasukkan ke repo dengan kredit MIT.
+
+**Keputusan GD atas lembar contoh (4 Des):** pakaian **oke**; bandit **lanjut dipoles**; aura **dipertebal**; minta dicek ulang yang ngaco.
+
+**Revisi lembar contoh v2 (4 Des):**
+- Bandit dipoles (`bandit_painter.py`): jubah menutup bahu belakang + lipatan & lubang, badan meruncing, jahitan rompi, sabuk silang + sarung pisau, kepalan tangan, tambalan lutut, ujung masker berkibar, kuda-kuda lebih lebar, pisau lengkung.
+- Aura dipertebal (pixelfx `status/elite-aura`): 36 lidah api 2–3 px lebih panjang, cincin bara lebih padat, 28 bara naik, glow lebih kuat, kanvas 128×128 (badan 80×84). Lolos `check.mjs`.
+- **Cek ulang menemukan:** (1) **bug produksi yang dicegah:** mask pakaian bila dijalankan pada satu atlas penuh me-recolor **0 piksel** (ambang komponen dihitung terhadap total atlas). Wajib per sel; lembar v2 kini dibuat dari atlas penuh per sel = sama dengan produksi. Audit per sel: piksel merah yang tidak ikut hanya rambut/sabuk/sepatu (cokelat kemerahan asli), mantel utuh di semua frame. (2) Label "duduk & lari" di lembar v1 sebenarnya baris lari → diganti baris duduk. (3) Garis kecil di atas sel duduk = sisa tempelan di lembar review, bukan atlas (dicek: sel R5b kosong benar-benar kosong, tanpa piksel nyasar).
+
+### Langkah 2 — draft dialog & data: `DONE — MENUNGGU REVIEW GD`
+`docs/production/revision01/R5C_DRAFT.md`: event "Gerobak Kain di Jalan Barat" (Bab II pulang, Yaric+Torvan, opsional sekali; 2 battle: Bandit Golok+Pisau lalu Kepala Bandit), hadiah, Derria sesudahnya membuka Rompi Penjaga; data bandit M07–M09, elit (Hollowling Senja, Briaroot Duri, Wisplet Pucat), kroco M10 Kumbang Lumut & M11 Rubah Bayang, data 3 pakaian.
+
+- 4 Des (setup, bukan R5c): skill `pixel-art` @ 2ace363 dipasang lokal di `.claude/skills/pixel-art/`; aturan ditambahkan di `CLAUDE.md`. Belum di-commit.
+
+**Keputusan GD (4 Des, review v2):** bandit v2 **ditolak** → gambar ulang dari nol dengan skill `pixel-art` (tanpa concept/image generator), 3 arah desain Bandit Golok di sebelah Yaric, siluet harus berbeda; aura **revisi** (lidah api tipis & terpisah dari badan, harus menempel siluet, cincin terpotong); boleh implementasi bagian yang sudah dioke (pakaian). Poin 2–4 (dialog, nama, hadiah/kroco) masih template kosong → **belum diimplementasikan**, ditanyakan ulang. Art bandit/Kepala Bandit/kroco tidak masuk game sebelum disetujui. Tidak commit.
+
+### Langkah 3a — Bandit Golok 3 arah (skill pixel-art): `DONE — MENUNGGU PILIHAN GD`
+- Kartu gaya dari Yaric battle (bukan Eastward): 41 warna, speckle 0,50, cluster 1,5, gelap 0,43, outline tinta 96%, kepala ±20% tinggi. Bandit v2 kepalanya 31% → sumber keluhan proporsi.
+- Jalur Construct: badan/cahaya oleh kode, wajah/tangan/bulu/lipatan digambar tangan per jendela ≤16×16, lalu langkah painterly (`paint.py`) agar tekstur sebahasa Yaric (hasil A: speckle 0,29, cluster 1,6, 41 warna). **A "Si Badak"** (kekar, plontos berikat kain, bahu berbulu, golok tegak di bahu), **B "Si Tudung"** (tinggi kurus membungkuk, tudung runcing, wajah dalam bayangan, mata kuning berkilat, mantel sobek, golok terjuntai), **C "Si Caping"** (caping lebar, kain leher nila, rompi, kuda-kuda rendah, golok dua tangan). Siluet hitam ketiganya berbeda.
+- 3 ronde per desain. Temuan yang diperbaiki di tengah jalan: sorot golok A menembus wajah; golok tersembunyi di belakang kepala; wajah B terbaca kulit gelap (bukan bayangan); **langkah painterly membuang warna aksen kecil (mata, sorot)** → aksen dilindungi.
+- Sumber disalin ke repo: `web/scripts/battle-art/bandit_r5c/` (README cara render). Bandit v2 (`bandit_painter.py`) dihapus.
+
+### Langkah 3b — Aura elit v3 (pixelfx): `DONE — MENUNGGU REVIEW GD`
+- `status/elite-aura` kini menerima opsi `mask` = siluet sprite battle monster: rim bara tepat di luar tepi luar siluet (flood fill dari luar, celah antar cakar tidak menyala; lebih terang di atas), lidah api dari piksel tepi atas & samping siluet, bara naik dari tepi, cincin bara selebar pangkal badan dengan kanvas 128×136 (tidak terpotong). `check.mjs` lolos tanpa peringatan. Salinan sumber: `web/scripts/vfx/pixelfx/elite-aura.js`. Belum masuk game (data elit belum disetujui).
+
+### Langkah 3c — H2 pakaian Yaric: `DONE` (di game, belum di-commit)
+| Item | Hasil | File |
+|---|---|---|
+| Data | `travel_coat` = **Mantel Pengembara** (merah, bawaan; ID tetap), **Jaket Pasar Aveloria** `market_jacket` (DEF+2 MDEF+2, 45/18), **Rompi Penjaga** `warden_vest` (DEF+3 SPD+1, 70/28), khusus kelas pedang (Yaric). Harga DRAF (poin 4 belum dijawab GD) | `rpg/definitions.ts` |
+| Toko | Derria menjual Jaket sejak Bab I, Rompi mulai Bab II (**sementara**, sampai event bandit disetujui dan menggantinya dengan flag event). Save lama otomatis mendapat stok item baru | `rpg/derrria.ts` |
+| Art | Palette swap mantel per sel (`scripts/r5c_outfits.py`): atlas eksplorasi final (termasuk baris lari/duduk R5b), atlas battle v3.3, 8 potret HD → kunci `__market` / `__warden`. Ground Slam tidak diubah (hanya bongkahan batu). Batas mask diperketat (hue > 0,951, L > 0,12) setelah tes menemukan 2 piksel tinta gelap ikut berubah | `scripts/r5c_outfits.py`, 20 file aset baru |
+| Runtime | `rpg/outfits.ts` (pakaian aktif disinkronkan GameState saat load/apply/clear). Dunia (cek per frame → ganti tekstur saat keluar menu Perlengkapan), interior, battle, potret dialog, menu Status, modal jurus baru memakai kunci varian. Title/Ending tetap bawaan | `rpg/outfits.ts` (baru), `systems/GameState.ts`, `scenes/{World,Interior,Battle,Boot,RpgMenu}Scene.ts`, `dialogue/types.ts`, `ui/components/NewMoveModal.ts` |
+| QA hook | `window.__tfbt.qa.equipYaric(id)` (hanya `?qa=1`) | `src/main.ts` |
+
+**Verifikasi:** `npm --prefix web run verify` exit 0 — tsc 0 error, **81 file / 1743 tes** (baru `revision01-r5c.test.ts` 26 tes: data, sinkron pakaian, kunci potret, stok Derria, tiap varian hanya mengubah piksel mantel merah dengan alpha identik, meta atlas sama; tes lama yang mengunci stok Derria & kunci frame duduk diperbarui), build OK, privacy PASS 366 file. Browser `R5_ONLY=outfit node web/tests/e2e/r5-qa.mjs` **6/6 PASS** (tekstur dunia berganti ke Jaket lalu Rompi, menu Status, battle liar dengan Rompi; tanpa error konsol). Screenshot dicek: mantel biru di dunia & potret, hijau di battle.
+
+**Lembar review:** `docs/production/revision01/r5/R5C_REVIEW_SHEET_V3.png`.
+
+**Belum beres / jujur:** (1) Bandit: tiga arah masih draf; detail (lipatan, tangan) di bawah kerapatan Yaric, B bagian rahang terbaca seperti topeng kemerahan, C wajahnya kecil di bawah caping. (2) Rompi Penjaga sementara dijual mulai Bab II (bukan hadiah event). (3) Dialog event, nama NPC, hadiah, data elit & kroco belum diimplementasikan (menunggu jawaban GD poin 2–4). (4) Bayangan mantel tergelap (L < 0,12, hampir hitam) sengaja tidak di-recolor; di screenshot tidak terlihat merah.
+
+**Keputusan GD (4 Des, review v3):** Bandit Golok = **arah A "Si Badak"**; aura elit v3 **oke**; "lanjut aja" → dibaca sebagai persetujuan usulan `R5C_DRAFT.md` (dialog event, NPC tanpa nama, hadiah & harga pakaian, kroco Kumbang Lumut & Rubah Bayang) — GD boleh mengoreksi.
+
+### Langkah 4 — art Bandit Pisau, Kepala Bandit, Kumbang Lumut, Rubah Bayang: `DONE`
+Sebahasa dengan Bandit Golok A (kepadatan & tekstur Yaric), siluet berbeda. Ditunjukkan ke GD dulu; event/dialog/data menyusul setelah art disetujui (art tidak boleh masuk game sebelum disetujui).
+- Hasil (lembar `docs/production/revision01/r5/R5C_REVIEW_SHEET_V4.png`, sumber `web/scripts/battle-art/bandit_r5c/`; modul B/C dihapus dari repo):
+  - **Bandit Pisau (M08):** ramping, kuda-kuda menerjang rendah, rambut gelap berekor kuda, masker merah geng di wajah bawah (mata & alis terlihat), tunik dengan tali silang, pisau genggam terbalik + pisau kedua. 3 ronde (masker semula menutup seluruh wajah; rambut ungu terbaca telinga kelinci).
+  - **Kepala Bandit (M09):** paling besar, mantel panjang bertambal + kerah bulu, rambut tersisir & berewok, bekas luka di mata, selempang merah, siku keluar berkacak pinggang (terbaca di siluet), golok besar menjuntai. 3 ronde (semula kepala terbaca plontos mirip A; siku tidak keluar siluet).
+  - **Kumbang Lumut (M10):** cangkang kubah gelap, lumut menutup punggung kiri-atas, retakan bara, tanduk, rahang capit, 6 kaki beruas tipis. 3 ronde.
+  - **Rubah Bayang (M11):** badan ramping, kaki bersendi, ekor lebat meruncing ke ujung pucat lalu terurai jadi asap ungu, potongan glitch, mata pucat. 4 ronde (semula balok & ekor tabung). **Jujur:** masih lebih kaku dari Hollowling/Briaroot yang painterly.
+  - Siluet ketiga bandit berbeda (badak / penerjang rendah / kacak pinggang bermantel); kain merah = tanda geng.
+- **Gate:** menunggu persetujuan GD atas art ini → baru event, dialog, data elit & kroco, atlas pose battle, dan simulasi masuk game.
+
+**Keputusan GD (4 Des, review v4):** "masih jelek, tapi lanjut dulu aja"; **Bandit Pisau disetujui**, **Rubah Bayang disukai**. Kepala Bandit & Kumbang Lumut lanjut sebagai draft (boleh direvisi nanti). Semua art tetap NEEDS_REVIEW.
+
+### Langkah 5 — implementasi K5 + F6 (event bandit, musuh baru, elit, simulasi): `DONE`
+
+#### Hasil langkah 5 — `DONE`, di-commit & push atas instruksi GD (4 Des)
+| Item | Hasil | File |
+|---|---|---|
+| **Atlas musuh baru** | M07 Bandit Golok, M08 Bandit Pisau, M09 Kepala Bandit, M10 Kumbang Lumut, M11 Rubah Bayang: 10 pose battle diturunkan dari idle (napas, ancang-ancang, menerjang, kena, tumbang; kumbang terbalik, rubah rebah) | `scripts/battle-art/build_r5c_enemies.py` (baru), `scripts/battle-art/bandit_r5c/src/*` |
+| **Elit** | M01E Hollowling Senja, M02E Briaroot Duri (semula jadi merah total → diperbaiki jadi hijau tua + duri merah), M03E Wisplet Pucat: recolor atlas dasar + aura pixelfx per siluet, mengikuti sprite tiap frame & hilang saat tumbang | `build_r5c_enemies.py`, `public/assets/vfx/r5c/`, `data/r5cAssets.ts` (baru), `scenes/BattleScene.ts` |
+| **Data & jurus** | Stat/nama/hadiah di `combat/r5cEnemies.ts`; 13 jurus baru (Gertak, Tebas Golok, Pisau Beracun, Ayunan Lebar, Tegak Kuda-kuda, Seruduk, Cangkang Lumut, Gigitan, Langkah Bayang, Cakar Senja, Duri Berbisa, Kabut Pucat, Nyala Ulang) memakai status K6; Kepala Bandit berpola tetap tertelegraf (Gertak → serang → Ayunan Lebar → serang, Tegak Kuda-kuda sekali di HP ≤ 50%); teks niat semua jurus baru | `combat/r5cEnemies.ts` (baru), `combat/BattleEngine.ts`, `combat/BattleSession.ts`, `combat/BattleAtlas.ts`, `combat/presentation.ts`, `combat/stageMap.ts`, `combat/encounters.ts` |
+| **Encounter liar** | Kumbang/Rubah di rumput Jalan Barat (Bab II) & Hutan Lama; elit ±8–10% Bab II ke atas (Hutan Awal, Jalan Barat, Hutan Lama); tidak ada di Bab I; EXP tetap kena plafon EXP liar R3 | `world/wildEncounters.ts` |
+| **Event bandit (F6)** | Naskah `R5C_DRAFT.md` §1 apa adanya. Gerobak + pedagang + 2 bandit di utara jalan timur Jalan Barat (di luar zona rumput), teriakan sekali, Bicara → dialog → battle 1 → (kembali) dialog Kepala Bandit → pulih penuh → battle 2 → penutup + hadiah pedagang (40 emas, 2 Potion, 1 Dupa; ledger sekali) → Derria berterima kasih sekali & Rompi Penjaga terbuka. Aktif hanya Bab II pulang (Torvan + fragmen) sebelum Bab II ditutup | `dialogue/r5cLines.ts` (baru), `story/{westRoadStory,Chapter2Story,AveloriaStory,Chapter1Story}.ts`, `world/{banditEvent,westRoad}.ts`, `scenes/WorldScene.ts`, `rpg/{derrria,rewardLedger}.ts`, `scripts/town-art/resident-sprites.mjs` |
+| QA hook | `qa.banditEvent()`, `qa.battleR5c(enc)` (hanya `?qa=1`) | `src/main.ts` |
+
+**Bug sungguhan yang ditemukan & diperbaiki saat implementasi:** (1) battle selain yang terdaftar jatuh ke cabang bawaan yang **memindahkan pemain ke Hutan 1** → cabang khusus bandit (kembali ke Jalan Barat); (2) **crash battle** bila musuh berpola memilih debuff saat semua anggota party sudah terkena status itu (daftar sasaran kosong) → jatuh ke seluruh party; (3) pemulihan sebelum Kepala Bandit memakai fungsi yang hanya sah sebelum Veyrath (`Chapter II rest out of sequence`, ketahuan QA browser) → `restOnWestRoad`.
+
+**Simulasi (200 seed; `tests/unit/revision01-r5c-battle.test.ts`, laporan `.dev-cache/r5c-balance.json`):**
+| Kasus | Pemain wajar menang | Percobaan pertama | Ronde |
+|---|---|---|---|
+| Jalan Barat solo: Kumbang Lumut / Rubah Bayang | 100% / 100% | 100% / 100% | 3,0 / 2,6 |
+| Jalan Barat solo: Hollowling Senja (elit) / Wisplet Pucat (elit) | 99,5% / 99,5% | 92% / 100% | 6,3 / 6,3 |
+| Hutan Lama: Kumbang+Briaroot / Rubah+Wisplet / Briaroot Duri (elit) | 100% | 100% | 4,0 / 3,6 / 3,3 |
+| Event battle 1 (183 & 234 EXP) | 100% | 100% | 3,1 |
+| Event Kepala Bandit (183 & 234 EXP) | 97% | **87,5%** (target 75–90%) | 10,1 |
+183 vs 234 EXP memberi hasil identik karena keduanya L4.
+
+**Verifikasi:** `npm --prefix web run verify` exit 0 — tsc 0 error, **82 file / 1760 tes** (baru: `revision01-r5c-battle.test.ts` 15 tes, alur event di `revision01-r5c.test.ts`; tes lama diperbarui: stok Derria R3/R5c), build OK, privacy PASS 385 file. Browser `node web/tests/e2e/r5-qa.mjs` **28/28 PASS** (event bandit penuh 8/8 tanpa error konsol, 6 battle musuh baru/elit tampil); regresi `r2c-qa` 45/45, `r2b-gate2-qa` 49/49, `r3-qa` 22/22, `r3-sisa-qa` 22/22.
+
+**Belum beres / jujur:** (1) Art bandit/kroco masih draf (GD: "masih jelek"); pose battle = turunan idle (geser/condong), bukan animasi gambar terpisah, jadi serangan terasa "meluncur". (2) Kroco baru & elit di Hutan Lama/Bab II terlalu mudah (percobaan pertama 100%); hanya Hollowling Senja yang terasa elit (92%). Dibiarkan aman karena opsional; bisa dinaikkan di R6. (3) Kepala Bandit cukup panjang (±10 ronde). (4) Derria terima kasih diuji di unit, belum di browser. (5) Ukuran Kumbang/Rubah di battle lebih kecil dari Hollowling (sengaja "sebesar anjing").
+
+**Berikutnya:** R5d (F9 perluasan Liora + art naga Sayap Senja). Catatan R6: naikkan tantangan elit/kroco R5c bila GD ingin; pose battle bandit/kroco masih turunan idle.

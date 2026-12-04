@@ -14,6 +14,15 @@ const reviewed = [
   'assets/battle/C02_BATTLE_V3.png', 'assets/battle/C02_BATTLE_V3.json',
   // R5b B4: warga tak bernama Bab I-II (gen-town-art.mjs residents)
   'assets/environment/town/town_residents_atlas.png', 'assets/environment/town/town_residents_atlas.json',
+  // R5c H2: varian pakaian Yaric (scripts/r5c_outfits.py): palette swap mantel
+  ...['market', 'warden'].flatMap(o => [
+    `assets/characters/final/C01_explore__${o}.png`, `assets/characters/final/C01_explore__${o}.json`,
+    `assets/battle/C01_ATLAS_PIXEL_PASS_V3_3__${o}.png`,
+    ...['ANGRY', 'CONFUSED', 'DETERMINED', 'EMBARRASSED', 'HAPPY', 'NEUTRAL', 'SAD', 'SURPRISED'].map(e => `assets/portraits_hd/C01_${e}__${o}.png`),
+  ]),
+  // R5c K5: musuh baru (atlas penuh) + elit (recolor) + aura elit pixelfx
+  ...['M07', 'M08', 'M09', 'M10', 'M11'].flatMap(id => [`assets/battle/${id}_BATTLE_R5C.png`, `assets/battle/${id}_BATTLE_R5C.json`]),
+  ...['M01E', 'M02E', 'M03E'].flatMap(id => [`assets/battle/${id}_BATTLE_R5C.png`, `assets/vfx/r5c/elite_aura_${id}.png`, `assets/vfx/r5c/elite_aura_${id}.json`]),
   // R5b A2 + duduk: baris tambahan atlas eksplorasi final (scripts/r5b_explore_extras.py)
   'assets/characters/final/C01_explore.png', 'assets/characters/final/C01_explore.json',
   'assets/characters/final/C02_explore.png', 'assets/characters/final/C02_explore.json',

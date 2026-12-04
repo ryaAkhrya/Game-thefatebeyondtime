@@ -5,7 +5,10 @@ export const BATTLE_TEXTURE = { C01: 'C01_YARIC_BATTLE', C03: 'C03_CH2_BATTLE', 
   /** Phase 7 (Agent BA): atlas penuh 13-an frame (DRAFT/NEEDS_REVIEW), tiap atlas membawa duration_ms, pivot dan event sendiri. */
   C02: 'C02_BATTLE_V1', B03: 'B03_BATTLE_V1', M05: 'M05_BATTLE_V1',
   /** Phase 8 (Agent BA): Varlgrim (id aktor `C04`; `B04` = alias kanon), Gravorn, Riftborn (juga "Penguji"). Semua atlas penuh. */
-  C04: 'B04_BATTLE_V1', B04: 'B04_BATTLE_V1', M04: 'M04_BATTLE_V1', M06: 'M06_BATTLE_V1', slam: 'VFX_C01_GROUND_SLAM' } as const;
+  C04: 'B04_BATTLE_V1', B04: 'B04_BATTLE_V1', M04: 'M04_BATTLE_V1', M06: 'M06_BATTLE_V1', slam: 'VFX_C01_GROUND_SLAM',
+  /** R5c (K5): bandit, kroco baru (atlas penuh) dan elit (recolor; meta = atlas dasar). DRAFT/NEEDS_REVIEW. */
+  M07: 'M07_BATTLE_R5C', M08: 'M08_BATTLE_R5C', M09: 'M09_BATTLE_R5C', M10: 'M10_BATTLE_R5C', M11: 'M11_BATTLE_R5C',
+  M01E: 'M01E_BATTLE_R5C', M02E: 'M02E_BATTLE_R5C', M03E: 'M03E_BATTLE_R5C' } as const;
 
 export interface PoseAtlas { authored_grid: [number, number]; frames: Record<string, { rect: [number, number, number, number]; pivot: [number, number] }> }
 /** Playback aliases HOLD the four existing poses. They do not claim extra authored animation frames. */

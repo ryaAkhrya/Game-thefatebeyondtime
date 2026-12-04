@@ -1,3 +1,5 @@
+import { ELITE_AURA, ELITE_AURA_SHEET, R5C_BATTLE_ASSETS } from '../data/r5cAssets';
+import { OUTFITS, OUTFIT_BASE_KEYS, outfitKey, outfitPaths } from '../rpg/outfits';
 import Phaser from 'phaser';
 import { COLORS } from '../config/palette';
 import { SCENE_KEYS } from '../data/ids';
@@ -56,6 +58,21 @@ export class BootScene extends Phaser.Scene {
     // Portrait resolusi tinggi (tinggi 352 px, diturunkan dari PNG ekspresi) untuk dialog yang digambar 1:1 pada resolusi perangkat.
     for (const [speaker, list] of Object.entries(PORTRAIT_EXPRESSIONS)) {
       for (const ex of list) this.load.image(`${speaker}_${ex}`, portraitUrl(`${speaker}_${ex}`));
+    }
+    // R5c (K5): atlas musuh baru & elit + sheet aura elit
+    for (const a of R5C_BATTLE_ASSETS) {
+      this.load.spritesheet(a.key, a.png, { frameWidth: a.frame[0], frameHeight: a.frame[1] });
+      if (a.json) this.load.json(`${a.key}:meta`, a.json);
+    }
+    for (const a of Object.values(ELITE_AURA)) this.load.spritesheet(a.key, a.png, { frameWidth: ELITE_AURA_SHEET.frame[0], frameHeight: ELITE_AURA_SHEET.frame[1] });
+    // R5c (H2): varian pakaian Yaric (eksplorasi + battle + potret), kunci `<dasar>__<pakaian>`
+    for (const o of OUTFITS) {
+      if (o === 'default') continue;
+      const p = outfitPaths(o);
+      this.load.spritesheet(outfitKey(OUTFIT_BASE_KEYS.explore, o), p.explore, { frameWidth: 32, frameHeight: 48 });
+      this.load.json(`${outfitKey(OUTFIT_BASE_KEYS.explore, o)}:meta`, p.explore.replace(/\.png$/, '.json'));
+      this.load.spritesheet(outfitKey(OUTFIT_BASE_KEYS.battle, o), p.battle, { frameWidth: 96, frameHeight: 96 });
+      for (const k of OUTFIT_BASE_KEYS.portraits) this.load.image(outfitKey(k, o), p.portrait(k));
     }
     // Siluet Title Screen (turunan crop referensi, DRAFT).
     for (const key of TITLE_ART_KEYS) this.load.image(key, `assets/title/${key}.png`);

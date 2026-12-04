@@ -1,3 +1,6 @@
+import { eliteBase } from '../combat/r5cEnemies';
+import { ELITE_AURA, ELITE_AURA_SHEET } from '../data/r5cAssets';
+import { outfitKey } from '../rpg/outfits';
 import Phaser from 'phaser';
 import { BattlePanel, type VictoryMemberSummary } from '../../ui/components/BattlePanel';
 import { GEMA_UI } from '../combat/gemaInfo';
@@ -53,6 +56,8 @@ export class BattleScene extends Phaser.Scene {
   private session!: BattleSession;
   private panel!: BattlePanel;
   private sprites!: Record<string, Phaser.GameObjects.Sprite>;
+  /** R5c: aura elit per musuh. */
+  private auras: Record<string, Phaser.GameObjects.Sprite> = {};
   private vfx!: Phaser.GameObjects.Sprite;
   /** Pustaka VFX piksel Phase 7 (partikel diskret, pooled, depth < 20). `vfx` di atas = sprite slab Ground Slam lama. */
   private fx!: Vfx;
@@ -134,7 +139,7 @@ export class BattleScene extends Phaser.Scene {
       this.draftPlayback[id] = actorAtlas(meta);
     }
     // Atlas penuh Phase 7 (Velthia, Oathguard, Chronolith): sudah memuat durasi, pivot, dan kunci frame khusus sendiri.
-    for (const id of ['C02', 'M05', 'B03', 'C04', 'M04', 'M06'] as const) { const meta = this.cache.json.get(`${BATTLE_TEXTURE[id]}:meta`); if (meta) { this.draftPlayback[id] = fullAtlas(meta); } }
+    for (const id of ['C02', 'M05', 'B03', 'C04', 'M04', 'M06', 'M07', 'M08', 'M09', 'M10', 'M11'] as const) { const meta = this.cache.json.get(`${BATTLE_TEXTURE[id]}:meta`); if (meta) { this.draftPlayback[id] = fullAtlas(meta); } }
     this.skyHold = undefined; this.aegisHold = undefined; this.markHold = undefined; this.pendingCallout = null; this.calloutLog = []; this.fastMeteor = false;
     this.activeCutIn?.destroy(); this.activeCutIn = undefined; this.cutinLog = []; this.cutinTimings = [];
     this.newMoveStarted = false; this.activeNewMove?.destroy(); this.activeNewMove = undefined; this.newMoveInput = null; this.kokBisaLog = 0;
@@ -149,7 +154,9 @@ export class BattleScene extends Phaser.Scene {
     this.sprites = {};
     const enemyIds = this.session.enemyIds;
     enemyIds.forEach((id) => this.sprites[id] = this.add.sprite(0, 0, BATTLE_TEXTURE[id], 0).setDepth(4));
-    this.sprites.C01 = this.add.sprite(0, 0, BATTLE_TEXTURE.C01, 0).setDepth(4);
+    // R5c (H2): Yaric memakai varian pakaian (meta atlas tetap dari kunci dasar)
+    const c01Key = this.textures.exists(outfitKey(BATTLE_TEXTURE.C01)) ? outfitKey(BATTLE_TEXTURE.C01) : BATTLE_TEXTURE.C01;
+    this.sprites.C01 = this.add.sprite(0, 0, c01Key, 0).setDepth(4);
     if (this.partner) this.sprites[this.partner] = this.add.sprite(0, 0, BATTLE_TEXTURE[this.partner], 0).setDepth(4);
     this.fx = new Vfx(this, { reducedFlashes: () => this.services.settings.get('reduced_flashes'), screenShake: (ms, intensity) => { this.services.effects.shake(this, ms, intensity); }, tempo: vfxTempo });
     this.vfx = this.add.sprite(0, 0, BATTLE_TEXTURE.slam, 0).setDepth(5).setVisible(false);
@@ -158,6 +165,17 @@ export class BattleScene extends Phaser.Scene {
     this.tweens.add({ targets: [this.activeCaret, this.targetCaret], scaleY: 0.75, duration: 520, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
     for (const id of Object.keys(this.sprites)) this.setFrame(id, 'idle_a');
     this.placeHomes();
+    // R5c (K5): aura senja elit (sheet pixelfx per siluet), di belakang sprite dan mengikuti geraknya
+    this.auras = {};
+    for (const id of enemyIds) {
+      const spec = (ELITE_AURA as Record<string, { key: string; anchor: [number, number] }>)[id];
+      if (!spec || !this.textures.exists(spec.key)) continue;
+      const animKey = `${spec.key}_loop`;
+      if (!this.anims.exists(animKey)) this.anims.create({ key: animKey, frames: this.anims.generateFrameNumbers(spec.key, { start: 0, end: ELITE_AURA_SHEET.frames - 1 }), frameRate: ELITE_AURA_SHEET.fps, repeat: -1 });
+      const aura = this.add.sprite(0, 0, spec.key, 0).setOrigin(ELITE_AURA_SHEET.pivot[0] / ELITE_AURA_SHEET.frame[0], ELITE_AURA_SHEET.pivot[1] / ELITE_AURA_SHEET.frame[1]).setDepth(3.9);
+      aura.play(animKey);
+      this.auras[id] = aura;
+    }
 
     const showHint = claimHint(this.services.storage, 'battle_controls');
     this.panel = new BattlePanel(this, (command, targetId) => {
@@ -321,7 +339,7 @@ export class BattleScene extends Phaser.Scene {
     const sprite = this.sprites[id]!;
     const meta = this.meta(id);
     this.groundY[id] = Math.round(foot);
-    if (id === 'M03' || id === 'M06') return Math.round(foot);
+    if (eliteBase(id) === 'M03' || id === 'M06') return Math.round(foot);
     const { bottomY } = this.measureIdleFoot(id);
     return Math.round(foot - (bottomY - sprite.originY * meta.frame_size[1]));
   }
@@ -396,7 +414,8 @@ export class BattleScene extends Phaser.Scene {
     return { x: p.x, topY: p.y };
   }
 
-  private meta(id: string): BattleAtlas { return id === 'B01' ? this.bossPlayback! : this.draftPlayback[id] ?? this.cache.json.get(`${BATTLE_TEXTURE[id as keyof typeof BATTLE_TEXTURE]}:meta`) as BattleAtlas; }
+  // R5c: varian elit memakai meta atlas bentuk dasarnya (tata letak recolor identik)
+  private meta(id: string): BattleAtlas { const b = eliteBase(id); return id === 'B01' ? this.bossPlayback! : this.draftPlayback[id] ?? this.draftPlayback[b] ?? this.cache.json.get(`${BATTLE_TEXTURE[b as keyof typeof BATTLE_TEXTURE]}:meta`) as BattleAtlas; }
   private setFrame(id: string, frame: string): void {
     const meta = this.meta(id), f = meta.frames[frame]!;
     const sprite = id === 'slam' ? this.vfx : this.sprites[id]!;
@@ -1103,9 +1122,23 @@ export class BattleScene extends Phaser.Scene {
     else if (engine.current.hp < engine.current.stats.HP) this.panel.say('HP berkurang. Item: Potion. Bertahan: kurangi kerusakan.');
   }
 
+  /** R5c: aura elit menempel pada titik pangkal siluet sprite (pivot atlas + anchor), hilang saat tumbang. */
+  private syncAuras(): void {
+    const actors = this.session?.engine.snapshot().actors ?? [];
+    for (const [id, aura] of Object.entries(this.auras)) {
+      const s = this.sprites[id];
+      const spec = (ELITE_AURA as Record<string, { anchor: [number, number] }>)[id]!;
+      if (!s) continue;
+      const meta = this.meta(id);
+      const alive = (actors.find(a => a.id === id)?.hp ?? 0) > 0;
+      aura.setPosition(Math.round(s.x + (spec.anchor[0] - s.originX * meta.frame_size[0]) * s.scaleX), Math.round(s.y + (spec.anchor[1] - s.originY * meta.frame_size[1]) * s.scaleY));
+      aura.setVisible(s.visible && alive).setAlpha(s.alpha).setScale(s.scaleX, s.scaleY);
+    }
+  }
   override update(_time: number, delta: number): void {
     if (this.services && !document.hidden) this.services.gameState.tick(delta / 1000);
     if (!this.sprites) return;
+    this.syncAuras();
     // penanda giliran aktif dan target mengikuti sprite
     const engine = this.session?.engine;
     const state = engine?.snapshot();

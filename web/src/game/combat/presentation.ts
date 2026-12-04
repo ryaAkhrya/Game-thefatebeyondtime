@@ -61,6 +61,15 @@ export function presentationFor(encounter: string, flags: Readonly<Record<string
     case 'wild_m02': return { kind: 'normal', name: 'Briaroot', bgm: 'BGM_BATTLE' };
     case 'wild_m03': return { kind: 'normal', name: 'Wisplet', bgm: 'BGM_BATTLE' };
     case 'wild_m01_m02': case 'wild_m01_m03': case 'wild_m02_m03': return { kind: 'normal', name: 'Dua musuh', bgm: 'BGM_BATTLE' };
+    // R5c (K5/F6)
+    case 'wild_m10': return { kind: 'normal', name: 'Kumbang Lumut', bgm: 'BGM_BATTLE' };
+    case 'wild_m11': return { kind: 'normal', name: 'Rubah Bayang', bgm: 'BGM_BATTLE' };
+    case 'wild_m10_m02': case 'wild_m11_m03': return { kind: 'normal', name: 'Dua musuh', bgm: 'BGM_BATTLE' };
+    case 'wild_m01e': return { kind: 'temporal', name: 'Hollowling Senja', subtitle: 'Musuh elit', bgm: 'BGM_BATTLE' };
+    case 'wild_m02e': return { kind: 'temporal', name: 'Briaroot Duri', subtitle: 'Musuh elit', bgm: 'BGM_BATTLE' };
+    case 'wild_m03e': return { kind: 'temporal', name: 'Wisplet Pucat', subtitle: 'Musuh elit', bgm: 'BGM_BATTLE' };
+    case 'bandit_ambush': return { kind: 'scripted', name: 'Bandit Jalan Barat', bgm: 'BGM_BATTLE' };
+    case 'bandit_chief': return { kind: 'boss', name: 'Kepala Bandit', bgm: 'BGM_BATTLE' };
     default: return { kind: 'normal', name: 'Musuh', bgm: 'BGM_BATTLE' };
   }
 }

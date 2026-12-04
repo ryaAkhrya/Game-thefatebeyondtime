@@ -1,3 +1,4 @@
+import { setActiveOutfit, yaricOutfit } from '../rpg/outfits';
 import { ENDING, validateEnding, type EndingProgress } from '../ending/progress';
 import { AREA_IDS, CHAPTER_IDS, CHARACTER_IDS, type AreaId, type ChapterId, type CharacterId } from '../data/ids';
 import { STARTER_ITEMS, type RpgState } from '../rpg/definitions';
@@ -281,6 +282,7 @@ export class GameState {
 
   startNewGame(): GameStateData {
     this.data = createNewGameData();
+    setActiveOutfit(yaricOutfit(this.data));
     return this.snapshot()!;
   }
 
@@ -288,6 +290,7 @@ export class GameState {
     const valid = validateGameStateData(data);
     if (!valid) throw new Error('GameState: data tidak valid');
     this.data = valid;
+    setActiveOutfit(yaricOutfit(valid)); // R5c (H2): tampilan pakaian Yaric mengikuti armor terpasang
   }
 
   snapshot(): GameStateData | null {
@@ -296,6 +299,7 @@ export class GameState {
 
   clear(): void {
     this.data = null;
+    setActiveOutfit('default');
   }
 
   // ---- akses terarah untuk gameplay (selalu butuh game aktif) ----

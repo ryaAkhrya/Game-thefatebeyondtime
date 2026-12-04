@@ -412,6 +412,14 @@
     "sha256": "3f2268e09defa1ff119c7c4ea794bbf9ec3bfe14c01108debe833ca725e90754"
   },
   {
+    "path": "assets/battle/C01_ATLAS_PIXEL_PASS_V3_3__market.png",
+    "sha256": "eb2068a804360a1907c21df0162b5e6a14651e6b859b9c61f65da1649288ed2c"
+  },
+  {
+    "path": "assets/battle/C01_ATLAS_PIXEL_PASS_V3_3__warden.png",
+    "sha256": "abc0b302f235e31a5e81b25ff9d73362e857c8382bcf10089afec0057d18a66f"
+  },
+  {
     "path": "assets/battle/C01_GROUND_SLAM_ATLAS_PIXEL_PASS_V3_3.json",
     "sha256": "a268b617888cd8fd079d577ad0a950c2478863768b61cb3a2070962de21385e6"
   },
@@ -452,12 +460,20 @@
     "sha256": "4b4c44ce4a32f3f67c8dabfa1d1cd28cbff46d510fd65bcf0856921e562553b7"
   },
   {
+    "path": "assets/battle/M01E_BATTLE_R5C.png",
+    "sha256": "f0576c19dcdf9c12cb44c2d7bb678dbbf7a2f756813a3cd7d720d806948e61fa"
+  },
+  {
     "path": "assets/battle/M01_ATLAS_PIXEL_PASS_V3_3.json",
     "sha256": "adb7b5b73d9a4d86639bee7305d89dfbf7fa70882868d1c5bf3e80914dfdc0a3"
   },
   {
     "path": "assets/battle/M01_ATLAS_PIXEL_PASS_V3_3.png",
     "sha256": "ca1619d6bf5eec57885390811a927dbd842d281400d94583ba6fa45227d4548a"
+  },
+  {
+    "path": "assets/battle/M02E_BATTLE_R5C.png",
+    "sha256": "c4896fc41c15db4d87a7c6e5de9ef6285735cddb7e666e95f36fc58fb1dbaca5"
   },
   {
     "path": "assets/battle/M02_BATTLE_V2.json",
@@ -474,6 +490,10 @@
   {
     "path": "assets/battle/M02_battle.png",
     "sha256": "f0c03668b25587944382f9ee403189d5ec77cb46c8dcfe9ef374ac3f81e79d9a"
+  },
+  {
+    "path": "assets/battle/M03E_BATTLE_R5C.png",
+    "sha256": "d5a9c14882c0f67067dd458d913c389b4aca822eeed4d9b4bfbe313853c3e721"
   },
   {
     "path": "assets/battle/M03_BATTLE_V2.json",
@@ -514,6 +534,46 @@
   {
     "path": "assets/battle/M06_BATTLE_V1.png",
     "sha256": "d7097038e6768e7fa5aa72fc9e9ff97d4f7eeb7744c3e626d982b129929e4f83"
+  },
+  {
+    "path": "assets/battle/M07_BATTLE_R5C.json",
+    "sha256": "df4e3805ca8c62435320436f6fa14395417547a1f1f1151598dc6e79596fbef2"
+  },
+  {
+    "path": "assets/battle/M07_BATTLE_R5C.png",
+    "sha256": "4189828ad9896f4557f840794a1c7cd1b64a9af74b0da8456abd8ce25c2873f6"
+  },
+  {
+    "path": "assets/battle/M08_BATTLE_R5C.json",
+    "sha256": "4f9b552ede79586cf753a1ed74039b69cd8d5d1a4f01456f21ad5e154b6b7610"
+  },
+  {
+    "path": "assets/battle/M08_BATTLE_R5C.png",
+    "sha256": "367ffe96df58da59f3f53816b4529d1d239c41f4218f63d8970b09b87f58bdb4"
+  },
+  {
+    "path": "assets/battle/M09_BATTLE_R5C.json",
+    "sha256": "662dc0ccd349e3a6878ded17803804f5b952e1ca80e514d43f37f459a74b3d73"
+  },
+  {
+    "path": "assets/battle/M09_BATTLE_R5C.png",
+    "sha256": "361a1ffc69882b4ebbd797f51d6c7bf07ed07a81553dc8a67dbf66e6ee9431a4"
+  },
+  {
+    "path": "assets/battle/M10_BATTLE_R5C.json",
+    "sha256": "399bbfdcdcb6abc240f07c8c508bf99eba31d26668836a6cfa9dfe42969565cb"
+  },
+  {
+    "path": "assets/battle/M10_BATTLE_R5C.png",
+    "sha256": "2a2344a7f702247d9dd1cce9ea57a564afb235f8aa6f5217bd940b1f15df517f"
+  },
+  {
+    "path": "assets/battle/M11_BATTLE_R5C.json",
+    "sha256": "bc5482f39bf8eb66d896371ee1a0b36de06d7c5dbc444bb7b6e6bd76cd7fd8d1"
+  },
+  {
+    "path": "assets/battle/M11_BATTLE_R5C.png",
+    "sha256": "8b630a818eed56cb7dda9aad72f616ed6d2e2bc61580348e71a1c83211484f51"
   },
   {
     "path": "assets/chapter2.generated.json",
@@ -602,6 +662,22 @@
   {
     "path": "assets/characters/final/C01_explore.png",
     "sha256": "8b15bc16f1c6b79a7845f2a68c31392b7a262aa6d20ac4ab1b70c883ed9196dc"
+  },
+  {
+    "path": "assets/characters/final/C01_explore__market.json",
+    "sha256": "bce04ba8600843f770b8a68d22619820ce85c7ddd30ac58acbcb405436fcc843"
+  },
+  {
+    "path": "assets/characters/final/C01_explore__market.png",
+    "sha256": "28cdb4478b47a0a52d4812dc0caf34c1bd84a30c2df47154860daa16fb6d5114"
+  },
+  {
+    "path": "assets/characters/final/C01_explore__warden.json",
+    "sha256": "6714ec974fd946d9d8421bc48f56edf9b9650f68e6cf83653941c3403a482a53"
+  },
+  {
+    "path": "assets/characters/final/C01_explore__warden.png",
+    "sha256": "e8849ee29fb79e1526b419e5387697c18a71e6bc2ab734aff335acfca7700f11"
   },
   {
     "path": "assets/characters/final/C02_explore.json",
@@ -865,11 +941,11 @@
   },
   {
     "path": "assets/environment/town/town_residents_atlas.json",
-    "sha256": "00bed96deeabeef19c0ed32a9cdd557e853ad9e4f2d27c206e31a10cdc6b25f8"
+    "sha256": "5beb167247f6a39265cd49f246db7c15b71c2388a97e8c382f431c06991a07a0"
   },
   {
     "path": "assets/environment/town/town_residents_atlas.png",
-    "sha256": "0e9cc6cc1863f2a091b4a1e51d3c6551018865f2e9272514aa2a0dfa8d02398b"
+    "sha256": "3b3580119ae559f55dd80a1d488fe7debe451e7116d85561cc890f128c5d6605"
   },
   {
     "path": "assets/portraits/C01_ANGRY.png",
@@ -1032,32 +1108,96 @@
     "sha256": "646420cc2656e84cf64526f6605ee7eb7afb3071acd8ccdbbabbcc3911018f47"
   },
   {
+    "path": "assets/portraits_hd/C01_ANGRY__market.png",
+    "sha256": "e0d0dba1e0c4259239d1b51deb603c5ba751422552a1b165ab89108e11de8c50"
+  },
+  {
+    "path": "assets/portraits_hd/C01_ANGRY__warden.png",
+    "sha256": "5acbd2dbd77c4f60dd15ef4362ee2bfa2d76325854ada62ad9adbfd3a3b22a16"
+  },
+  {
     "path": "assets/portraits_hd/C01_CONFUSED.png",
     "sha256": "ab4841e41d31b185de1fed43db0ea5b86fb5452253a5de196bda7503dcfba972"
+  },
+  {
+    "path": "assets/portraits_hd/C01_CONFUSED__market.png",
+    "sha256": "bbb59f637ffdeb245e69ef38f0a552c4d857896811a0b72d7c0335e620758282"
+  },
+  {
+    "path": "assets/portraits_hd/C01_CONFUSED__warden.png",
+    "sha256": "801a6e3ef0412d411280aba1b22d67abe77a8ffdeb0ef2d13b68c812b52dccde"
   },
   {
     "path": "assets/portraits_hd/C01_DETERMINED.png",
     "sha256": "8e6cece25a687b897bc669b29333018cda72ad6e5fb14a2b5022b4e05bb6fa36"
   },
   {
+    "path": "assets/portraits_hd/C01_DETERMINED__market.png",
+    "sha256": "764598528aa59f91f5407e49518299c5667709c8a6158a421be5b9a2e300c8fa"
+  },
+  {
+    "path": "assets/portraits_hd/C01_DETERMINED__warden.png",
+    "sha256": "3781d23f639a274e800879d941996065210a0874a23b06fe5c2dd4bf1b85f00a"
+  },
+  {
     "path": "assets/portraits_hd/C01_EMBARRASSED.png",
     "sha256": "712a86e4357c9ef93b76d8bea7bce9dbdfba7a51914d593400b069f27aed3445"
+  },
+  {
+    "path": "assets/portraits_hd/C01_EMBARRASSED__market.png",
+    "sha256": "0efaed405f375aa52dea1482fdad3c031607decd57bb4a460a86a2e4c29b6eb5"
+  },
+  {
+    "path": "assets/portraits_hd/C01_EMBARRASSED__warden.png",
+    "sha256": "91a6ea5094cc82827d8faeab17c526654ef8e4d1634c23c3cb34d599eea11a1f"
   },
   {
     "path": "assets/portraits_hd/C01_HAPPY.png",
     "sha256": "ed18b81eb540aa01774521f9a727cf333c7d9f2efd631248742afc6c85c44486"
   },
   {
+    "path": "assets/portraits_hd/C01_HAPPY__market.png",
+    "sha256": "26248a25fd458f68f88fa67ba35578e754217648dd585c089a598f94a5478604"
+  },
+  {
+    "path": "assets/portraits_hd/C01_HAPPY__warden.png",
+    "sha256": "9a4349cf0e24014c2f8f1d1554674e3029858dc3e1273d970a0b3da0f544559e"
+  },
+  {
     "path": "assets/portraits_hd/C01_NEUTRAL.png",
     "sha256": "a401c7c62c6773f0687110c270d5e12372d835994bb0a993214d60085146f3a8"
+  },
+  {
+    "path": "assets/portraits_hd/C01_NEUTRAL__market.png",
+    "sha256": "c4d574a743d06d78a57288791e855329d50ea2796cfeaddb7129d52dace6a6f5"
+  },
+  {
+    "path": "assets/portraits_hd/C01_NEUTRAL__warden.png",
+    "sha256": "4e5d326a9cceb016ce6d781f23055c38c58c7168d7f99412d1904cd86220d301"
   },
   {
     "path": "assets/portraits_hd/C01_SAD.png",
     "sha256": "78b503650bcef1f47299a302a3bcc80b315311070ba04064a1e61460bc44786d"
   },
   {
+    "path": "assets/portraits_hd/C01_SAD__market.png",
+    "sha256": "0da312bfe346ee4b97a068481a60067deffad4f9ff76f3d6667289ff787556d9"
+  },
+  {
+    "path": "assets/portraits_hd/C01_SAD__warden.png",
+    "sha256": "3199b019729df4f868044d2e1e3c6ae309dc22e38fe5a5a4983a56b28fad5382"
+  },
+  {
     "path": "assets/portraits_hd/C01_SURPRISED.png",
     "sha256": "8686160f298040b4fe5ccd791d67f8c6348c382d7095f06eddb2d37a6d4c9f91"
+  },
+  {
+    "path": "assets/portraits_hd/C01_SURPRISED__market.png",
+    "sha256": "4e83f506d3b221cdde1ab4f60fdf12354175b33f6136fc2102b3ad176d905bd5"
+  },
+  {
+    "path": "assets/portraits_hd/C01_SURPRISED__warden.png",
+    "sha256": "2e8f5258aae944f4bbf352bf57346ddf3c199c5ad17ca3446e6b19b4b063ae6d"
   },
   {
     "path": "assets/portraits_hd/C02_AMUSED.png",
@@ -1234,6 +1374,30 @@
   {
     "path": "assets/ui.generated.json",
     "sha256": "39136b7fde0ddd67e1cf80ffa76326bd8805adb98775b459b81458416fa59254"
+  },
+  {
+    "path": "assets/vfx/r5c/elite_aura_M01E.json",
+    "sha256": "6c4f9a83aced0d46023138bc5cbf24d2949eeff3cd1bbefb6a6e03ae32905aa0"
+  },
+  {
+    "path": "assets/vfx/r5c/elite_aura_M01E.png",
+    "sha256": "0be35d3a92cbdd044631a11701f222751e542e657bc3ba284d9daf07f68bf6de"
+  },
+  {
+    "path": "assets/vfx/r5c/elite_aura_M02E.json",
+    "sha256": "6c4f9a83aced0d46023138bc5cbf24d2949eeff3cd1bbefb6a6e03ae32905aa0"
+  },
+  {
+    "path": "assets/vfx/r5c/elite_aura_M02E.png",
+    "sha256": "7590c16c60095b92fb906750a1f233158b9913c4537305414b5eb841d2d6dfdc"
+  },
+  {
+    "path": "assets/vfx/r5c/elite_aura_M03E.json",
+    "sha256": "6c4f9a83aced0d46023138bc5cbf24d2949eeff3cd1bbefb6a6e03ae32905aa0"
+  },
+  {
+    "path": "assets/vfx/r5c/elite_aura_M03E.png",
+    "sha256": "1f5137c9c386f97d12fef506e9ae4c7dd34930e5bbdd1a75711f6958e2ff10bb"
   },
   {
     "path": "assets/vfx/vfx_aegis.json",

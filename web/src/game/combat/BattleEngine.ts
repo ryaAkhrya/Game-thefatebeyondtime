@@ -5,6 +5,7 @@ import { PLAYER_MOVES } from '../rpg/moves';
 import { AEGIS_COMMAND, GRAVORN_COMMANDS, RIFTBORN_COMMANDS, VARLGRIM_COMMANDS, type VarlgrimCommand } from '../story/chapter4Flags';
 import { AEGIS, aegisStress, stressLevel } from './aegis';
 import { C4_POWER, gravornNext, riftbornNext, type GravornCommand, type RiftbornCommand } from './c4Enemies';
+import { R5C_NAMES } from './r5cEnemies';
 import { LEAD_IN, VARLGRIM, isPlainCommand, varlgrimNext, varlgrimPhaseFor, varlgrimPlainFallback, type VarlgrimPhase } from './varlgrim';
 /** Pure combat model. All balance values are DRAFT, independent of Phaser and wall-clock time. */
 export interface Stats { HP: number; MP: number; ATK: number; DEF: number; MAG: number; MDEF: number; SPD: number }
@@ -17,7 +18,10 @@ export type StatusId = 'poison' | 'stun' | 'atk_up' | 'def_up' | 'shield' | 'reg
   /** R2 (K6): debuff baru. */
   | 'spd_down' | 'atk_down' | 'def_down' | 'acc_down';
 /** R2: jurus kroco (dipilih AI berbobot) dan jurus status tambahan boss/musuh Bab IV. Nama perintah = nama niat. */
-export const KROCO_COMMANDS = ['jerit_hampa', 'tarikan_bayang', 'spora', 'akar_jerat', 'kulit_kayu', 'kilat_wisp', 'silau', 'desis_dingin', 'hantam_sumpah'] as const;
+export const KROCO_COMMANDS = ['jerit_hampa', 'tarikan_bayang', 'spora', 'akar_jerat', 'kulit_kayu', 'kilat_wisp', 'silau', 'desis_dingin', 'hantam_sumpah',
+  // R5c (K5): bandit, kroco baru, elit
+  'gertak', 'tebas_golok', 'pisau_beracun', 'ayunan_lebar', 'tegak_kuda', 'seruduk', 'cangkang_lumut', 'gigitan', 'langkah_bayang',
+  'cakar_senja', 'duri_berbisa', 'kabut_pucat', 'nyala_ulang'] as const;
 export const BOSS_EXTRA_COMMANDS = ['lolongan', 'sumpah_penjaga', 'getar_lantai', 'silau_retak'] as const;
 export type KrocoCommand = (typeof KROCO_COMMANDS)[number];
 export type BossExtraCommand = (typeof BOSS_EXTRA_COMMANDS)[number];
@@ -156,6 +160,9 @@ export const GEMA = { max: 100, takenScale: 80, hit: 6, crit: 12, support: 5, al
 export const R2_POWER = { tebasKembar: 0.8, tangkisCounter: 0.8, pecahZirah: 1.2, getahLengket: 0.6, tanpaNama: 2.0, keajaibanHeal: 0.4, keajaibanRegen: 0.06, titahFajar: 2.4 } as const;
 /** R2: angka jurus kroco baru. */
 export const KROCO_POWER = { tarikanBayang: 0.7, tarikanDrain: 0.5, kilatWisp: 1.0, hantamSumpah: 0.9, hantamStun: 0.35 } as const;
+/** R5c (K5): angka jurus musuh baru (DRAF, lihat combat/r5cEnemies.ts). */
+export const R5C_POWER = { tebasGolok: 1.3, pisauBeracun: 0.75, ayunanLebar: 1.15, seruduk: 1.2, gigitan: 0.9, gigitanSlow: 0.4,
+  cakarSenja: 1.0, duriBerbisa: 0.8, langkahBayang: 0.18, nyalaUlang: 0.08 } as const;
 /** Boss: kebal Stun (P6) dan debuff paling lama STATUS_TURNS.boss. */
 export const BOSS_IDS: ReadonlySet<string> = new Set(['B01', 'B02', 'B03', 'C04']);
 /** Musuh berpola tetap (boss + Bab IV): serangannya tidak bisa meleset/kritis agar telegraf tetap adil. */
@@ -172,15 +179,27 @@ export function hitChance(attacker: BattleActor, target: BattleActor): number {
 }
 /** R2: kroco memilih jurus berbobot. Basic diletakkan di tengah agar RNG 0.5 (tes lama) selalu memilih serangan biasa. */
 export interface KrocoMove { cmd: Command; w: number; kind: 'basic' | 'debuff' | 'buff' | 'special'; status?: StatusId }
-export const KROCO_MOVES: Readonly<Record<'M01' | 'M02' | 'M03' | 'M05', readonly KrocoMove[]>> = {
+export const KROCO_MOVES: Readonly<Record<'M01' | 'M02' | 'M03' | 'M05' | 'M07' | 'M08' | 'M09' | 'M10' | 'M11' | 'M01E' | 'M02E' | 'M03E', readonly KrocoMove[]>> = {
   M01: [{ cmd: 'jerit_hampa', w: 25, kind: 'debuff', status: 'spd_down' }, { cmd: 'attack', w: 50, kind: 'basic' }, { cmd: 'tarikan_bayang', w: 25, kind: 'special' }],
   M02: [{ cmd: 'spora', w: 25, kind: 'debuff', status: 'poison' }, { cmd: 'akar_jerat', w: 20, kind: 'debuff', status: 'spd_down' }, { cmd: 'attack', w: 40, kind: 'basic' }, { cmd: 'kulit_kayu', w: 15, kind: 'buff', status: 'def_up' }],
   M03: [{ cmd: 'silau', w: 30, kind: 'debuff', status: 'acc_down' }, { cmd: 'kilat_wisp', w: 50, kind: 'basic' }, { cmd: 'desis_dingin', w: 20, kind: 'debuff', status: 'atk_down' }],
   M05: [{ cmd: 'hantam_sumpah', w: 30, kind: 'special' }, { cmd: 'attack', w: 45, kind: 'basic' }, { cmd: 'oath_brace', w: 25, kind: 'buff', status: 'def_up' }],
+  // R5c (K5). M09 Kepala Bandit memakai pola tetap (lihat planKroco), tabel hanya cadangan.
+  M07: [{ cmd: 'gertak', w: 25, kind: 'debuff', status: 'atk_down' }, { cmd: 'attack', w: 50, kind: 'basic' }, { cmd: 'tebas_golok', w: 25, kind: 'special' }],
+  M08: [{ cmd: 'pisau_beracun', w: 30, kind: 'special' }, { cmd: 'attack', w: 50, kind: 'basic' }, { cmd: 'silau', w: 20, kind: 'debuff', status: 'acc_down' }],
+  M09: [{ cmd: 'gertak', w: 25, kind: 'debuff', status: 'atk_down' }, { cmd: 'attack', w: 50, kind: 'basic' }, { cmd: 'ayunan_lebar', w: 25, kind: 'special' }],
+  M10: [{ cmd: 'cangkang_lumut', w: 20, kind: 'buff', status: 'def_up' }, { cmd: 'attack', w: 50, kind: 'basic' }, { cmd: 'seruduk', w: 30, kind: 'special' }],
+  M11: [{ cmd: 'gigitan', w: 35, kind: 'special' }, { cmd: 'attack', w: 45, kind: 'basic' }, { cmd: 'langkah_bayang', w: 20, kind: 'buff', status: 'shield' }],
+  M01E: [{ cmd: 'cakar_senja', w: 35, kind: 'special' }, { cmd: 'attack', w: 40, kind: 'basic' }, { cmd: 'tarikan_bayang', w: 25, kind: 'special' }],
+  M02E: [{ cmd: 'duri_berbisa', w: 30, kind: 'special' }, { cmd: 'attack', w: 45, kind: 'basic' }, { cmd: 'kulit_kayu', w: 25, kind: 'buff', status: 'def_up' }],
+  M03E: [{ cmd: 'kabut_pucat', w: 25, kind: 'special' }, { cmd: 'kilat_wisp', w: 50, kind: 'basic' }, { cmd: 'nyala_ulang', w: 25, kind: 'buff', status: 'regen' }],
 };
+/** R5c: pola tetap Kepala Bandit (tertelegraf lewat niat). Di HP <= 50% sekali memasang Tegak Kuda-kuda (DEF naik). */
+export const BANDIT_CHIEF_PATTERN = ['gertak', 'attack', 'ayunan_lebar', 'attack'] as const;
 export const isKroco = (id: string): id is keyof typeof KROCO_MOVES => Object.hasOwn(KROCO_MOVES, id);
 /** Serangan fisik musuh yang memicu Tangkis Balik. */
-const PHYSICAL_ENEMY: ReadonlySet<string> = new Set(['attack', 'boss_sweep', 'knight_thrust', 'chrono_slam', 'chrono_sweep', 'keeper_strike', 'gravorn_heave', 'gravorn_crush', 'tarikan_bayang', 'hantam_sumpah']);
+const PHYSICAL_ENEMY: ReadonlySet<string> = new Set(['attack', 'boss_sweep', 'knight_thrust', 'chrono_slam', 'chrono_sweep', 'keeper_strike', 'gravorn_heave', 'gravorn_crush', 'tarikan_bayang', 'hantam_sumpah',
+  'tebas_golok', 'pisau_beracun', 'ayunan_lebar', 'seruduk', 'gigitan', 'cakar_senja', 'duri_berbisa']);
 /** Perintah pemain dengan tabel jurus R2 generik (MP + jurus aktif). Ground Slam/Torvan/Velthia memakai jalurnya sendiri. */
 const R2_MOVES: ReadonlySet<string> = new Set(['tebas_kembar', 'tangkis_balik', 'pecah_zirah', 'getah_lengket']);
 /** Pola Chronolith DRAFT: tiap `chrono_charge` selalu diikuti satu ronde pemain penuh sebelum `chrono_slam`. */
@@ -191,7 +210,7 @@ export const CHRONOLITH = {
   slamPower: { 1: 2.3, 2: 2.7 }, sweepPower: { 1: 0.9, 2: 1.1 },
   guardReduction: 0.5, guardTurns: 2,
 } as const;
-const NAMES: Record<string, string> = { C01: 'Yaric', C02: 'Velthia', C03: 'Torvan', C04: 'Varlgrim', M01: 'Hollowling', M02: 'Briaroot', M03: 'Wisplet', M04: 'Gravorn', M05: 'Oathguard', M06: 'Riftborn', B01: 'Mournfang', B02: 'Veyrath', B03: 'Chronolith' };
+const NAMES: Record<string, string> = { ...R5C_NAMES, C01: 'Yaric', C02: 'Velthia', C03: 'Torvan', C04: 'Varlgrim', M01: 'Hollowling', M02: 'Briaroot', M03: 'Wisplet', M04: 'Gravorn', M05: 'Oathguard', M06: 'Riftborn', B01: 'Mournfang', B02: 'Veyrath', B03: 'Chronolith' };
 /** Semua perintah musuh Bab IV (nama sama dengan niat). */
 const C4_ENEMY_COMMANDS: ReadonlySet<string> = new Set<string>([...VARLGRIM_COMMANDS, ...RIFTBORN_COMMANDS, ...GRAVORN_COMMANDS]);
 export const isC4EnemyCommand = (c: string): boolean => C4_ENEMY_COMMANDS.has(c);
@@ -289,6 +308,20 @@ export function intentHint(enemy: Pick<BattleActor, 'intent'> & { intentTargetNa
   if (enemy.intent === 'knight_thrust') return 'Veyrath mengarah ke Torvan. Lindungi dia atau pecahkan kuda-kudanya dengan sihir!';
   if (enemy.intent === 'knight_recover') return 'Veyrath menarik bilahnya. Jalan terbuka untuk serangan.';
   if (enemy.intent === 'oath_brace') return 'Oathguard menegakkan perisai. Sihir menembus pertahanannya.';
+  // R5c (K5) — teks DRAF dari R5C_DRAFT.md §1f
+  if (enemy.intent === 'ayunan_lebar') return 'Kepala Bandit mengangkat golok besarnya. Ayunan berikutnya mengenai seluruh barisan. Bertahan!';
+  if (enemy.intent === 'gertak') return `Bandit membentak ke arah ${who}. Serangan sasarannya akan melemah (ATK turun).`;
+  if (enemy.intent === 'tegak_kuda') return 'Kepala Bandit menancapkan kakinya. Pertahanannya akan naik sebentar; sihir lebih ampuh.';
+  if (enemy.intent === 'tebas_golok') return `Golok terangkat tinggi ke arah ${who}. Tebasan berat menyusul.`;
+  if (enemy.intent === 'pisau_beracun') return `Ujung pisaunya basah dan kehijauan, mengincar ${who}. Hati-hati racun.`;
+  if (enemy.intent === 'seruduk') return `Kumbang Lumut merendahkan tanduknya ke arah ${who}.`;
+  if (enemy.intent === 'cangkang_lumut' || enemy.intent === 'kulit_kayu') return 'Musuh akan mengeraskan diri. Sihir menembus pertahanannya.';
+  if (enemy.intent === 'gigitan') return `Rubah Bayang mengendap, mengincar ${who}.`;
+  if (enemy.intent === 'langkah_bayang') return 'Rubah Bayang mulai berkedip seperti bayangan. Serangan berikutnya akan sebagian terserap.';
+  if (enemy.intent === 'cakar_senja') return `Cakar Hollowling Senja membara, mengincar ${who}. Kena = melambat.`;
+  if (enemy.intent === 'duri_berbisa') return `Duri merah Briaroot Duri bergetar ke arah ${who}. Hati-hati racun.`;
+  if (enemy.intent === 'kabut_pucat') return 'Wisplet Pucat mengembuskan kabut putih. Akurasi seluruh barisan akan turun.';
+  if (enemy.intent === 'nyala_ulang') return 'Wisplet Pucat akan menyala ulang dan memulihkan diri perlahan. Habisi selagi bisa.';
   if (enemy.intent === 'chrono_sweep') return 'Chronolith menyiapkan sapuan lengan ke seluruh barisan. Lebih ringan, tetapi mengenai semua.';
   if (enemy.intent === 'chrono_charge') return 'Chronolith mengumpulkan waktu di intinya. Hantaman berat menyusul setelah ini.';
   if (enemy.intent === 'chrono_slam') return `Hantaman berat mengarah ke ${enemy.intentTargetName ?? 'salah satu dari kalian'}! Pasang selubung, bertahan, atau pulihkan.`;
@@ -678,10 +711,10 @@ export class BattleEngine {
         break;
       }
       // ---- R2: jurus kroco ----
-      case 'jerit_hampa': case 'akar_jerat': case 'spora': case 'silau': case 'desis_dingin': {
+      case 'jerit_hampa': case 'akar_jerat': case 'spora': case 'silau': case 'desis_dingin': case 'gertak': {
         const t = this.target(a, p.targetId); frameKey = 'cast'; targetId = t.id;
-        const st: StatusId = p.command === 'spora' ? 'poison' : p.command === 'silau' ? 'acc_down' : p.command === 'desis_dingin' ? 'atk_down' : 'spd_down';
-        const label = ({ jerit_hampa: 'Jerit Hampa', akar_jerat: 'Akar Jerat', spora: 'Spora', silau: 'Silau', desis_dingin: 'Desis Dingin' } as const)[p.command];
+        const st: StatusId = p.command === 'spora' ? 'poison' : p.command === 'silau' ? 'acc_down' : p.command === 'desis_dingin' || p.command === 'gertak' ? 'atk_down' : 'spd_down';
+        const label = ({ jerit_hampa: 'Jerit Hampa', akar_jerat: 'Akar Jerat', spora: 'Spora', silau: 'Silau', desis_dingin: 'Desis Dingin', gertak: 'Gertak' } as const)[p.command];
         const r = this.roll(a, t);
         if (!r.hit) { effects = [{ targetId: t.id, kind: 'miss', amount: 0 }]; text = `${a.name}: ${label}. Meleset!`; break; }
         debuff(t, st);
@@ -712,6 +745,46 @@ export class BattleEngine {
         const stun = t.hp > 0 && !t.defending && this.random() < KROCO_POWER.hantamStun;
         if (stun) { this.addStatus(t.id, 'stun', 1); if (has(t, 'stun')) effects.push({ targetId: t.id, kind: 'debuff', amount: 0, status: 'stun' }); }
         text = `${a.name}: Hantam Sumpah.${critTag(hit)} ${t.name} menerima ${amount} kerusakan${stun && has(t, 'stun') ? ' dan terhuyung' : ''}.`; break;
+      }
+      // ---- R5c (K5): bandit, kroco baru, elit ----
+      case 'tebas_golok': case 'seruduk': case 'pisau_beracun': case 'gigitan': case 'cakar_senja': case 'duri_berbisa': {
+        const t = this.target(a, p.targetId); frameKey = 'attack'; targetId = t.id;
+        const pw = ({ tebas_golok: R5C_POWER.tebasGolok, seruduk: R5C_POWER.seruduk, pisau_beracun: R5C_POWER.pisauBeracun, gigitan: R5C_POWER.gigitan,
+          cakar_senja: R5C_POWER.cakarSenja, duri_berbisa: R5C_POWER.duriBerbisa } as const)[p.command];
+        const label = ({ tebas_golok: 'Tebas Golok', seruduk: 'Seruduk', pisau_beracun: 'Pisau Beracun', gigitan: 'Gigitan', cakar_senja: 'Cakar Senja', duri_berbisa: 'Duri Berbisa' } as const)[p.command];
+        const hit = strike(t, () => damage(a, t, pw));
+        if (!hit) { text = `${a.name}: ${label}. Meleset!`; break; }
+        amount = hit.hp;
+        let extra = '';
+        if (t.hp > 0 && (p.command === 'pisau_beracun' || p.command === 'duri_berbisa')) { debuff(t, 'poison'); extra = ` ${t.name} teracuni.`; }
+        if (t.hp > 0 && (p.command === 'cakar_senja' || (p.command === 'gigitan' && this.random() < R5C_POWER.gigitanSlow))) { debuff(t, 'spd_down'); extra = ` ${t.name} melambat.`; }
+        text = `${a.name}: ${label}.${critTag(hit)} ${t.name} menerima ${amount} kerusakan.${extra}`; break;
+      }
+      case 'ayunan_lebar': {
+        frameKey = 'attack';
+        for (const t of players()) strike(t, () => damage(a, t, R5C_POWER.ayunanLebar));
+        amount = effects.filter(e => e.kind === 'damage').reduce((n, e) => n + e.amount, 0); targetId = players()[0]?.id ?? a.id; clearTelegraph();
+        text = `${a.name}: Ayunan Lebar! Golok besar menyapu seluruh barisan (${amount} kerusakan).`; break;
+      }
+      case 'kabut_pucat': {
+        frameKey = 'cast';
+        for (const t of players()) debuff(t, 'acc_down');
+        amount = 0; targetId = players()[0]?.id ?? a.id;
+        text = `${a.name}: Kabut Pucat. Pandangan kalian memutih (akurasi turun).`; break;
+      }
+      case 'tegak_kuda': case 'cangkang_lumut': frameKey = 'guard'; this.addStatus(a.id, 'def_up', 2); targetId = a.id; effects = [{ targetId: a.id, kind: 'buff', amount: 0, status: 'def_up' }];
+        text = p.command === 'tegak_kuda' ? 'Kepala Bandit menancapkan kakinya. Kuda-kudanya kokoh (DEF naik).' : 'Kumbang Lumut menarik kepala ke dalam cangkang berlumutnya (DEF naik).'; break;
+      case 'langkah_bayang': {
+        frameKey = 'guard'; addShield(a, Math.max(1, Math.floor(a.stats.HP * R5C_POWER.langkahBayang)), 2); targetId = a.id;
+        effects = [{ targetId: a.id, kind: 'shield', amount: Math.floor(a.stats.HP * R5C_POWER.langkahBayang), status: 'shield' }];
+        text = 'Rubah Bayang berkedip seperti bayangan yang tertinggal. Serangan berikutnya sebagian menembus asap.'; break;
+      }
+      case 'nyala_ulang': {
+        frameKey = 'cast'; const per = Math.max(1, Math.floor(a.stats.HP * R5C_POWER.nyalaUlang));
+        const ex = a.statuses.find(x => x.id === 'regen');
+        if (ex) { ex.amount = Math.max(ex.amount ?? 0, per); ex.turns = Math.max(ex.turns, 3); } else a.statuses.push({ id: 'regen', turns: 3, amount: per });
+        targetId = a.id; effects = [{ targetId: a.id, kind: 'buff', amount: 0, status: 'regen' }];
+        text = 'Wisplet Pucat menyala ulang. Cahayanya pulih sedikit demi sedikit.'; break;
       }
       // ---- R2: jurus status boss / musuh Bab IV ----
       case 'lolongan': {
@@ -1104,6 +1177,10 @@ export class BattleEngine {
     if (this.data.tutorial && a.id === 'M01') {
       const step = a.aiStep ?? 0; a.aiStep = step + 1;
       pick = table.find(m => m.cmd === (step === 1 ? 'jerit_hampa' : 'attack'))!;
+    } else if (a.id === 'M09') {
+      // R5c: Kepala Bandit berpola tetap (Gertak -> serang -> Ayunan Lebar -> serang); sekali Tegak Kuda-kuda di HP <= 50%
+      if (a.hp <= a.stats.HP / 2 && !a.calm) { a.calm = 1; pick = { cmd: 'tegak_kuda', w: 1, kind: 'buff', status: 'def_up' }; }
+      else { const step = a.aiStep ?? 0; a.aiStep = step + 1; const cmd = BANDIT_CHIEF_PATTERN[step % BANDIT_CHIEF_PATTERN.length]!; pick = table.find(m => m.cmd === cmd)!; }
     } else {
       const lastSpecial = a.lastCmd !== undefined && table.find(m => m.cmd === a.lastCmd)?.kind !== 'basic';
       const options = table.filter(m => m.kind === 'basic' || (!lastSpecial && (m.kind === 'debuff' ? list.some(t => !has(t, m.status!)) : m.kind === 'buff' ? !has(a, m.status!) : true)));
@@ -1114,7 +1191,9 @@ export class BattleEngine {
     a.intent = (pick.cmd === 'attack' ? 'strike' : pick.cmd) as Intent;
     delete a.intentTargetId; delete a.intentTargetName;
     if (pick.kind === 'buff') return;
-    const pool = pick.kind === 'debuff' ? list.filter(t => !has(t, pick.status!)) : list;
+    // R5c: pola tetap (Kepala Bandit) bisa memilih debuff saat semua sudah terkena -> jangan sampai daftar sasaran kosong
+    const fresh = pick.kind === 'debuff' ? list.filter(t => !has(t, pick.status!)) : list;
+    const pool = fresh.length ? fresh : list;
     const lowest = pool.reduce((b, t) => t.hp / t.stats.HP < b.hp / b.stats.HP ? t : b, pool[0]!);
     const t = pool.length > 1 && this.random() < 0.25 ? lowest : pool[pool.length - 1 - Math.min(pool.length - 1, Math.floor(this.random() * pool.length))]!;
     a.intentTargetId = t.id; a.intentTargetName = t.name;

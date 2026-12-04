@@ -1,3 +1,4 @@
+import { BANDIT_EVENT, R5C_DERRIA_THANKS } from '../dialogue/r5cLines';
 import { BELL_FIRST, BELL_SECOND, CITIZEN_TEXT, CITY_ARCHIVE, CITY_AUDIENCE, CITY_GATE, CITY_VISTA, DERRIA_GREETING, DERRIA_GREETING_REPEAT, REPORTS, draft } from '../dialogue/aveloria';
 import { isKnown } from './known';
 import type { GameState } from '../systems/GameState';
@@ -36,6 +37,8 @@ export class AveloriaStory {
       : [{ type: 'cityStage', stage: 'archive' }, { type: 'dialogue', script: CITY_ARCHIVE }, { type: 'setFlag', flag: F.archive }];
     if (id === 'velthia' && this.has(F.archive)) return this.has(F.complete) ? [{ type: 'chapterEnd' }]
       : this.has(F.velthia) ? this.say('C1-08-REPEAT', 'C02', 'NEUTRAL', 'Mari ke halaman. Aku ingin memastikan penjaga menerima instruksiku.') : this.audience();
+    // R5c (F6): sesudah event bandit, sapaan terima kasih sekali lalu toko (Rompi Penjaga terbuka)
+    if (id === 'derrria' && this.has(F.gate) && this.has(BANDIT_EVENT.done) && !this.has(BANDIT_EVENT.derriaSeen)) return [{ type: 'dialogue', script: R5C_DERRIA_THANKS }, { type: 'setFlag', flag: BANDIT_EVENT.derriaSeen }, { type: 'shop' }];
     if (id === 'derrria' && this.has(F.gate)) return [{ type: 'dialogue', script: isKnown('C09', this.state.snapshot()?.flags) ? DERRIA_GREETING_REPEAT : DERRIA_GREETING }, { type: 'shop' }];
     if (id === 'reports' && this.has(F.gate)) return [{ type: 'dialogue', script: REPORTS }];
     if (id === 'palace_door') return this.has(F.archive) ? [] : [{ type: 'toast', text: 'Temui Azie di timur plaza dulu.' }];

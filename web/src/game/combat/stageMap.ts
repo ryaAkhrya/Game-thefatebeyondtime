@@ -17,6 +17,7 @@ export const STAGE_LABELS: Readonly<Record<StageId, string>> = {
 export function stageForEncounter(encounter: string, area?: string): StageId {
   if (encounter.startsWith('wild_')) return area === 'forest_2' ? 'forest_old' : area === 'west_road' ? 'forest_edge' : 'forest_early';
   switch (encounter) {
+    case 'bandit_ambush': case 'bandit_chief': return 'forest_edge'; // R5c: Jalan Barat
     case 'hollowling': return 'forest_early';
     case 'mournfang': return 'forest_edge';
     case 'duo_tutorial': case 'forest2_patrol': case 'veyrath': return 'forest_old';

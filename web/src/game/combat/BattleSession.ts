@@ -1,3 +1,5 @@
+import type { Stats } from './BattleEngine';
+import { BANDIT_AMBUSH_REWARD, BANDIT_CHIEF_REWARD, BANDIT_FLAGS, R5C_STATS, type R5cEnemyId } from './r5cEnemies';
 import type { GameState, GameStateData } from '../systems/GameState';
 import { BattleEngine, HOLLOWLING_STATS, actor } from './BattleEngine';
 import { applyReward, effectiveStats, type RewardReceipt } from '../rpg/progression';
@@ -17,7 +19,7 @@ import { WILD_PARTY, isWildEncounter, wildReward } from '../world/wildEncounters
 
 export { FIRST_HOLLOWLING_FLAG } from './encounters';
 
-type EnemyId = 'M01' | 'M02' | 'M03' | 'M04' | 'M05' | 'M06' | 'B01' | 'B02' | 'B03' | 'C04';
+type EnemyId = 'M01' | 'M02' | 'M03' | 'M04' | 'M05' | 'M06' | 'B01' | 'B02' | 'B03' | 'C04' | R5cEnemyId;
 const CHAPTER3_ENCOUNTERS: readonly EncounterId[] = ['temple_oathguard', 'temple_mixed', 'chronolith'];
 type Reward = { id: string; exp: number; gold: number; items?: Readonly<Record<string, number>>; repeatable?: boolean };
 const isChapter4Encounter = (e: EncounterId): boolean => (C4_ENCOUNTERS as readonly string[]).includes(e);
@@ -69,8 +71,8 @@ export class BattleSession {
       member.hp = vitals.hp; member.mp = vitals.mp;
       member.skills = [...this.checkpoint.rpg.characters[id]!.moves]; players.push(member);
     }
-    const enemies = this.enemyIds.map(id => actor(id, 'enemy', id === 'C04' ? VARLGRIM_STATS : id === 'M06' ? (this.encounter === 'fortress_aegis_trial' ? RIFTBORN_TRIAL_STATS : this.enemyIds.length > 1 ? RIFTBORN_PAIR_STATS : RIFTBORN_STATS) : id === 'M04' ? (this.enemyIds.length > 1 ? GRAVORN_PAIR_STATS : GRAVORN_STATS) : id === 'B01' ? MOURNFANG_STATS : id === 'B02' ? VEYRATH_STATS : id === 'B03' ? CHRONOLITH_STATS
-      : id === 'M05' ? OATHGUARD_STATS : id === 'M02' ? BRIAROOT_STATS : id === 'M03' ? WISPLET_STATS : HOLLOWLING_STATS));
+    const enemies = this.enemyIds.map(id => actor(id, 'enemy', (R5C_STATS as Record<string, Stats>)[id] ?? (id === 'C04' ? VARLGRIM_STATS : id === 'M06' ? (this.encounter === 'fortress_aegis_trial' ? RIFTBORN_TRIAL_STATS : this.enemyIds.length > 1 ? RIFTBORN_PAIR_STATS : RIFTBORN_STATS) : id === 'M04' ? (this.enemyIds.length > 1 ? GRAVORN_PAIR_STATS : GRAVORN_STATS) : id === 'B01' ? MOURNFANG_STATS : id === 'B02' ? VEYRATH_STATS : id === 'B03' ? CHRONOLITH_STATS
+      : id === 'M05' ? OATHGUARD_STATS : id === 'M02' ? BRIAROOT_STATS : id === 'M03' ? WISPLET_STATS : HOLLOWLING_STATS)));
     if (this.encounter === 'fortress_aegis_trial') for (const e of enemies) if (e.id === 'M06') { e.lethalSurge = true; e.intent = 'rift_gather'; }
     const velthia = players.find(p => p.id === 'C02');
     if (velthia && isChapter4Encounter(this.encounter) && this.checkpoint.flags[C4.aegisLearned]) {
@@ -86,6 +88,8 @@ export class BattleSession {
   }
   get enemyIds(): EnemyId[] {
     if (isWildEncounter(this.encounter)) return [...WILD_PARTY[this.encounter]];
+    if (this.encounter === 'bandit_ambush') return ['M07', 'M08'];
+    if (this.encounter === 'bandit_chief') return ['M09', 'M07'];
     return this.encounter === 'mournfang' ? ['B01'] : this.encounter === 'duo_tutorial' ? ['M01', 'M02']
       : this.encounter === 'forest2_patrol' ? ['M02', 'M03'] : this.encounter === 'veyrath' ? ['B02']
       : this.encounter === 'temple_oathguard' ? ['M05'] : this.encounter === 'temple_mixed' ? ['M05', 'M03'] : this.encounter === 'chronolith' ? ['B03']
@@ -93,13 +97,15 @@ export class BattleSession {
       : this.encounter === 'fortress_guardpost' ? ['M05', 'M06'] : this.encounter === 'fortress_rift' ? ['M04', 'M06'] : this.encounter === 'varlgrim' ? ['C04'] : ['M01'];
   }
   get enemyId(): EnemyId { return this.enemyIds[0] as EnemyId; }
-  get completionFlag(): string { return this.encounter === 'mournfang' ? MOURNFANG_FLAG : this.encounter === 'duo_tutorial' ? C2.tutorial
+  get completionFlag(): string { return this.encounter === 'bandit_ambush' ? BANDIT_FLAGS.ambush : this.encounter === 'bandit_chief' ? BANDIT_FLAGS.chief : this.encounter === 'mournfang' ? MOURNFANG_FLAG : this.encounter === 'duo_tutorial' ? C2.tutorial
     : this.encounter === 'forest2_patrol' ? C2.patrol : this.encounter === 'veyrath' ? C2.veyrath
     : this.encounter === 'temple_oathguard' ? C3.templeFight1 : this.encounter === 'temple_mixed' ? C3.templeFight2 : this.encounter === 'chronolith' ? C3.chronolith
     : this.encounter === 'fortress_riftborn' ? C4.fightCourt : this.encounter === 'fortress_gravorn' ? C4.fightHall : this.encounter === 'fortress_guardpost' ? C4.fightGuard
     : this.encounter === 'fortress_rift' ? C4.fightRift : this.encounter === 'fortress_aegis_trial' ? C4.aegisTrial : this.encounter === 'varlgrim' ? C4.varlgrim : FIRST_HOLLOWLING_FLAG; }
   private get reward(): Reward {
     if (isWildEncounter(this.encounter)) return wildReward(this.encounter, { exp: this.checkpoint.rpg.characters.C01!.exp, flags: this.checkpoint.flags, chapter: this.checkpoint.chapter });
+    if (this.encounter === 'bandit_ambush') return BANDIT_AMBUSH_REWARD;
+    if (this.encounter === 'bandit_chief') return BANDIT_CHIEF_REWARD;
     return this.encounter === 'mournfang' ? MOURNFANG_REWARD : this.encounter === 'duo_tutorial' ? DUO_REWARD
       : this.encounter === 'forest2_patrol' ? PATROL_REWARD : this.encounter === 'veyrath' ? VEYRATH_REWARD
       : this.encounter === 'temple_oathguard' ? OATHGUARD_REWARD : this.encounter === 'temple_mixed' ? TEMPLE_MIXED_REWARD : this.encounter === 'chronolith' ? CHRONOLITH_REWARD

@@ -2,7 +2,9 @@ import type { Stats } from './BattleEngine';
 import type { C4EncounterId } from '../story/chapter4Flags';
 import type { WildEncounterId } from '../world/wildEncounters';
 
-export type EncounterId = 'hollowling' | 'mournfang' | 'duo_tutorial' | 'forest2_patrol' | 'veyrath' | 'temple_oathguard' | 'temple_mixed' | 'chronolith' | C4EncounterId | WildEncounterId;
+export type EncounterId = 'hollowling' | 'mournfang' | 'duo_tutorial' | 'forest2_patrol' | 'veyrath' | 'temple_oathguard' | 'temple_mixed' | 'chronolith' | C4EncounterId | WildEncounterId
+  /** R5c (F6): event bandit Jalan Barat, sekali jalan. */
+  | 'bandit_ambush' | 'bandit_chief';
 export const FIRST_HOLLOWLING_FLAG = 'battle.first_hollowling';
 export const MOURNFANG_FLAG = 'boss.mournfang';
 /** R2 (sim par. 9): HP 224 -> 255, ATK 18 -> 21 (pasif dilebur + kritis/Gema membuat boss terlalu cepat tumbang). DRAFT. */

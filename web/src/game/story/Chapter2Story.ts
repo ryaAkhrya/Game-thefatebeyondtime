@@ -55,6 +55,7 @@ export class Chapter2Story {
     if (this.area === 'aveloria' && this.campfireDue()) return [
       { type: 'dialogue', script: campfireScript({ atGate: true, dragonTamed: this.has(DRAGON_TAMED) }) }, { type: 'setFlag', flag: CAMPFIRE_SEEN },
     ];
+    if (this.area === 'west_road') return new WestRoadStory(this.state).onStart(); // R5c (F6): lanjutan event bandit
     if (this.area !== 'forest_2') return [];
     if (this.has(C2.veyrath) && !this.has(C2.veyrathSeen)) return [
       { type: 'dialogue', script: C2_VEYRATH_OUTRO }, { type: 'setFlag', flag: C2.veyrathSeen },

@@ -1,3 +1,4 @@
+import { outfitKey } from '../rpg/outfits';
 import type { CharacterId } from '../data/ids';
 
 /** ID ekspresi sesuai nama file PNG ekspresi (C01_EXPRESSION_<ID>.png). */
@@ -84,7 +85,8 @@ export const DISPLAY_NAMES: Readonly<Record<string, string>> = {
 /** Key texture portrait runtime: <ID karakter>_<EKSPRESI>. */
 export function portraitKey(speaker: string, expression: string | undefined): string | null {
   if (speaker === 'SYSTEM' || !expression) return null;
-  return `${speaker}_${expression}`;
+  // R5c (H2): potret Yaric mengikuti pakaian yang dipakai (varian __market / __warden)
+  return speaker === 'C01' ? outfitKey(`C01_${expression}`) : `${speaker}_${expression}`;
 }
 
 export function portraitUrl(key: string): string {

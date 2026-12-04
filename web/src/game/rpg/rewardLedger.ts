@@ -1,5 +1,6 @@
 import { CHRONOLITH_REWARD, DUO_REWARD, MOURNFANG_REWARD, OATHGUARD_REWARD, PATROL_REWARD, TEMPLE_MIXED_REWARD, VEYRATH_REWARD } from '../combat/encounters';
 import type { GameStateData } from '../systems/GameState';
+import { BANDIT_AMBUSH_REWARD, BANDIT_CHIEF_REWARD } from '../combat/r5cEnemies';
 import { C3 } from '../story/chapter3Flags';
 import { CHAPTER4_REWARDS } from './chapter4Rewards';
 import { HOLLOWLING_REWARD, PROFILES } from './definitions';
@@ -30,6 +31,7 @@ const entry = (r: { id: string; exp: number }, era: LedgerEra): LedgerEntry => (
 export const REWARD_LEDGER: readonly LedgerEntry[] = [
   entry(HOLLOWLING_REWARD, 'solo'), entry(MOURNFANG_REWARD, 'solo'),
   entry(DUO_REWARD, 'torvan'), entry(PATROL_REWARD, 'torvan'), entry(VEYRATH_REWARD, 'torvan'),
+  entry(BANDIT_AMBUSH_REWARD, 'torvan'), entry(BANDIT_CHIEF_REWARD, 'torvan'), // R5c (F6): event bandit Jalan Barat (opsional, Bab II)
   entry(OATHGUARD_REWARD, 'velthia'), entry(TEMPLE_MIXED_REWARD, 'velthia'), entry(CHRONOLITH_REWARD, 'velthia'),
   ...CHAPTER4_REWARDS.map(r => entry(r, 'velthia')),
 ];

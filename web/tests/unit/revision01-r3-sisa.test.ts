@@ -115,7 +115,8 @@ describe('R3 sisa F4: Dupa Penolak (warding_item)', () => {
     expect(ITEMS[WARD_ITEM]).toMatchObject({ kind: 'consumable', sellable: true, wardSteps: WARD_STEPS });
     expect(DERRRIA_DEFAULT_STOCK[WARD_ITEM]).toBe(3);
     const d = ch2(); d.world.shops = { derrria: { potion: 2, travel_coat: 0 } };
-    expect(derrriaShop(d).stock).toEqual({ potion: 2, travel_coat: 0, warding_item: 3 });
+    // R5c (H2/F6): stok awal juga memuat Jaket Pasar; Rompi Penjaga baru terbuka sesudah event bandit
+    expect(derrriaShop(d).stock).toEqual({ potion: 2, travel_coat: 0, warding_item: 3, market_jacket: 1 });
   });
   it('dipakai dari Tas: kurangi 1, aktif WARD_STEPS langkah, ditolak bila masih aktif; tidak bergantung HP penuh', () => {
     const d = ch2(); d.items[WARD_ITEM] = 2;

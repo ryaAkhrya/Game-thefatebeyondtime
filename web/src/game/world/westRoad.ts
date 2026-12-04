@@ -88,12 +88,15 @@ export function buildWestRoad(): ForestMap {
       { id: 'cliff_view', kind: 'object', verb: 'Periksa', x: CLIFF_SPOT.x - 40, y: CLIFF_SPOT.y - 40, w: 80, h: 50 },
       { id: 'west_rest', kind: 'object', verb: 'Beristirahat', x: WEST_REST.x - 22, y: WEST_REST.y - 26, w: 44, h: 40 },
       { id: 'west_rest_pack', kind: 'object', verb: 'Periksa bungkusan', x: WEST_REST_PACK.x - 14, y: WEST_REST_PACK.y - 18, w: 28, h: 26 },
+      // R5c (F6): gerobak kain dicegat bandit (aktif hanya selama event; diatur WorldScene)
+      { id: 'bandit_cart', kind: 'npc', verb: 'Bicara', x: 1376, y: 420, w: 140, h: 60 },
     ],
     triggers: [
       { id: 'west_to_aveloria', x: WEST_W - 22, y: 340, w: 22, h: 420 },
       { id: 'west_to_liora', x: 0, y: 340, w: 22, h: 420 },
       { id: 'cliff_enter', x: 966, y: 236, w: 90, h: 10 }, // R3e: naik ke Tebing Angin
       { id: 'west_campfire', x: WEST_REST.x + 40, y: 340, w: 12, h: 420 }, // R4 (G7): pita melintang jalan di pos istirahat
+      { id: 'bandit_near', x: 1300, y: 380, w: 320, h: 150 }, // R5c (F6): teriakan minta tolong saat mendekat (sekali); di luar zona rumput
     ],
   } as ForestMap;
 }

@@ -1,3 +1,4 @@
+import { outfitKey, outfitTag } from '../rpg/outfits';
 import Phaser from 'phaser';
 import { SCENE_KEYS, type SceneKey } from '../data/ids';
 import { SPRITE_KEYS } from '../data/assetPaths';
@@ -36,6 +37,8 @@ export class InteriorScene extends Phaser.Scene {
   private log: string[] = [];
   /** R4 (G3): adegan khusus saat masuk (teh di Rumah Zira). */
   private sceneMode?: 'zira_tea';
+  /** R5c: tag animasi Yaric sesuai pakaian. */
+  private yTag = 'c01';
 
   constructor() { super(SCENE_KEYS.Interior); }
 
@@ -70,7 +73,11 @@ export class InteriorScene extends Phaser.Scene {
       else actor.move('down', false);
       this.interactables.push({ id: `npc:${n.id}`, kind: 'npc', verb: 'Bicara', x: n.x - 14, y: n.y - 30, w: 28, h: 40 });
     }
-    const sprite = this.add.sprite(ROOM_SPAWN.x, ROOM_SPAWN.y, SPRITE_KEYS.yaric, 0).setOrigin(0.5, 47 / 48);
+    // R5c (H2): Yaric memakai tekstur pakaian aktif
+    const yKey = this.textures.exists(outfitKey(SPRITE_KEYS.yaric)) ? outfitKey(SPRITE_KEYS.yaric) : SPRITE_KEYS.yaric;
+    this.yTag = yKey === SPRITE_KEYS.yaric ? 'c01' : outfitTag('c01');
+    registerCharacterAnims(this, yKey, this.yTag, this.cache.json.get(`${yKey}:meta`) as CharacterAnimMeta | undefined, 4);
+    const sprite = this.add.sprite(ROOM_SPAWN.x, ROOM_SPAWN.y, yKey, 0).setOrigin(0.5, 47 / 48);
     const shadow = this.add.ellipse(ROOM_SPAWN.x, ROOM_SPAWN.y - 1, 18, 6, 0x0d0a12, 0.35);
     this.player = { x: ROOM_SPAWN.x, y: ROOM_SPAWN.y, facing: ROOM_SPAWN.facing, sprite, shadow };
     this.services.audio.playSfx('SFX_DOOR_OPEN', { volume: 0.7 });
@@ -250,7 +257,7 @@ export class InteriorScene extends Phaser.Scene {
     const { sprite, shadow } = this.player;
     sprite.setPosition(Math.round(this.player.x), Math.round(this.player.y)).setDepth(this.player.y);
     shadow.setPosition(Math.round(this.player.x), Math.round(this.player.y) - 1).setDepth(this.player.y - 1);
-    playState(sprite, 'c01', moved > 0 ? (sprint ? 'sprint' : 'walk') : 'idle', this.player.facing, true);
+    playState(sprite, this.yTag, moved > 0 ? (sprint ? 'sprint' : 'walk') : 'idle', this.player.facing, true);
     if (pointIn(ROOM_EXIT, this.player.x, this.player.y + 4) && dir === 'down') { this.leave(); return; }
     // prompt E di atas pemain
     const t = canMove ? findInteractable({ x: this.player.x, y: this.player.y }, this.player.facing, this.interactables) : null;

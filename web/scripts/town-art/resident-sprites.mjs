@@ -43,7 +43,23 @@ export const RESIDENT_VARIANTS = [
   // interior
   { id: 'weaver', skin: 'c', hair: 'grey', style: 'bun', tunic: 'plum', pants: 'dark', robe: true, carry: 'none' },
   { id: 'innkeeper', skin: 'a', hair: 'dark', style: 'bald', tunic: 'wood', pants: 'brown', apron: 'linen', carry: 'none' },
+  // R5c (F6): event bandit Jalan Barat (kain merah = tanda geng)
+  { id: 'bandit_golok', skin: 'a', hair: 'dark', style: 'bald', tunic: 'wood', pants: 'dark', carry: 'none', mark: 'bandana' },
+  { id: 'bandit_pisau', skin: 'c', hair: 'black', style: 'short', tunic: 'slate', pants: 'dark', carry: 'none', mark: 'mask' },
+  { id: 'merchant', skin: 'b', hair: 'grey', style: 'cap', tunic: 'mustard', pants: 'brown', apron: 'linen', carry: 'none' },
 ];
+const GANG_RED = [H('#4e1f1f'), H('#73302a'), H('#9a4535')];
+/** R5c: ikat kepala / masker kain merah geng di atas kepala warga (x0 11, lebar 10, puncak kepala hy). */
+function gangMark(c, x, dir, mark) {
+  const hy = 4 + x.bob, side = dir === 'side', back = dir === 'up';
+  if (mark === 'bandana') {
+    c.rect(11, hy + 1, 10, 2, GANG_RED[2]); c.hline(11, hy + 2, 10, GANG_RED[1]);
+    if (side || back) { c.rect(side ? 8 : 14, hy + 2, 3, 2, GANG_RED[1]); c.set(side ? 7 : 15, hy + 4, GANG_RED[0]); }
+  } else if (mark === 'mask' && !back) {
+    const x0 = side ? 16 : 12, w = side ? 5 : 8;
+    c.rect(x0, hy + 7, w, 4, GANG_RED[2]); c.hline(x0, hy + 10, w, GANG_RED[1]); c.set(x0 + w - 1, hy + 8, GANG_RED[1]);
+  }
+}
 
 /** Lengan samping (menghadap kanan) dari bahu ke tangan: lengan baju 3 px + tangan 3x3. */
 function arm(c, ctx, hx, hy) {
@@ -133,6 +149,7 @@ function frame(v, dir, state, i, act) {
   const base = v.style === 'hood' ? { ...v, style: 'bald' } : v;
   if (act) { opts.arm = false; opts.extra = (c, x) => ACT[act](c, x); }
   else if (v.style === 'hood') opts.extra = (c, x) => sageExtra(c, x, dir);
+  else if (v.mark) opts.extra = (c, x) => gangMark(c, x, dir, v.mark);
   if (v.carry === 'staff') base.carry = 'none';
   const c = drawFrame(base, act ? 'side' : dir, act ? 'idle' : state, act ? 0 : i, opts);
   return v.child ? childify(c) : c;

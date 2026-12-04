@@ -1,5 +1,5 @@
 // Revision 01 — R5 (art spesifik + Main Menu): screenshot review + cek fungsional.
-// Jalankan dari root repo setelah build: node web/tests/e2e/r5-qa.mjs   (filter: R5_ONLY=title,gate,town,liora,battle,residents,rest,tea)
+// Jalankan dari root repo setelah build: node web/tests/e2e/r5-qa.mjs   (filter: R5_ONLY=title,gate,town,liora,battle,residents,rest,tea,outfit,bandit,r5cbattle)
 // R5_OUT=nama-folder untuk menyimpan ke .dev-cache/test-artifacts/<nama> (mis. r5-baseline sebelum perubahan).
 import { spawn } from 'node:child_process';
 import { mkdirSync } from 'node:fs';
@@ -101,6 +101,123 @@ try {
         await shot(page, `battle_velthia_${tag}`);
       }
       // ---------------- R5b
+      // ---------------- R5c (H2) pakaian Yaric
+      if (want('outfit')) {
+        await fresh(page);
+        await dev(page, 'c2_west_road');
+        const w0 = await world(page);
+        check('R5c: pakaian bawaan = tekstur dasar', w0.playerTexture === 'C01_YARIC_EXPLORE', w0.playerTexture);
+        await page.evaluate(() => window.__tfbt.qa.equipYaric('market_jacket'));
+        await page.waitForTimeout(300);
+        const w1 = await world(page);
+        check('R5c: Jaket Pasar mengganti tekstur dunia', w1.playerTexture === 'C01_YARIC_EXPLORE__market' && (w1.log ?? []).some(l => l === 'outfit:C01_YARIC_EXPLORE__market'), w1.playerTexture);
+        await hold(page, 'ArrowLeft', 500); await page.waitForTimeout(200);
+        await shot(page, `r5c_outfit_market_world_${tag}`);
+        // menu Status: potret Yaric ikut pakaian
+        await press(page, 'Escape');
+        await page.waitForFunction(() => window.__tfbt.activeScenes().includes('PauseScene'), null, { timeout: 6000 });
+        await selectMenu(page, 'status'); await press(page, 'Enter');
+        await page.waitForTimeout(700);
+        const portraitOk = await page.evaluate(() => {
+          const g = window.Phaser ? null : null; void g;
+          return window.__tfbt.activeScenes().includes('RpgMenuScene');
+        });
+        await shot(page, `r5c_outfit_market_status_${tag}`);
+        check('R5c: menu Status terbuka (potret dicek di screenshot)', portraitOk);
+        for (let i = 0; i < 8 && (await page.evaluate(() => window.__tfbt.inputLayer())) !== 'world'; i++) { await press(page, 'Escape'); await page.waitForTimeout(350); }
+        // Rompi Penjaga + battle liar di rumput Jalan Barat
+        await page.evaluate(() => window.__tfbt.qa.equipYaric('warden_vest'));
+        await page.waitForTimeout(300);
+        const w2 = await world(page);
+        check('R5c: Rompi Penjaga mengganti tekstur dunia', w2.playerTexture === 'C01_YARIC_EXPLORE__warden', w2.playerTexture);
+        await tp(page, 820, 660);
+        let inBattle = false;
+        for (let i = 0; i < 40 && !inBattle; i++) {
+          await hold(page, i % 2 ? 'ArrowLeft' : 'ArrowRight', 700);
+          inBattle = (await page.evaluate(() => window.__tfbt.activeScenes())).includes('BattleScene');
+        }
+        if (inBattle) {
+          await page.waitForFunction(() => window.__tfbt.inputLayer() === 'battle', null, { timeout: 20000 }).catch(() => {});
+          await page.waitForTimeout(1200);
+          await shot(page, `r5c_outfit_warden_battle_${tag}`);
+        }
+        check('R5c: battle liar dengan Rompi Penjaga tercapai (sprite dicek di screenshot)', inBattle, inBattle ? '' : JSON.stringify({ layer: await page.evaluate(() => window.__tfbt.inputLayer()), enc: (await world(page))?.encounter }));
+      }
+      // ---------------- R5c (F6) event bandit + (K5) musuh baru
+      const finishBattle = async () => {
+        await page.waitForFunction(() => window.__tfbt.activeScenes().includes('BattleScene') && window.__tfbt.inputLayer() === 'battle', null, { timeout: 20000 });
+        await page.waitForTimeout(900);
+        await page.evaluate(() => window.__tfbt.qa.battleWin());
+        for (let i = 0; i < 80; i++) {
+          const sc = await page.evaluate(() => window.__tfbt.activeScenes());
+          if (sc.includes('WorldScene') && !sc.includes('BattleScene')) break;
+          await press(page, 'Enter'); await page.waitForTimeout(300);
+        }
+        await page.waitForTimeout(800);
+      };
+      const talkUntil = async (pred, max = 120) => {
+        for (let i = 0; i < max; i++) {
+          if (await pred()) return true;
+          const st = await page.evaluate(() => ({ layer: window.__tfbt.inputLayer(), sc: window.__tfbt.activeScenes() }));
+          if (st.sc.includes('BattleScene')) return pred();
+          if (st.layer === 'dialogue' || st.layer === 'world') await press(page, 'Enter');
+          await page.waitForTimeout(160);
+        }
+        return pred();
+      };
+      if (want('bandit')) {
+        await fresh(page);
+        await page.evaluate(() => window.__tfbt.qa.banditEvent());
+        await page.waitForFunction(() => !!window.__tfbt.world() && window.__tfbt.inputLayer() === 'world', null, { timeout: 15000 });
+        await page.waitForTimeout(800);
+        let w = await world(page);
+        check('R5c F6: gerobak & bandit tampil saat event aktif', w.banditEvent === true && w.area === 'west_road', JSON.stringify({ b: w.banditEvent, a: w.area }));
+        await hold(page, 'ArrowRight', 400); await page.waitForTimeout(400);
+        const st0 = await page.evaluate(() => window.__tfbt.state());
+        check('R5c F6: teriakan "Tolong!" sekali saat mendekat', !!st0.flags['r5c.bandit_near']);
+        await tp(page, 1372, 470);
+        await hold(page, 'ArrowRight', 60); await page.waitForTimeout(200);
+        w = await world(page);
+        check('R5c F6: prompt Bicara di gerobak', w.target === 'bandit_cart', String(w.target));
+        await shot(page, `r5c_bandit_cart_${tag}`);
+        await press(page, 'Enter');
+        const toBattle = await talkUntil(async () => (await page.evaluate(() => window.__tfbt.activeScenes())).includes('BattleScene'));
+        check('R5c F6: dialog pembuka → battle Bandit Golok + Pisau', toBattle);
+        if (toBattle) {
+          await page.waitForFunction(() => window.__tfbt.inputLayer() === 'battle', null, { timeout: 20000 });
+          await page.waitForTimeout(1000);
+          await shot(page, `r5c_bandit_battle1_${tag}`);
+          await finishBattle();
+        }
+        const toChief = await talkUntil(async () => (await page.evaluate(() => window.__tfbt.activeScenes())).includes('BattleScene'));
+        const st1 = await page.evaluate(() => window.__tfbt.state());
+        check('R5c F6: menang → dialog Kepala Bandit → battle kedua', toChief && st1.flags['battle.r5c_bandit_ambush'] && st1.flags['r5c.bandit_chief_intro'], JSON.stringify(Object.keys(st1.flags).filter(f => f.includes('r5c'))));
+        if (toChief) {
+          await page.waitForFunction(() => window.__tfbt.inputLayer() === 'battle', null, { timeout: 20000 });
+          await page.waitForTimeout(1200);
+          await shot(page, `r5c_bandit_battle2_chief_${tag}`);
+          await finishBattle();
+        }
+        const goldBefore = st1.rpg.gold;
+        const done = await talkUntil(async () => !!(await page.evaluate(() => window.__tfbt.state())).flags['r5c.bandit_done']);
+        await page.waitForTimeout(400);
+        const st2 = await page.evaluate(() => window.__tfbt.state());
+        w = await world(page);
+        check('R5c F6: penutup + hadiah pedagang (emas naik, 2 Potion, Dupa) sekali', done && st2.rpg.gold >= goldBefore + 40 && st2.flags['reward.r5c_bandit_merchant'], JSON.stringify({ done, gold: [goldBefore, st2.rpg.gold] }));
+        check('R5c F6: area tetap Jalan Barat, gerobak hilang sesudah event', w.area === 'west_road' && w.banditEvent === false, JSON.stringify({ a: w.area, b: w.banditEvent }));
+        await shot(page, `r5c_bandit_after_${tag}`);
+      }
+      if (want('r5cbattle')) {
+        for (const enc of ['wild_m10', 'wild_m11', 'wild_m01e', 'wild_m02e', 'wild_m03e', 'bandit_chief']) {
+          await fresh(page);
+          await page.evaluate(e => window.__tfbt.qa.battleR5c(e), enc);
+          await page.waitForFunction(() => window.__tfbt.activeScenes().includes('BattleScene') && window.__tfbt.inputLayer() === 'battle', null, { timeout: 20000 });
+          await page.waitForTimeout(1400);
+          await shot(page, `r5c_battle_${enc}_${tag}`);
+          const b = await page.evaluate(() => window.__tfbt.battle());
+          check(`R5c K5: battle ${enc} jalan`, !!b && b.encounter === enc, JSON.stringify(b?.encounter));
+        }
+      }
       if (want('residents')) {
         await fresh(page);
         await dev(page, 'c2_start');
