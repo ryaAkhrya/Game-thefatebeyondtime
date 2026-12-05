@@ -739,7 +739,7 @@ Dipecah agar bisa diuji/direview per bagian:
 
 ---
 
-## R10 — World art pass (mulai 5 Des 2026): `R10a SELESAI (di-commit & push); R10b SELESAI — belum di-commit, menunggu review GD`
+## R10 — World art pass (mulai 5 Des 2026): `R10a SELESAI (di-commit & push); R10b SELESAI — di-commit & push atas instruksi GD (bc24905), menunggu review GD`
 
 ### Audit visual (sebelum mengubah apa pun)
 Skrip `web/tests/e2e/r10-audit.mjs` (dev server; F9 ke 9 area, screenshot spawn + 3 titik pijak tersebar). Lembar: `.dev-cache/test-artifacts/r10-audit/sheet_A.png`, `sheet_B.png`. Sumber kesan "tempelan":
@@ -760,7 +760,7 @@ Skrip `web/tests/e2e/r10-audit.mjs` (dev server; F9 ke 9 area, screenshot spawn 
 
 **Berikutnya R10b:** interior (Liora 7 rumah, Aveloria 4 bangunan + istana) dan benteng disatukan, lalu **QA playthrough penuh** Title → Ending (`r6-full-playthrough-qa.mjs`) + regresi semua suite aktif.
 
-### R10b — interior & benteng disatukan (5 Des 2026): `SELESAI — belum di-commit, menunggu review GD`
+### R10b — interior & benteng disatukan (5 Des 2026): `SELESAI — di-commit & push (bc24905), menunggu review GD`
 Audit dulu (`web/tests/e2e/r10b-audit.mjs`, dev server; 11 interior dimasuki lewat pintu + 8 titik benteng; screenshot `.dev-cache/test-artifacts/r10b-audit/` sebelum, `r10b-after/` sesudah):
 - **Interior** (terparah): lantai/dinding dilukis kanvas runtime dengan noise per piksel, kasur/tungku/karpet/keset = kotak `Graphics` polos, berkas cahaya gradasi halus, ruangan tanpa bingkai dinding, 7 rumah Liora memakai tata letak `home()` yang sama persis.
 - **Benteng**: lantai sudah dipanggang & konsisten; tutup dinding = pita lavender rata `#6d7189` berkisi + bibir `#9296ac` (terbaca seperti UI).
@@ -777,7 +777,7 @@ Audit dulu (`web/tests/e2e/r10b-audit.mjs`, dev server; 11 interior dimasuki lew
 
 **Verifikasi R10b:** `verify` **90 file / 1809 tes** hijau, privacy PASS 399 file. Browser: audit 11/11 interior dimasuki tanpa frame hilang, 0 error; `r5d-qa` **10/10**, `r3-qa` **22/22**, `phase8` (Bab IV + Varlgrim 3 fase, build R10b) **166/166**; **playthrough penuh Title → Ending `r6-full-playthrough-qa` 89/89** (84/84 langkah termasuk adegan teh Zira di interior baru, 0 softlock, 0 error konsol, ±17 menit).
 
-**R10 selesai → Revisi lanjutan R7–R10 selesai.** Commit/push menunggu instruksi GD.
+**R10 selesai → Revisi lanjutan R7–R10 selesai.** Commit: bc24905 (5 Des, atas instruksi GD).
 
 **Jujur:** perabot masih lebih bersih/datar daripada cast bernama (sengaja sebahasa atlas kota yang flat); ruang tengah-bawah beberapa rumah masih agak lapang; kursi/meja Aveloria memakai atlas kota lama. Tidak ada review GD atas art ini.
 
