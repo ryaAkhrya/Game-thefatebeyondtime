@@ -87,6 +87,28 @@ describe('R11d: Varlgrim + bandit dari paket sprite GD', () => {
   });
 });
 
+describe('R11d fix: sprite paket GD tanpa latar/outline hitam', () => {
+  // GD: tidak boleh ada bercak latar hitam atau outline hitam tebal. Patokan: porsi piksel sangat gelap tidak melebihi Yaric (+ sedikit
+  // untuk bandit berpakaian gelap). Sebelum perbaikan: Varlgrim 34%, bandit 25-27%.
+  const share = (name: string, frame: string): number => {
+    const { meta, png } = load(name);
+    const [fw, fh] = meta.frame_size, i = meta.frames[frame]!.index_0_based;
+    let op = 0, dark = 0;
+    for (let y = 0; y < fh; y++) for (let x = 0; x < fw; x++) {
+      const k = (y * png.width + i * fw + x) * 4;
+      if (!png.data[k + 3]) continue;
+      op++;
+      if (0.299 * png.data[k]! + 0.587 * png.data[k + 1]! + 0.114 * png.data[k + 2]! < 22) dark++;
+    }
+    return dark / op;
+  };
+  it('porsi piksel hampir hitam per frame idle <= 20% (Varlgrim <= 12%)', () => {
+    expect(share('B04_BATTLE_R11', 'idle_a')).toBeLessThanOrEqual(0.12);
+    for (const id of ['M07', 'M08', 'M09']) expect(share(`${id}_BATTLE_R11`, 'idle_a'), id).toBeLessThanOrEqual(0.2);
+    expect(share('C02_BATTLE_R11', 'idle_a')).toBeLessThanOrEqual(0.12);
+  });
+});
+
 describe('R11d: efek battle skill pixelfx', () => {
   it('registry unik, tiap sheet ada di publik dengan grid frame yang cocok dan pivot di dalam frame', () => {
     expect(new Set(PIXELFX_SHEETS.map(s => s.id)).size).toBe(PIXELFX_SHEETS.length);

@@ -23,8 +23,8 @@ def varlgrim(P=1.0):
 def bandit(folder, entity, P=1.0):
     d = B / folder / "strips"
     return Pack(entity, [
-        Strip("idle", d / "IDLE_STRIP_2X.png", 2, 4),
-        Strip("attack", d / "ATTACK_STRIP_2X.png", 2, 6),
-        Strip("hit", d / "HIT_STRIP_2X.png", 2, 3),
-        Strip("defeat", d / "DEFEAT_STRIP_2X.png", 2, 5),
-    ], cell=(96, 96), pivot=(48, 94), P=P, bg_tol=36.0)
+        Strip("idle", d / "IDLE_STRIP_2X.png", 2, trim=(0, 4, 0, 0), count=4),
+        Strip("attack", d / "ATTACK_STRIP_2X.png", 2, trim=(0, 4, 0, 0), count=6),
+        Strip("hit", d / "HIT_STRIP_2X.png", 2, trim=(0, 4, 0, 0), count=3),
+        Strip("defeat", d / "DEFEAT_STRIP_2X.png", 2, trim=(0, 4, 0, 0), count=5),
+    ], cell=(96, 96), pivot=(48, 94), P=P, bg_tol=36.0, bg_method="local")

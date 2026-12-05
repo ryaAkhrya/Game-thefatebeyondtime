@@ -37,6 +37,7 @@ class Pack:
     colors: int = 64
     bg_tol: float = 30.0
     min_gap: int = 3
+    bg_method: str = "core"   # "core" (sheet latar sangat gelap & seragam: Varlgrim) | "local" (latar bergradasi dekat warna kain: bandit)
     out_names: list = field(default_factory=list)
 
 
@@ -48,13 +49,46 @@ def load_strip(s: Strip) -> np.ndarray:
 
 
 def bg_mask(a: np.ndarray, tol: float) -> np.ndarray:
-    """Latar = BUKAN figur. Figur = inti terang (kanal maks >= tol; latar sheet gelap: Varlgrim ~19, bandit <= 30 di vignette)
-    + 1 px garis luar gelap di sekelilingnya, lubang di dalam badan diisi. Kotak label/pemisah sheet gelap tidak ikut;
-    teks label terang terpisah dari figur (dibuang oleh komponen terbesar)."""
-    core = a.max(-1) >= tol
-    core = ndimage.binary_opening(core, structure=np.ones((2, 2)))
-    fg = ndimage.binary_fill_holes(ndimage.binary_dilation(core, iterations=1))
+    """Latar = BUKAN figur. Figur = inti terang (kanal maks >= tol) + 1 px garis luar yang benar-benar LEBIH GELAP dari latar
+    sheet (garis asli), lubang hanya diisi bila kecil (bintik). Celah latar yang terjepit di antara tongkat/lengan/jubah
+    TETAP latar (R11d fix: dulu fill_holes penuh -> bercak hitam di sprite)."""
+    core = ndimage.binary_opening(a.max(-1) >= tol, structure=np.ones((2, 2)))
+    lum = a @ np.array([0.299, 0.587, 0.114])
+    border = np.concatenate([lum[0], lum[-1], lum[:, 0], lum[:, -1]])
+    bg_l = float(np.median(border))
+    ring = ndimage.binary_dilation(core, iterations=1) & ~core & (lum < bg_l - 3)
+    fg = core | ring
+    holes = ndimage.binary_fill_holes(fg) & ~fg
+    lab, n = ndimage.label(holes)
+    if n:
+        sizes = ndimage.sum(holes, lab, range(1, n + 1))
+        small = np.isin(lab, [i + 1 for i, s in enumerate(sizes) if s <= 6])
+        fg |= small
     return ~fg
+
+
+def bg_mask_local(a: np.ndarray, tol: float = 9.0, pocket_tol: float = 6.0) -> np.ndarray:
+    """Latar bergradasi (vignette panel bandit): acuan = interpolasi vertikal baris atas & bawah strip. Latar = mirip acuan dan
+    tersambung ke tepi strip, ditambah kantong terjepit (>= 12 px) yang sangat mirip acuan. Kain gelap figur tetap figur."""
+    H = a.shape[0]
+    top = ndimage.median_filter(a[:2].mean(0), size=(15, 1))
+    bot = ndimage.median_filter(a[-2:].mean(0), size=(15, 1))
+    # banner/garis panel di baris atas (jauh lebih terang dari bawah) bukan latar: kolom itu memakai acuan baris bawah
+    lt, lb = top @ [0.299, 0.587, 0.114], bot @ [0.299, 0.587, 0.114]
+    top = np.where((lt > lb + 12)[:, None], bot, top)
+    t = np.linspace(0, 1, H)[:, None, None]
+    ref = (1 - t) * top[None] + t * bot[None]
+    d = np.abs(a - ref).max(-1)
+    near = d < tol
+    lab, n = ndimage.label(near)
+    edge = set(np.unique(np.concatenate([lab[0], lab[-1], lab[:, 0], lab[:, -1]]))) - {0}
+    bg = np.isin(lab, list(edge))
+    tight = (d < pocket_tol) & ~bg
+    pl, pn = ndimage.label(tight)
+    if pn:
+        ps = ndimage.sum(tight, pl, range(1, pn + 1))
+        bg |= np.isin(pl, [i + 1 for i, s in enumerate(ps) if s >= 12])
+    return bg
 
 
 def split_figures(fg: np.ndarray, count: int, min_gap: int) -> list:
@@ -102,12 +136,18 @@ def largest(mask: np.ndarray) -> np.ndarray:
     y0, y1, x0, x1 = ys.min() - 2, ys.max() + 2, xs.min() - 2, xs.max() + 2
     keep = [big]
     for k, s in enumerate(sizes, 1):
-        if k == big or s < 4:
+        if k == big or s < max(10, 0.05 * sizes.max()):      # serpih/kerikil lepas (< 5% badan) dibuang
             continue
         ky, kx = np.nonzero(lab == k)
         if ky.min() >= y0 and ky.max() <= y1 and kx.min() >= x0 and kx.max() <= x1:
             keep.append(k)
-    return ndimage.binary_fill_holes(np.isin(lab, keep))
+    m = np.isin(lab, keep)
+    holes = ndimage.binary_fill_holes(m) & ~m
+    hl, hn = ndimage.label(holes)
+    if hn:
+        hs = ndimage.sum(holes, hl, range(1, hn + 1))
+        m |= np.isin(hl, [i + 1 for i, s in enumerate(hs) if s <= 3])
+    return m
 
 
 def figures(pack: Pack):
@@ -115,7 +155,7 @@ def figures(pack: Pack):
     out = []
     for s in pack.strips:
         a = load_strip(s)
-        bg = bg_mask(a, pack.bg_tol)
+        bg = bg_mask_local(a) if pack.bg_method == "local" else bg_mask(a, pack.bg_tol)
         fg = ~bg
         runs = split_figures(fg, s.count, pack.min_gap)
         crops = []
@@ -173,6 +213,52 @@ def downscale(pack: Pack, a, m, anchor, xc_override=None):
     return rgb, largest(al)
 
 
+def drop_dark_bars(img: np.ndarray, al: np.ndarray) -> None:
+    """Buang batang hitam ramping vertikal (lebar <= 6, tinggi >= 12, hampir hitam) yang menempel di siluet: garis/sambungan
+    sheet sumber, bukan bagian karakter (GD R11d: tidak boleh ada item hitam)."""
+    lum = img[..., :3].astype(float) @ [0.299, 0.587, 0.114]
+    vdark = al & (lum < 22)
+    lab, n = ndimage.label(vdark, structure=np.ones((3, 3)))
+    for k in range(1, n + 1):
+        comp = lab == k
+        ys, xs = np.nonzero(comp)
+        h, w = ys.max() - ys.min() + 1, xs.max() - xs.min() + 1
+        thin = h >= 12 and w <= 6 and h >= 2.5 * w
+        # gumpalan hitam padat yang sebagian besar kelilingnya terbuka ke area transparan (tempelan sheet, bukan kain di badan)
+        ring = ndimage.binary_dilation(comp) & ~comp
+        open_share = (ring & ~al).sum() / max(1, ring.sum())
+        solid = h >= 10 and w >= 3 and len(ys) / (h * w) > 0.7 and open_share > 0.35
+        if thin or solid:
+            al[ys, xs] = False
+            img[ys, xs] = 0
+
+
+def tint_dark_edges(img: np.ndarray, al: np.ndarray, dark=46.0, k=0.55) -> None:
+    """Piksel tepi siluet yang hitam pekat (garis asli sumber) diwarnai = rata-rata warna badan terang di sekitarnya x k,
+    supaya tidak ada outline hitam tebal (GD R11d). Garis detail di DALAM badan tidak disentuh."""
+    rgb = img[..., :3].astype(float)
+    lum = rgb @ [0.299, 0.587, 0.114]
+    edge = al & ~ndimage.binary_erosion(al)
+    H, W = al.shape
+    src = rgb.copy()
+    for _ in range(2):   # dua lapis: garis 2 px sumber ikut terwarnai
+        new = []
+        for y, x in zip(*np.nonzero(edge & (lum < dark))):
+            acc, n = np.zeros(3), 0
+            for dy in (-2, -1, 0, 1, 2):
+                for dx in (-2, -1, 0, 1, 2):
+                    yy, xx = y + dy, x + dx
+                    if 0 <= yy < H and 0 <= xx < W and al[yy, xx] and lum[yy, xx] >= dark:
+                        acc += src[yy, xx]
+                        n += 1
+            if n:
+                new.append((y, x, acc / n * k))
+        for y, x, c in new:
+            img[y, x, :3] = np.clip(c, 0, 255).astype(np.uint8)
+            lum[y, x] = c @ [0.299, 0.587, 0.114]
+        edge = al & ~ndimage.binary_erosion(al, iterations=2)
+
+
 def soft_outline(img: np.ndarray, al: np.ndarray) -> None:
     """Tinta 1 px HANYA di tepi yang belum gelap; warnanya = rata-rata tetangga dalam x 0.42 (menyatu, tidak hitam pekat)."""
     rgb = img[..., :3].astype(float)
@@ -212,6 +298,10 @@ def build(pack: Pack, work: Path, x_anchor: str = "first"):
         img = np.zeros((H, W, 4), np.uint8)
         img[al, :3] = px[al]
         img[al, 3] = 255
+        drop_dark_bars(img, al)
+        al = largest(al)
+        img[~al] = 0
+        tint_dark_edges(img, al)
         soft_outline(img, al)
         ys = np.nonzero(img[..., 3].any(1))[0]
         if len(ys):

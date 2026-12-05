@@ -67,7 +67,7 @@ meta = {
     "entity_id": "C02", "status": "NEEDS_REVIEW", "review": "HUMAN_REVIEW_PENDING", "phase": "R11c", "facing": "left",
     "source": "assets/characters/C02_Velthia/r11c_gd_pack/ (paket sprite dari Game Director, generator; frame _8X diturunkan 1:8)",
     "generated_by": "web/scripts/battle-art/velthia_r11c/build_atlas.py (+ extract.py)",
-    "notes": "R11c: sprite battle Velthia dari paket GD (menghadap kiri). Grid tetap 1.82 px sumber/piksel (tinggi +-92, Yaric 94), "
+    "notes": "R11c: sprite battle Velthia dari paket GD (menghadap kiri). Grid tetap 2.06 px sumber/piksel (tinggi +-82; lajur belakang, Yaric 94), "
              "palet bersama 64 warna, latar hitam -> transparan, garis tinta 1 px, kaki di pivot. Frame dengan efek sihir menempel "
              "(cast 4-5, attack 4-5, skill 1-5) TIDAK dipakai; efek battle dari sistem VFX game. `sequences` = animasi multi-frame.",
     "frame_size": [W, H], "atlas_size": [atlas.width, H], "foot_pivot": list(PIV),

@@ -853,3 +853,18 @@ Audit dulu (`web/tests/e2e/r10b-audit.mjs`, dev server; 11 interior dimasuki lew
 **Bug sendiri yang tertangkap & diperbaiki:** komentar `//` di tengah baris `motion.ts` sempat mengomentari profil `tegak_kuda`/`seruduk` (tes R8a gagal → dipindah); jangkar horizontal per-animasi membuat sebagian frame keluar sel (semua dijangkar ulang per figur); pose rebah Varlgrim lebih lebar dari sel (skala 1,1 → 1,2 + geser masuk).
 
 **Jujur:** nama musuh tidak diubah (Bandit Golok kini berkapak); paket generator → konversi mewarisi kelembutan sumber; frame berefek menempel tidak dipakai (efeknya diganti pixelfx); efek temporal Varlgrim lama (segel, ikatan waktu, distorsi) tetap memakai Vfx lama.
+
+### R11d fix — latar/outline hitam di sprite paket GD + ukuran Velthia (6 Des 2026): `SELESAI — di-commit & push atas instruksi GD`
+**Keluhan GD (screenshot battle Varlgrim):** ada bercak hitam di Varlgrim (kaki, celah tongkat-badan, jubah), outline hitam tebal; Velthia kebesaran dibanding Yaric.
+
+| Penyebab | Perbaikan | File |
+|---|---|---|
+| Latar: tepi 1 px di sekitar inti terang diambil apa pun warnanya + `fill_holes` penuh → celah latar hitam yang terjepit (tongkat/lengan/jubah) ikut jadi sprite | Tepi hanya diambil bila lebih gelap dari latar (garis asli); lubang diisi hanya bila ≤ 3–6 px → celah transparan | `gdpack.bg_mask`, `gdpack.largest` |
+| Bandit: kain gelap hampir seterang latar → terbuang oleh ambang terang | Mode `local`: acuan latar = interpolasi tepi atas–bawah strip (banner emas di baris atas diabaikan per kolom), kantong latar terjepit dibuang dengan toleransi ketat | `gdpack.bg_mask_local`, `packs.py` |
+| Garis luar sumber hitam pekat di tepi siluet | Tepi siluet yang hitam diwarnai dari warna badan terang di sekitarnya ×0,55 (2 lapis), lalu outline tipis berwarna | `gdpack.tint_dark_edges` |
+| Batang hitam padat menempel di tebasan kapak (sambungan sheet) & kerikil lepas | Gumpalan hampir hitam ramping/padat yang kelilingnya terbuka dibuang; komponen lepas < 5% badan dibuang | `gdpack.drop_dark_bars` |
+| Velthia: kantong hitam terjepit + skala ±93 px di lajur belakang terlihat lebih besar dari Yaric | Kantong hitam ≥ 10 px = latar, lubang besar tidak diisi, tepi gelap diwarnai; skala 1,82 → 2,06 (±83 px) | `velthia_r11c/extract.py` |
+
+**Porsi piksel hampir hitam (frame idle):** Varlgrim 34% → **8,7%**, bandit 25–27% → **14–19%** (berpakaian gelap), Velthia 14,5% → **5,6%** (Yaric 10,9%). Dijaga tes baru di `revision01-r11d`.
+
+**Verifikasi:** `verify` **92 file / 1831 tes** hijau, privacy PASS; browser `r8b-velthia` 10/10, `r8c-varlgrim` 6/6, `r5-qa` 28/28, `r8a-motion` 19/20 lalu ulang 10/10 (gagal pertama = Wisplet elit kebetulan acak memakai 1 jenis jurus; musuh itu tidak disentuh).

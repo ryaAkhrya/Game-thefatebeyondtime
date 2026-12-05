@@ -14,7 +14,7 @@ from PIL import Image
 from scipy import ndimage
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "gdpack"))
-from gdpack import soft_outline  # noqa: E402
+from gdpack import soft_outline, tint_dark_edges  # noqa: E402
 
 REPO = Path(__file__).resolve().parents[4]
 SRC = REPO / "assets/characters/C02_Velthia/r11c_gd_pack"   # paket GD (dipindah dari web/public agar tidak ikut build)
@@ -22,7 +22,7 @@ OUT = Path(sys.argv[1])
 OUT.mkdir(parents=True, exist_ok=True)
 
 CELL_W, CELL_H, PIV = 116, 112, (58, 108)
-P = 1.82                     # px sumber per piksel sprite (tinggi figur ±92, Yaric 94)
+P = 2.06                     # px sumber per piksel sprite (R11d: ±82 px; lajur belakang, GD: dulu kebesaran vs Yaric 94)
 INK = (24, 13, 21)
 GROUPS = [("01_IDLE", 4), ("02_READY", 4), ("03_CAST_MAGIC", 7), ("04_ATTACK_STRIKE", 6), ("05_SKILL_AREA_MAGIC", 6),
           ("06_HIT_HURT", 4), ("07_KO_DEFEATED", 5), ("08_VICTORY", 5)]
@@ -83,8 +83,12 @@ def strip_vfx(a):
 def background(a):
     """Latar = hitam yang tersambung ke tepi kanvas (garis gelap di dalam badan tetap warna)."""
     dark = a.max(-1) < 14
-    lab, _ = ndimage.label(dark)
+    lab, n = ndimage.label(dark)
     edge = set(np.unique(np.concatenate([lab[0], lab[-1], lab[:, 0], lab[:, -1]]))) - {0}
+    # R11d: kantong latar hitam murni yang terjepit (antara lengan & badan, di bawah gaun) juga latar, bukan bercak hitam
+    if n:
+        sizes = ndimage.sum(dark, lab, range(1, n + 1))
+        edge |= {i + 1 for i, s in enumerate(sizes) if s >= 10}
     bg = np.isin(lab, list(edge))
     return bg
 
@@ -135,8 +139,12 @@ def clean(alpha):
         if ky.min() >= y0 and ky.max() <= y1 and kx.min() >= x0 and kx.max() <= x1:
             keep.append(k)
     m = np.isin(lab, keep)
-    m = ndimage.binary_opening(m, structure=np.ones((1, 1))) if False else m
-    return ndimage.binary_fill_holes(m)
+    holes = ndimage.binary_fill_holes(m) & ~m
+    hl, hn = ndimage.label(holes)
+    if hn:
+        hs = ndimage.sum(holes, hl, range(1, hn + 1))
+        m |= np.isin(hl, [i + 1 for i, s in enumerate(hs) if s <= 3])
+    return m
 
 
 frames, alphas, names = [], [], []
@@ -175,6 +183,7 @@ for name, rgb, al in zip(names, frames, alphas):
     img[al, 3] = 255
     # R11d: outline tipis menyatu (GD: outline item jangan terlalu tebal) -- tinta hanya di tepi yang belum gelap,
     # warnanya = warna tetangga digelapkan; dulu cincin INK hitam penuh di luar garis gelap sumber (efektif 2 px pekat)
+    tint_dark_edges(img, al)
     soft_outline(img, al)
     # kaki tepat di pivot: geser vertikal agar baris opak terbawah = PIV[1]
     ys = np.nonzero(img[..., 3].any(1))[0]

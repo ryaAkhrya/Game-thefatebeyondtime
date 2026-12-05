@@ -40,10 +40,10 @@ describe('R11c: Velthia battle dari paket sprite GD + animasi multi-frame', () =
     expect(soft).toBe(0);
   });
 
-  it('tinggi sebanding Yaric (88–96 px) & kaki di pivot di semua frame berdiri', () => {
+  it('tinggi sedikit di bawah Yaric (R11d: 78–88 px, lajur belakang; GD: dulu kebesaran) & kaki di pivot di semua frame', () => {
     const idle = bbox(meta.frames.idle_a!.index_0_based);
-    expect(idle.h).toBeGreaterThanOrEqual(88);
-    expect(idle.h).toBeLessThanOrEqual(96);
+    expect(idle.h).toBeGreaterThanOrEqual(78);
+    expect(idle.h).toBeLessThanOrEqual(88);
     for (let i = 0; i < png.width / fw; i++) expect(bbox(i).maxY, `frame ${i}`).toBe(meta.frames.idle_a!.pivot[1]);
   });
 
