@@ -13,6 +13,9 @@ import numpy as np
 from PIL import Image
 from scipy import ndimage
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "gdpack"))
+from gdpack import soft_outline  # noqa: E402
+
 REPO = Path(__file__).resolve().parents[4]
 SRC = REPO / "assets/characters/C02_Velthia/r11c_gd_pack"   # paket GD (dipindah dari web/public agar tidak ikut build)
 OUT = Path(sys.argv[1])
@@ -170,9 +173,9 @@ for name, rgb, al in zip(names, frames, alphas):
     px[al & (rgb.max(-1) == 0)] = INK
     img[al, :3] = px[al]
     img[al, 3] = 255
-    ring = ndimage.binary_dilation(al) & ~al
-    img[ring, :3] = INK
-    img[ring, 3] = 255
+    # R11d: outline tipis menyatu (GD: outline item jangan terlalu tebal) -- tinta hanya di tepi yang belum gelap,
+    # warnanya = warna tetangga digelapkan; dulu cincin INK hitam penuh di luar garis gelap sumber (efektif 2 px pekat)
+    soft_outline(img, al)
     # kaki tepat di pivot: geser vertikal agar baris opak terbawah = PIV[1]
     ys = np.nonzero(img[..., 3].any(1))[0]
     dy = PIV[1] - ys.max()

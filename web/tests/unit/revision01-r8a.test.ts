@@ -14,14 +14,15 @@ describe('R8a: variasi gerak serangan per musuh', () => {
   it('setiap musuh punya minimal satu jurus yang mendatangi target (ancang-ancang -> kena -> kembali)', () => {
     for (const [id, moves] of Object.entries(KROCO_MOVES)) {
       const approach = moves.some(m => isApproach(motionFor(id, m.cmd)));
-      // Wisplet (M03/M03E) makhluk cahaya: serangan jarak jauh, bukan terjangan.
-      if (id === 'M03' || id === 'M03E') expect(approach).toBe(false);
+      // Wisplet (M03/M03E) makhluk cahaya & Kepala Bandit pemanah (M09, R11d): serangan jarak jauh, bukan terjangan.
+      if (id === 'M03' || id === 'M03E' || id === 'M09') expect(approach).toBe(false);
       else expect(approach, id).toBe(true);
     }
   });
 
   it('jurus fisik R5c yang dulu hanya berganti pose di tempat kini menerjang', () => {
-    for (const cmd of ['tebas_golok', 'pisau_beracun', 'ayunan_lebar', 'seruduk', 'gigitan', 'cakar_senja', 'tarikan_bayang', 'hantam_sumpah']) {
+    // R11d: ayunan_lebar kini hujan panah Kepala Bandit pemanah (ditembakkan di tempat), tidak lagi menerjang
+    for (const cmd of ['tebas_golok', 'pisau_beracun', 'seruduk', 'gigitan', 'cakar_senja', 'tarikan_bayang', 'hantam_sumpah']) {
       expect(isApproach(motionFor('M07', cmd)), cmd).toBe(true);
     }
   });

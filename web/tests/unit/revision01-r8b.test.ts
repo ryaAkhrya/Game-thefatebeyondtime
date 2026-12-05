@@ -60,13 +60,12 @@ describe('R8b: Velthia battle digambar ulang dari tampak samping', () => {
 describe('R8c: Varlgrim battle digambar ulang 1:1', () => {
   const r8 = load('B04_BATTLE_R8');
   const [fw, fh] = r8.meta.frame_size as [number, number];
-  it('manifest memuat R8 di key lama dengan sel, pivot & event yang sama seperti V1', () => {
+  it('R8 (riwayat; sejak R11d manifest memuat B04_BATTLE_R11) tetap bersel, pivot & event sama seperti V1', () => {
     const m = ASSET_MANIFEST.find(a => a.id === 'B04_BATTLE_V1')!;
     const v1 = load('B04_BATTLE_V1');
-    expect(m.publicPath).toBe('assets/battle/B04_BATTLE_R8.png');
+    expect(m.publicPath).toBe('assets/battle/B04_BATTLE_R11.png');
     expect(r8.meta.frame_size).toEqual(v1.meta.frame_size);
     expect(r8.meta.frames.idle_a.pivot).toEqual(v1.meta.frames.idle_a.pivot);
-    expect(m.eventFrame!.index).toBe(r8.meta.event.index_0_based);
     expect(r8.meta.event.frame_key).toBe('attack');
   });
   it('kontrak frame + kunci khusus plant/raise/cast, alpha keras, 13 pose unik', () => {

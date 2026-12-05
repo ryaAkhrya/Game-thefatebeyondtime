@@ -55,7 +55,8 @@ const BY_COMMAND: Readonly<Record<string, MotionProfile>> = {
   hantam_sumpah: P('charge', 'rise'), oath_brace: P('brace', 'none'),
   // ---- R5c bandit, kroco baru, elit
   gertak: P('shout', 'tremble'), tebas_golok: P('leap', 'crouch'), pisau_beracun: P('dash', 'lean_back'),
-  ayunan_lebar: P('charge', 'lean_back'), tegak_kuda: P('brace', 'none'), seruduk: P('charge', 'tremble'),
+  // R11d: Kepala Bandit pemanah -> Ayunan Lebar = hujan panah di tempat (cast)
+  ayunan_lebar: P('cast', 'lean_back'), tegak_kuda: P('brace', 'none'), seruduk: P('charge', 'tremble'),
   cangkang_lumut: P('brace', 'none'), gigitan: P('double', 'crouch'), langkah_bayang: P('blink', 'none'),
   cakar_senja: P('double', 'crouch'), duri_berbisa: P('cast', 'tremble'), kabut_pucat: P('cast', 'rise'), nyala_ulang: P('shout', 'rise'),
   // ---- boss
@@ -78,7 +79,7 @@ export const hasExplicitMotion = (command: string): boolean => Object.hasOwn(BY_
 const ATTACK_BY_ACTOR: Readonly<Record<string, MotionProfile>> = {
   C01: P('lunge'), C03: P('lunge', 'lean_back'), C02: P('cast', 'rise'),
   M01: P('leap'), M01E: P('leap'), M02: P('lunge', 'tremble'), M02E: P('lunge', 'tremble'),
-  M05: P('lunge', 'lean_back'), M07: P('lunge', 'lean_back'), M08: P('dash', 'crouch'), M09: P('charge', 'lean_back'),
+  M05: P('lunge', 'lean_back'), M07: P('lunge', 'lean_back'), M08: P('dash', 'crouch'), M09: P('cast', 'lean_back'),
   M10: P('lunge', 'tremble'), M11: P('dash', 'crouch'), B01: P('leap'), B02: P('lunge', 'lean_back'), B03: P('charge', 'rise'),
   M04: P('charge', 'tremble'), M06: P('dash', 'lean_back'), C04: P('lunge', 'lean_back'),
 };

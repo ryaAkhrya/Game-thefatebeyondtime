@@ -396,6 +396,14 @@
     "sha256": "478b7abe58b929ef5d062067f3596722f287e1b7c5644f5693413ee6756d3a9d"
   },
   {
+    "path": "assets/battle/B04_BATTLE_R11.json",
+    "sha256": "3d67536975e39cb1c24574423d786e02cac0e523ae9a4da2af41cf4b9079b3cd"
+  },
+  {
+    "path": "assets/battle/B04_BATTLE_R11.png",
+    "sha256": "55d121a5c4aa52067d71e40f89150bab4e5e0b67667955a09424275ca7614ca9"
+  },
+  {
     "path": "assets/battle/B04_BATTLE_R8.json",
     "sha256": "2a60393d26e053fc2c2f8910d2da9dbd444f3bd0f4aece72a41ee71933f3ee1c"
   },
@@ -441,7 +449,7 @@
   },
   {
     "path": "assets/battle/C02_BATTLE_R11.png",
-    "sha256": "aacd67668ff2c430df0a6f4a2ed4b29c554692f59e155c9fce36e050982ff24d"
+    "sha256": "54eef30cdf0b200b09a7d28e9220f1636834dc41b96233071bae86be964753a0"
   },
   {
     "path": "assets/battle/C02_BATTLE_R8.json",
@@ -560,6 +568,14 @@
     "sha256": "d7097038e6768e7fa5aa72fc9e9ff97d4f7eeb7744c3e626d982b129929e4f83"
   },
   {
+    "path": "assets/battle/M07_BATTLE_R11.json",
+    "sha256": "bd9941ac210ba7100ed9263df326fece682221c4abb82c04ef1a37d134da0705"
+  },
+  {
+    "path": "assets/battle/M07_BATTLE_R11.png",
+    "sha256": "2bd69e5623935c3d452ddcdb1e63fd58217f334de7ddfa09055bc4df58533405"
+  },
+  {
     "path": "assets/battle/M07_BATTLE_R5C.json",
     "sha256": "df4e3805ca8c62435320436f6fa14395417547a1f1f1151598dc6e79596fbef2"
   },
@@ -568,12 +584,28 @@
     "sha256": "4189828ad9896f4557f840794a1c7cd1b64a9af74b0da8456abd8ce25c2873f6"
   },
   {
+    "path": "assets/battle/M08_BATTLE_R11.json",
+    "sha256": "efa6bf5243c34454390fe23adfd5a41bec80f79cce6cc781402a7f3f16ca04a5"
+  },
+  {
+    "path": "assets/battle/M08_BATTLE_R11.png",
+    "sha256": "0f0f1cec1a68a8e5d0b5ea7e88f5e6d4b37dab4554c6a9eeb7b37b272814913c"
+  },
+  {
     "path": "assets/battle/M08_BATTLE_R5C.json",
     "sha256": "4f9b552ede79586cf753a1ed74039b69cd8d5d1a4f01456f21ad5e154b6b7610"
   },
   {
     "path": "assets/battle/M08_BATTLE_R5C.png",
     "sha256": "367ffe96df58da59f3f53816b4529d1d239c41f4218f63d8970b09b87f58bdb4"
+  },
+  {
+    "path": "assets/battle/M09_BATTLE_R11.json",
+    "sha256": "c25ffe6a65279e58aff9b61b674662712185c8b92042200f047942bec9203ca4"
+  },
+  {
+    "path": "assets/battle/M09_BATTLE_R11.png",
+    "sha256": "1aacfb6a25bc82ecf775ccb30a1a67b204f99ea57fcc48aa8f8213e13000e913"
   },
   {
     "path": "assets/battle/M09_BATTLE_R5C.json",
@@ -1426,6 +1458,94 @@
   {
     "path": "assets/ui.generated.json",
     "sha256": "39136b7fde0ddd67e1cf80ffa76326bd8805adb98775b459b81458416fa59254"
+  },
+  {
+    "path": "assets/vfx/pfx/arrow.json",
+    "sha256": "7e4e9bf05fa6481f066a6a25c2cc1703b3c353ffb5afd15aff0f9d11158af99e"
+  },
+  {
+    "path": "assets/vfx/pfx/arrow.png",
+    "sha256": "fd4dca8fa5f1ad13b8662028f2ccc18efda99e69cdff53c7f937f31e2e4670a9"
+  },
+  {
+    "path": "assets/vfx/pfx/arrow_hit.json",
+    "sha256": "fec6d5b31412ca3b476b64b32cfb998a6d57515c0a7675738bcf9fdcaec617e0"
+  },
+  {
+    "path": "assets/vfx/pfx/arrow_hit.png",
+    "sha256": "dedfdada4bd2a1d177f36e679fe2688d099d2b5481402a9b2c74cc2edbe5a5dd"
+  },
+  {
+    "path": "assets/vfx/pfx/axe_hit.json",
+    "sha256": "2006a820f6dfe3138f92230d6c3c503f3b8c95a62edb9b52b390c36e69e1c1e5"
+  },
+  {
+    "path": "assets/vfx/pfx/axe_hit.png",
+    "sha256": "c7a9a91c56e16ef94bb4f204e808ae44aa38754f357032a481e95d61a7a240a3"
+  },
+  {
+    "path": "assets/vfx/pfx/blade_spark.json",
+    "sha256": "55e44f4910d21f7a2accebabf3dc1ee5224ad54143159344d536f09918a5aa99"
+  },
+  {
+    "path": "assets/vfx/pfx/blade_spark.png",
+    "sha256": "138a216d9de1e7eae15de587fc488010b626d66b91bff1e3e7c4ef37db60eb5e"
+  },
+  {
+    "path": "assets/vfx/pfx/fire_burst.json",
+    "sha256": "2525083efc9a3a53c4f52826256d47cd56c1096857b67a2681fe3bef8a920495"
+  },
+  {
+    "path": "assets/vfx/pfx/fire_burst.png",
+    "sha256": "9badedbedfd7dbfcdd1f368f537eef3d80f9ad8bb83406e450ffe9cb23597d9a"
+  },
+  {
+    "path": "assets/vfx/pfx/fire_ring.json",
+    "sha256": "0e6e955811380153b2ecf7de8dbf80a936fdb8c9c445ee5778c1cc3d14824947"
+  },
+  {
+    "path": "assets/vfx/pfx/fire_ring.png",
+    "sha256": "21e36bb526af013310a4278887dc5c7eb530aba2144aa770d2cd7eef680c1a68"
+  },
+  {
+    "path": "assets/vfx/pfx/vel_bloom.json",
+    "sha256": "f6239c5a1f4950dd4332f18f2ba8b2b4dbfdd53c1863351f0e28f87d88004732"
+  },
+  {
+    "path": "assets/vfx/pfx/vel_bloom.png",
+    "sha256": "49b60230a0409a06bf9d99f6dc8e87e09887eba5bb134ecdd524fe510da4afbe"
+  },
+  {
+    "path": "assets/vfx/pfx/vel_bolt.json",
+    "sha256": "217a5ac8a6ce3aa4df7481d9a2784ffd62b18de144901fee519eec724e9c8b36"
+  },
+  {
+    "path": "assets/vfx/pfx/vel_bolt.png",
+    "sha256": "1f1ac5579600bbb302636c651b100b93068e0f5f9cc9fdfdd3a3c3c387606b86"
+  },
+  {
+    "path": "assets/vfx/pfx/vel_heal.json",
+    "sha256": "6157ec9321b6b135a03895dd71e0f51c9a97ce0d4653a5cfc05bb3af6e9d70e4"
+  },
+  {
+    "path": "assets/vfx/pfx/vel_heal.png",
+    "sha256": "2a64c12a9b23b09d7b910941bf25072675b6580c51ff0c6c8cd0619db12e732b"
+  },
+  {
+    "path": "assets/vfx/pfx/vel_hit.json",
+    "sha256": "9c86c9b295f647fc465c73f80815cb8a5203de1b83545a5f5854881523ac3bda"
+  },
+  {
+    "path": "assets/vfx/pfx/vel_hit.png",
+    "sha256": "195c36c18c522137ee494ee2d898db51025784ea13003396596a35bd4ccf1ad4"
+  },
+  {
+    "path": "assets/vfx/pfx/vel_ward.json",
+    "sha256": "3dfd606a6006c9f5fa56cdf86de658d558ee9452a74109a8e59e0f6ee49ce3b6"
+  },
+  {
+    "path": "assets/vfx/pfx/vel_ward.png",
+    "sha256": "bf5dcd0eb5b219799da9ebad29cd316bfc3a89b9ff7a308db9e16cebfaac2938"
   },
   {
     "path": "assets/vfx/r5c/elite_aura_M01E.json",

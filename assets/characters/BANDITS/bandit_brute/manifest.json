@@ -1,0 +1,217 @@
+{
+  "character": "Bandit Brute",
+  "weapon": "Heavy axe",
+  "role": "Heavy melee / high durability",
+  "orientation": "right-facing (screen-right)",
+  "style": "dark-fantasy 16-bit-inspired pixel art reference",
+  "source_image": "a_detailed_sprite_sheet_style_composite_image_thr.png",
+  "enlargement": "Nearest Neighbor only; no smoothing or resampling blur",
+  "animations": {
+    "idle": {
+      "approx_frame_count": 4,
+      "strip_source_box": [
+        438,
+        41,
+        815,
+        158
+      ],
+      "frames": [
+        {
+          "file": "frames/IDLE/IDLE_FRAME_01_6X.png",
+          "source_cell": [
+            0,
+            0,
+            94,
+            117
+          ]
+        },
+        {
+          "file": "frames/IDLE/IDLE_FRAME_02_6X.png",
+          "source_cell": [
+            94,
+            0,
+            188,
+            117
+          ]
+        },
+        {
+          "file": "frames/IDLE/IDLE_FRAME_03_6X.png",
+          "source_cell": [
+            188,
+            0,
+            283,
+            117
+          ]
+        },
+        {
+          "file": "frames/IDLE/IDLE_FRAME_04_6X.png",
+          "source_cell": [
+            283,
+            0,
+            377,
+            117
+          ]
+        }
+      ]
+    },
+    "attack": {
+      "approx_frame_count": 6,
+      "strip_source_box": [
+        854,
+        40,
+        1526,
+        160
+      ],
+      "frames": [
+        {
+          "file": "frames/ATTACK/ATTACK_FRAME_01_6X.png",
+          "source_cell": [
+            0,
+            0,
+            112,
+            120
+          ]
+        },
+        {
+          "file": "frames/ATTACK/ATTACK_FRAME_02_6X.png",
+          "source_cell": [
+            112,
+            0,
+            224,
+            120
+          ]
+        },
+        {
+          "file": "frames/ATTACK/ATTACK_FRAME_03_6X.png",
+          "source_cell": [
+            224,
+            0,
+            336,
+            120
+          ]
+        },
+        {
+          "file": "frames/ATTACK/ATTACK_FRAME_04_6X.png",
+          "source_cell": [
+            336,
+            0,
+            448,
+            120
+          ]
+        },
+        {
+          "file": "frames/ATTACK/ATTACK_FRAME_05_6X.png",
+          "source_cell": [
+            448,
+            0,
+            560,
+            120
+          ]
+        },
+        {
+          "file": "frames/ATTACK/ATTACK_FRAME_06_6X.png",
+          "source_cell": [
+            560,
+            0,
+            672,
+            120
+          ]
+        }
+      ]
+    },
+    "hit": {
+      "approx_frame_count": 3,
+      "strip_source_box": [
+        438,
+        202,
+        754,
+        303
+      ],
+      "frames": [
+        {
+          "file": "frames/HIT/HIT_FRAME_01_6X.png",
+          "source_cell": [
+            0,
+            0,
+            105,
+            101
+          ]
+        },
+        {
+          "file": "frames/HIT/HIT_FRAME_02_6X.png",
+          "source_cell": [
+            105,
+            0,
+            211,
+            101
+          ]
+        },
+        {
+          "file": "frames/HIT/HIT_FRAME_03_6X.png",
+          "source_cell": [
+            211,
+            0,
+            316,
+            101
+          ]
+        }
+      ]
+    },
+    "defeat": {
+      "approx_frame_count": 5,
+      "strip_source_box": [
+        790,
+        200,
+        1460,
+        307
+      ],
+      "frames": [
+        {
+          "file": "frames/DEFEAT/DEFEAT_FRAME_01_6X.png",
+          "source_cell": [
+            0,
+            0,
+            134,
+            107
+          ]
+        },
+        {
+          "file": "frames/DEFEAT/DEFEAT_FRAME_02_6X.png",
+          "source_cell": [
+            134,
+            0,
+            268,
+            107
+          ]
+        },
+        {
+          "file": "frames/DEFEAT/DEFEAT_FRAME_03_6X.png",
+          "source_cell": [
+            268,
+            0,
+            402,
+            107
+          ]
+        },
+        {
+          "file": "frames/DEFEAT/DEFEAT_FRAME_04_6X.png",
+          "source_cell": [
+            402,
+            0,
+            536,
+            107
+          ]
+        },
+        {
+          "file": "frames/DEFEAT/DEFEAT_FRAME_05_6X.png",
+          "source_cell": [
+            536,
+            0,
+            670,
+            107
+          ]
+        }
+      ]
+    }
+  }
+}

@@ -10,6 +10,7 @@ import { TITLE_ART_KEYS } from '../data/assetPaths';
 import { ENV_ATLASES, ENV_IMAGES } from '../data/environmentAssets';
 import { SFX_REGISTRY } from '../data/sfxRegistry';
 import { VFX_ATLASES } from '../vfx/vfxAssets';
+import { PixelFx } from '../vfx/PixelFx';
 import { MUSIC_REGISTRY } from '../data/musicRegistry';
 import { BATTLE_SFX } from '../data/battleSfxRegistry';
 import { getServices } from '../systems/Services';
@@ -42,6 +43,7 @@ export class BootScene extends Phaser.Scene {
     // SFX original Phase 7: tiap file dimuat dengan key `<id>` (satu file) atau `<id>#<n>` (variasi). Kegagalan memuat tidak fatal.
     for (const cue of SFX_REGISTRY) if (cue.status === 'READY') cue.files.forEach((file, i) => this.load.audio(cue.files.length === 1 ? cue.id : `${cue.id}#${i}`, `assets/audio/sfx/${file}`));
     for (const a of VFX_ATLASES) this.load.atlas(a.key, a.image, a.json);
+    PixelFx.preload(this.load); // R11d: efek battle skill pixelfx
     for (const a of assets.loadable()) {
       this.load.spritesheet(a.id, a.finalPath ?? a.publicPath!, { frameWidth: (a.finalFrameSize ?? a.frameSize)[0], frameHeight: (a.finalFrameSize ?? a.frameSize)[1] });
       // Atlas eksplorasi juga membawa meta (cols + anims) untuk sistem animasi berbasis data.

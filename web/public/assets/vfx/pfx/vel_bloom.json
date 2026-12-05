@@ -1,0 +1,17 @@
+{
+  "id": "vel_bloom",
+  "source": "nature/healing-bloom",
+  "fps": 15,
+  "loop": false,
+  "frames": 51,
+  "frameSize": [
+    124,
+    120
+  ],
+  "pivot": [
+    62,
+    108
+  ],
+  "columns": 8,
+  "options": {}
+}

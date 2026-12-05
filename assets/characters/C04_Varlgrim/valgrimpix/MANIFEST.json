@@ -1,0 +1,111 @@
+{
+  "character": "Valgrim",
+  "orientation": "RIGHT / screen-right",
+  "source_image": "same_layout_and_style_but_mirrored_to_face_right.png",
+  "source_dimensions": [
+    1536,
+    1024
+  ],
+  "scaling": "Nearest Neighbor only; no smoothing or new detail added.",
+  "purpose": "Close-up visual reference pack for code/asset review. Enlargements are not production-resolution sprites.",
+  "animations": [
+    {
+      "name": "01_IDLE",
+      "source_crop_xyxy": [
+        0,
+        38,
+        535,
+        205
+      ],
+      "strip_file": "01_IDLE_STRIP_4X.png",
+      "strip_scale": "4x nearest-neighbor",
+      "approx_visual_crops": 4,
+      "visual_crop_folder": "01_IDLE_FRAME_CROPS",
+      "note": "Equal-width inspection crops only. They may include neighboring frames or partial effects; verify boundaries before treating as animation frames."
+    },
+    {
+      "name": "02_SUMMON_CHANT",
+      "source_crop_xyxy": [
+        560,
+        38,
+        1536,
+        205
+      ],
+      "strip_file": "02_SUMMON_CHANT_STRIP_4X.png",
+      "strip_scale": "4x nearest-neighbor",
+      "approx_visual_crops": 6,
+      "visual_crop_folder": "02_SUMMON_CHANT_FRAME_CROPS",
+      "note": "Equal-width inspection crops only. They may include neighboring frames or partial effects; verify boundaries before treating as animation frames."
+    },
+    {
+      "name": "03_METEOR_CAST",
+      "source_crop_xyxy": [
+        0,
+        222,
+        1536,
+        405
+      ],
+      "strip_file": "03_METEOR_CAST_STRIP_4X.png",
+      "strip_scale": "4x nearest-neighbor",
+      "approx_visual_crops": 6,
+      "visual_crop_folder": "03_METEOR_CAST_FRAME_CROPS",
+      "note": "Equal-width inspection crops only. They may include neighboring frames or partial effects; verify boundaries before treating as animation frames."
+    },
+    {
+      "name": "04_METEOR_IMPACT",
+      "source_crop_xyxy": [
+        0,
+        425,
+        1536,
+        605
+      ],
+      "strip_file": "04_METEOR_IMPACT_STRIP_4X.png",
+      "strip_scale": "4x nearest-neighbor",
+      "approx_visual_crops": 5,
+      "visual_crop_folder": "04_METEOR_IMPACT_FRAME_CROPS",
+      "note": "Equal-width inspection crops only. They may include neighboring frames or partial effects; verify boundaries before treating as animation frames."
+    },
+    {
+      "name": "05_DARK_NOVA_ULTIMATE",
+      "source_crop_xyxy": [
+        0,
+        615,
+        1536,
+        800
+      ],
+      "strip_file": "05_DARK_NOVA_ULTIMATE_STRIP_4X.png",
+      "strip_scale": "4x nearest-neighbor",
+      "approx_visual_crops": 6,
+      "visual_crop_folder": "05_DARK_NOVA_ULTIMATE_FRAME_CROPS",
+      "note": "Equal-width inspection crops only. They may include neighboring frames or partial effects; verify boundaries before treating as animation frames."
+    },
+    {
+      "name": "06_HIT_HURT",
+      "source_crop_xyxy": [
+        0,
+        835,
+        535,
+        1024
+      ],
+      "strip_file": "06_HIT_HURT_STRIP_4X.png",
+      "strip_scale": "4x nearest-neighbor",
+      "approx_visual_crops": 3,
+      "visual_crop_folder": "06_HIT_HURT_FRAME_CROPS",
+      "note": "Equal-width inspection crops only. They may include neighboring frames or partial effects; verify boundaries before treating as animation frames."
+    },
+    {
+      "name": "07_DEFEAT",
+      "source_crop_xyxy": [
+        545,
+        835,
+        1536,
+        1024
+      ],
+      "strip_file": "07_DEFEAT_STRIP_4X.png",
+      "strip_scale": "4x nearest-neighbor",
+      "approx_visual_crops": 5,
+      "visual_crop_folder": "07_DEFEAT_FRAME_CROPS",
+      "note": "Equal-width inspection crops only. They may include neighboring frames or partial effects; verify boundaries before treating as animation frames."
+    }
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "id": "fire_ring",
+  "source": "fire/fire-ring",
+  "fps": 15,
+  "loop": false,
+  "frames": 60,
+  "frameSize": [
+    224,
+    128
+  ],
+  "pivot": [
+    112,
+    92
+  ],
+  "columns": 6,
+  "options": {}
+}

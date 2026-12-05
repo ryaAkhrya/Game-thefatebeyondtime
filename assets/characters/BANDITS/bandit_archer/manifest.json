@@ -1,0 +1,217 @@
+{
+  "character": "Bandit Archer",
+  "weapon": "Recurve bow",
+  "role": "Ranged attacker / projectile pressure",
+  "orientation": "right-facing (screen-right)",
+  "style": "dark-fantasy 16-bit-inspired pixel art reference",
+  "source_image": "a_detailed_sprite_sheet_style_composite_image_thr.png",
+  "enlargement": "Nearest Neighbor only; no smoothing or resampling blur",
+  "animations": {
+    "idle": {
+      "approx_frame_count": 4,
+      "strip_source_box": [
+        440,
+        714,
+        817,
+        833
+      ],
+      "frames": [
+        {
+          "file": "frames/IDLE/IDLE_FRAME_01_6X.png",
+          "source_cell": [
+            0,
+            0,
+            94,
+            119
+          ]
+        },
+        {
+          "file": "frames/IDLE/IDLE_FRAME_02_6X.png",
+          "source_cell": [
+            94,
+            0,
+            188,
+            119
+          ]
+        },
+        {
+          "file": "frames/IDLE/IDLE_FRAME_03_6X.png",
+          "source_cell": [
+            188,
+            0,
+            283,
+            119
+          ]
+        },
+        {
+          "file": "frames/IDLE/IDLE_FRAME_04_6X.png",
+          "source_cell": [
+            283,
+            0,
+            377,
+            119
+          ]
+        }
+      ]
+    },
+    "attack": {
+      "approx_frame_count": 6,
+      "strip_source_box": [
+        853,
+        714,
+        1529,
+        835
+      ],
+      "frames": [
+        {
+          "file": "frames/ATTACK/ATTACK_FRAME_01_6X.png",
+          "source_cell": [
+            0,
+            0,
+            113,
+            121
+          ]
+        },
+        {
+          "file": "frames/ATTACK/ATTACK_FRAME_02_6X.png",
+          "source_cell": [
+            113,
+            0,
+            225,
+            121
+          ]
+        },
+        {
+          "file": "frames/ATTACK/ATTACK_FRAME_03_6X.png",
+          "source_cell": [
+            225,
+            0,
+            338,
+            121
+          ]
+        },
+        {
+          "file": "frames/ATTACK/ATTACK_FRAME_04_6X.png",
+          "source_cell": [
+            338,
+            0,
+            451,
+            121
+          ]
+        },
+        {
+          "file": "frames/ATTACK/ATTACK_FRAME_05_6X.png",
+          "source_cell": [
+            451,
+            0,
+            563,
+            121
+          ]
+        },
+        {
+          "file": "frames/ATTACK/ATTACK_FRAME_06_6X.png",
+          "source_cell": [
+            563,
+            0,
+            676,
+            121
+          ]
+        }
+      ]
+    },
+    "hit": {
+      "approx_frame_count": 3,
+      "strip_source_box": [
+        440,
+        870,
+        756,
+        984
+      ],
+      "frames": [
+        {
+          "file": "frames/HIT/HIT_FRAME_01_6X.png",
+          "source_cell": [
+            0,
+            0,
+            105,
+            114
+          ]
+        },
+        {
+          "file": "frames/HIT/HIT_FRAME_02_6X.png",
+          "source_cell": [
+            105,
+            0,
+            211,
+            114
+          ]
+        },
+        {
+          "file": "frames/HIT/HIT_FRAME_03_6X.png",
+          "source_cell": [
+            211,
+            0,
+            316,
+            114
+          ]
+        }
+      ]
+    },
+    "defeat": {
+      "approx_frame_count": 5,
+      "strip_source_box": [
+        790,
+        868,
+        1463,
+        987
+      ],
+      "frames": [
+        {
+          "file": "frames/DEFEAT/DEFEAT_FRAME_01_6X.png",
+          "source_cell": [
+            0,
+            0,
+            135,
+            119
+          ]
+        },
+        {
+          "file": "frames/DEFEAT/DEFEAT_FRAME_02_6X.png",
+          "source_cell": [
+            135,
+            0,
+            269,
+            119
+          ]
+        },
+        {
+          "file": "frames/DEFEAT/DEFEAT_FRAME_03_6X.png",
+          "source_cell": [
+            269,
+            0,
+            404,
+            119
+          ]
+        },
+        {
+          "file": "frames/DEFEAT/DEFEAT_FRAME_04_6X.png",
+          "source_cell": [
+            404,
+            0,
+            538,
+            119
+          ]
+        },
+        {
+          "file": "frames/DEFEAT/DEFEAT_FRAME_05_6X.png",
+          "source_cell": [
+            538,
+            0,
+            673,
+            119
+          ]
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,28 @@
+{
+  "id": "axe_hit",
+  "source": "impacts/crit-hit",
+  "fps": 30,
+  "loop": false,
+  "frames": 28,
+  "frameSize": [
+    216,
+    136
+  ],
+  "pivot": [
+    84,
+    106
+  ],
+  "columns": 5,
+  "options": {
+    "palette": [
+      "#1d1218",
+      "#3a2228",
+      "#6a3a30",
+      "#a8603a",
+      "#d9944a",
+      "#f2c46a",
+      "#fff0b0",
+      "#ffffff"
+    ]
+  }
+}

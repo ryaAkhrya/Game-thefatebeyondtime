@@ -92,9 +92,9 @@ export const ASSET_MANIFEST: readonly AtlasAsset[] = [
   // Phase 8 (Agent BA): atlas battle penuh Bab IV dari desain resmi (web/scripts/battle-art/build_{b04,m04,m06}.py). DRAFT/NEEDS_REVIEW.
   // Aktor: C04 (= B04 Varlgrim, key `C04`), M04 Gravorn, M06 Riftborn (juga 'Penguji'). Pakai `fullAtlas(cache.json.get(`${id}:meta`))`.
   ...([
-    // R8c: key tetap B04_BATTLE_V1, file = B04_BATTLE_R8 digambar ulang 1:1 (V1 turunan lukisan, blur; tetap di repo sebagai cadangan).
-    ['B04_BATTLE_V1', 'C04', 'characters/C04_Varlgrim/C04_TURNAROUND_SIDE.png', 'characters/C04_Varlgrim/C04_BATTLE_ATLAS_DRAFT.json', [208, 176], 13, 'attack', 'B04_BATTLE_R8', 3,
-      'Varlgrim (B04/C04), menghadap KANAN (menuju party), tongkat kayu berpilin + pita merah, bukan jam pasir. 13 frame: 10 standar + plant/raise/cast. R8c: digambar ulang dengan skill pixel-art (Construct, wajah blok tangan, langkah painterly; web/scripts/battle-art/varlgrim_r8c/). Bukan gambar seniman.'],
+    // R11d: key tetap B04_BATTLE_V1, file = B04_BATTLE_R11 dari paket sprite GD (assets/characters/C04_Varlgrim/valgrimpix/). R8 & V1 tetap di repo.
+    ['B04_BATTLE_V1', 'C04', 'characters/C04_Varlgrim/valgrimpix/00_ORIGINAL_GENERATED_SHEET.png', 'characters/C04_Varlgrim/C04_BATTLE_ATLAS_DRAFT.json', [208, 176], 19, 'attack', 'B04_BATTLE_R11', 6,
+      'Varlgrim (B04/C04), menghadap KANAN (menuju party), tongkat kayu berkait. R11d: 19 frame dari paket sprite GD (generator) diturunkan ke piksel asli (grid tetap 1,2, palet bersama 64, outline tipis menyatu) oleh web/scripts/battle-art/gdpack/; animasi multi-frame lewat `sequences`. Frame berefek menempel tidak dipakai; efek api/meteor dari skill pixelfx.'],
     ['M04_BATTLE_V1', 'M04', 'monsters/M04_Gravorn/M04_NEW_CONCEPT_DRAFT.png', 'monsters/M04_Gravorn/M04_BATTLE_ATLAS_DRAFT.json', [176, 136], 11, 'attack', 'M04_BATTLE_V1', 3,
       'Gravorn, menghadap depan condong ke kanan. 11 frame: 10 standar + guard (lengan disilang). Re-pose boneka kertas dari konsep resmi; perlu redraw seniman.'],
     ['M06_BATTLE_V1', 'M06', 'monsters/M06_Riftborn/M06_NEW_CONCEPT_DRAFT.png', 'monsters/M06_Riftborn/M06_BATTLE_ATLAS_DRAFT.json', [160, 128], 10, 'attack', 'M06_BATTLE_V1', 3,

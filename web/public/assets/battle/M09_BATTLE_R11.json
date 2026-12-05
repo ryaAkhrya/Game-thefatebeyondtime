@@ -1,0 +1,536 @@
+{
+  "entity_id": "M09",
+  "name": "Kepala Bandit (pemanah)",
+  "status": "NEEDS_REVIEW",
+  "review": "HUMAN_REVIEW_PENDING",
+  "phase": "R11d",
+  "facing": "right",
+  "source": "assets/characters/BANDITS/bandit_archer/ (Paket sprite dari Game Director (gambar generator; README paket: referensi, perlu dibersihkan))",
+  "generated_by": "web/scripts/battle-art/gdpack/build_r11d.py",
+  "notes": "R11d: bandit dari paket GD, grid tetap 1.18 px sumber/piksel, palet bersama 64, outline tipis menyatu, sel 144x96 (jejak senjata di frame serang). `sequences` = animasi multi-frame.",
+  "event": {
+    "frame_key": "attack",
+    "index_0_based": 8
+  },
+  "frame_size": [
+    144,
+    96
+  ],
+  "atlas_size": [
+    2448,
+    96
+  ],
+  "foot_pivot": [
+    52,
+    94
+  ],
+  "frames": {
+    "idle_01": {
+      "index_0_based": 0,
+      "rect": [
+        0,
+        0,
+        144,
+        96
+      ],
+      "pivot": [
+        52,
+        94
+      ],
+      "duration_ms": 220
+    },
+    "idle_02": {
+      "index_0_based": 1,
+      "rect": [
+        144,
+        0,
+        144,
+        96
+      ],
+      "pivot": [
+        52,
+        94
+      ],
+      "duration_ms": 220
+    },
+    "idle_03": {
+      "index_0_based": 2,
+      "rect": [
+        288,
+        0,
+        144,
+        96
+      ],
+      "pivot": [
+        52,
+        94
+      ],
+      "duration_ms": 220
+    },
+    "idle_04": {
+      "index_0_based": 3,
+      "rect": [
+        432,
+        0,
+        144,
+        96
+      ],
+      "pivot": [
+        52,
+        94
+      ],
+      "duration_ms": 220
+    },
+    "attack_01": {
+      "index_0_based": 4,
+      "rect": [
+        576,
+        0,
+        144,
+        96
+      ],
+      "pivot": [
+        52,
+        94
+      ],
+      "duration_ms": 120
+    },
+    "attack_02": {
+      "index_0_based": 5,
+      "rect": [
+        720,
+        0,
+        144,
+        96
+      ],
+      "pivot": [
+        52,
+        94
+      ],
+      "duration_ms": 120
+    },
+    "attack_03": {
+      "index_0_based": 6,
+      "rect": [
+        864,
+        0,
+        144,
+        96
+      ],
+      "pivot": [
+        52,
+        94
+      ],
+      "duration_ms": 120
+    },
+    "attack_04": {
+      "index_0_based": 7,
+      "rect": [
+        1008,
+        0,
+        144,
+        96
+      ],
+      "pivot": [
+        52,
+        94
+      ],
+      "duration_ms": 120
+    },
+    "attack_05": {
+      "index_0_based": 8,
+      "rect": [
+        1152,
+        0,
+        144,
+        96
+      ],
+      "pivot": [
+        52,
+        94
+      ],
+      "duration_ms": 120
+    },
+    "hit_01": {
+      "index_0_based": 9,
+      "rect": [
+        1296,
+        0,
+        144,
+        96
+      ],
+      "pivot": [
+        52,
+        94
+      ],
+      "duration_ms": 120
+    },
+    "hit_02": {
+      "index_0_based": 10,
+      "rect": [
+        1440,
+        0,
+        144,
+        96
+      ],
+      "pivot": [
+        52,
+        94
+      ],
+      "duration_ms": 120
+    },
+    "hit_03": {
+      "index_0_based": 11,
+      "rect": [
+        1584,
+        0,
+        144,
+        96
+      ],
+      "pivot": [
+        52,
+        94
+      ],
+      "duration_ms": 120
+    },
+    "defeat_01": {
+      "index_0_based": 12,
+      "rect": [
+        1728,
+        0,
+        144,
+        96
+      ],
+      "pivot": [
+        52,
+        94
+      ],
+      "duration_ms": 120
+    },
+    "defeat_02": {
+      "index_0_based": 13,
+      "rect": [
+        1872,
+        0,
+        144,
+        96
+      ],
+      "pivot": [
+        52,
+        94
+      ],
+      "duration_ms": 120
+    },
+    "defeat_03": {
+      "index_0_based": 14,
+      "rect": [
+        2016,
+        0,
+        144,
+        96
+      ],
+      "pivot": [
+        52,
+        94
+      ],
+      "duration_ms": 120
+    },
+    "defeat_04": {
+      "index_0_based": 15,
+      "rect": [
+        2160,
+        0,
+        144,
+        96
+      ],
+      "pivot": [
+        52,
+        94
+      ],
+      "duration_ms": 120
+    },
+    "defeat_05": {
+      "index_0_based": 16,
+      "rect": [
+        2304,
+        0,
+        144,
+        96
+      ],
+      "pivot": [
+        52,
+        94
+      ],
+      "duration_ms": 120
+    },
+    "anticipation": {
+      "index_0_based": 4,
+      "rect": [
+        576,
+        0,
+        144,
+        96
+      ],
+      "pivot": [
+        52,
+        94
+      ],
+      "duration_ms": 280
+    },
+    "attack": {
+      "index_0_based": 8,
+      "rect": [
+        1152,
+        0,
+        144,
+        96
+      ],
+      "pivot": [
+        52,
+        94
+      ],
+      "duration_ms": 320
+    },
+    "followthrough": {
+      "index_0_based": 8,
+      "rect": [
+        1152,
+        0,
+        144,
+        96
+      ],
+      "pivot": [
+        52,
+        94
+      ],
+      "duration_ms": 180
+    },
+    "recovery": {
+      "index_0_based": 0,
+      "rect": [
+        0,
+        0,
+        144,
+        96
+      ],
+      "pivot": [
+        52,
+        94
+      ],
+      "duration_ms": 260
+    },
+    "cast": {
+      "index_0_based": 4,
+      "rect": [
+        576,
+        0,
+        144,
+        96
+      ],
+      "pivot": [
+        52,
+        94
+      ],
+      "duration_ms": 300
+    },
+    "guard": {
+      "index_0_based": 9,
+      "rect": [
+        1296,
+        0,
+        144,
+        96
+      ],
+      "pivot": [
+        52,
+        94
+      ],
+      "duration_ms": 320
+    },
+    "special": {
+      "index_0_based": 8,
+      "rect": [
+        1152,
+        0,
+        144,
+        96
+      ],
+      "pivot": [
+        52,
+        94
+      ],
+      "duration_ms": 320
+    },
+    "hit_recoil": {
+      "index_0_based": 9,
+      "rect": [
+        1296,
+        0,
+        144,
+        96
+      ],
+      "pivot": [
+        52,
+        94
+      ],
+      "duration_ms": 240
+    },
+    "hit_recover": {
+      "index_0_based": 9,
+      "rect": [
+        1296,
+        0,
+        144,
+        96
+      ],
+      "pivot": [
+        52,
+        94
+      ],
+      "duration_ms": 180
+    },
+    "death_start": {
+      "index_0_based": 12,
+      "rect": [
+        1728,
+        0,
+        144,
+        96
+      ],
+      "pivot": [
+        52,
+        94
+      ],
+      "duration_ms": 420
+    },
+    "defeated": {
+      "index_0_based": 16,
+      "rect": [
+        2304,
+        0,
+        144,
+        96
+      ],
+      "pivot": [
+        52,
+        94
+      ],
+      "duration_ms": 700
+    },
+    "idle_a": {
+      "index_0_based": 0,
+      "rect": [
+        0,
+        0,
+        144,
+        96
+      ],
+      "pivot": [
+        52,
+        94
+      ],
+      "duration_ms": 880
+    },
+    "idle_b": {
+      "index_0_based": 2,
+      "rect": [
+        288,
+        0,
+        144,
+        96
+      ],
+      "pivot": [
+        52,
+        94
+      ],
+      "duration_ms": 880
+    }
+  },
+  "sequences": {
+    "idle_loop": {
+      "frames": [
+        "idle_01",
+        "idle_02",
+        "idle_03",
+        "idle_04"
+      ],
+      "hit": 0
+    },
+    "anticipation": {
+      "frames": [
+        "attack_01"
+      ],
+      "hit": 0
+    },
+    "attack": {
+      "frames": [
+        "attack_02",
+        "attack_03",
+        "attack_04",
+        "attack_05"
+      ],
+      "hit": 3
+    },
+    "followthrough": {
+      "frames": [
+        "attack_05"
+      ],
+      "hit": 0
+    },
+    "recovery": {
+      "frames": [
+        "idle_01"
+      ],
+      "hit": 0
+    },
+    "cast": {
+      "frames": [
+        "attack_01"
+      ],
+      "hit": 0
+    },
+    "guard": {
+      "frames": [
+        "hit_01"
+      ],
+      "hit": 0
+    },
+    "special": {
+      "frames": [
+        "attack_02",
+        "attack_03",
+        "attack_04",
+        "attack_05"
+      ],
+      "hit": 3
+    },
+    "hit_recoil": {
+      "frames": [
+        "hit_01",
+        "hit_02"
+      ],
+      "hit": 0
+    },
+    "hit_recover": {
+      "frames": [
+        "hit_01"
+      ],
+      "hit": 0
+    },
+    "death_start": {
+      "frames": [
+        "defeat_01",
+        "defeat_02",
+        "defeat_03",
+        "defeat_04"
+      ],
+      "hit": 0
+    },
+    "defeated": {
+      "frames": [
+        "defeat_05"
+      ],
+      "hit": 0
+    }
+  }
+}

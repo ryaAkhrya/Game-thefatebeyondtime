@@ -1,0 +1,115 @@
+import { existsSync, readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { describe, expect, it } from 'vitest';
+import { readPng } from './helpers/png';
+import { ASSET_MANIFEST } from '../../src/game/data/assetManifest';
+import { R5C_BATTLE_ASSETS } from '../../src/game/data/r5cAssets';
+import { REQUIRED_BATTLE_FRAMES, expandFrames, fullAtlas, idleLoop, type BattleAtlas } from '../../src/game/combat/BattleAtlas';
+import { PIXELFX_SHEETS } from '../../src/game/vfx/pixelFxSheets';
+import { pixelFxDurationMs, pixelFxTravelMs } from '../../src/game/vfx/pixelFxTiming';
+import { motionFor, isApproach } from '../../src/game/combat/motion';
+
+const PUB = resolve(__dirname, '../../public');
+type Meta = BattleAtlas & { atlas_size: [number, number]; status: string; facing: string };
+const load = (name: string) => ({ meta: JSON.parse(readFileSync(resolve(PUB, `assets/battle/${name}.json`), 'utf8')) as Meta, png: readPng(resolve(PUB, `assets/battle/${name}.png`)) });
+
+function bbox(png: ReturnType<typeof readPng>, fw: number, fh: number, fi: number) {
+  let minY = fh, maxY = -1, minX = fw, maxX = -1;
+  for (let y = 0; y < fh; y++) for (let x = 0; x < fw; x++) if (png.data[(y * png.width + fi * fw + x) * 4 + 3]) { minY = Math.min(minY, y); maxY = Math.max(maxY, y); minX = Math.min(minX, x); maxX = Math.max(maxX, x); }
+  return { h: maxY - minY + 1, maxY, minX, maxX };
+}
+
+const ATLASES = [
+  { name: 'B04_BATTLE_R11', heights: [120, 165] as const, extra: ['plant', 'raise', 'cast', 'special'] },
+  { name: 'M07_BATTLE_R11', heights: [80, 94] as const, extra: ['cast', 'guard', 'special'] },
+  { name: 'M08_BATTLE_R11', heights: [80, 94] as const, extra: ['cast', 'guard', 'special'] },
+  { name: 'M09_BATTLE_R11', heights: [80, 94] as const, extra: ['cast', 'guard', 'special'] },
+];
+
+describe('R11d: Varlgrim + bandit dari paket sprite GD', () => {
+  it('Varlgrim dimuat lewat key manifest lama; bandit lewat key texture R5C lama dengan sel 144x96', () => {
+    const v = ASSET_MANIFEST.find(a => a.id === 'B04_BATTLE_V1')!;
+    const b04 = load('B04_BATTLE_R11');
+    expect(v.publicPath).toBe('assets/battle/B04_BATTLE_R11.png');
+    expect(v.frameCount).toBe(b04.meta.atlas_size[0] / b04.meta.frame_size[0]);
+    expect(v.eventFrame!.index).toBe(b04.meta.event.index_0_based);
+    for (const id of ['M07', 'M08', 'M09']) {
+      const a = R5C_BATTLE_ASSETS.find(x => x.key === `${id}_BATTLE_R5C`)!;
+      expect(a.png).toBe(`assets/battle/${id}_BATTLE_R11.png`);
+      expect(a.frame).toEqual([144, 96]);
+      expect(load(`${id}_BATTLE_R11`).meta.frame_size).toEqual([144, 96]);
+    }
+  });
+
+  for (const { name, heights, extra } of ATLASES) {
+    describe(name, () => {
+      const { meta, png } = load(name);
+      const [fw, fh] = meta.frame_size;
+      it('kontrak pose + sekuens lengkap, menghadap kanan, NEEDS_REVIEW, alpha keras', () => {
+        const atlas = fullAtlas(meta);
+        for (const k of [...REQUIRED_BATTLE_FRAMES, ...extra]) expect(atlas.frames[k], k).toBeDefined();
+        for (const [k, s] of Object.entries(meta.sequences!)) for (const f of s.frames) expect(meta.frames[f], `${k}:${f}`).toBeDefined();
+        expect(meta.facing).toBe('right');
+        expect(meta.status).toBe('NEEDS_REVIEW');
+        expect([png.width, png.height]).toEqual(meta.atlas_size);
+        let soft = 0;
+        for (let i = 3; i < png.data.length; i += 4) if (png.data[i] !== 0 && png.data[i] !== 255) soft++;
+        expect(soft).toBe(0);
+      });
+      it('semua frame menapak tepat di pivot, tidak terpotong tepi sel, tinggi idle dalam rentang', () => {
+        const n = png.width / fw;
+        for (let i = 0; i < n; i++) {
+          const b = bbox(png, fw, fh, i);
+          expect(b.maxY, `${name} frame ${i}`).toBe(meta.frames.idle_a!.pivot[1]);
+          expect(b.minX, `${name} frame ${i} kiri`).toBeGreaterThan(0);
+          expect(b.maxX, `${name} frame ${i} kanan`).toBeLessThan(fw - 1);
+        }
+        const idle = bbox(png, fw, fh, meta.frames.idle_a!.index_0_based);
+        expect(idle.h).toBeGreaterThanOrEqual(heights[0]);
+        expect(idle.h).toBeLessThanOrEqual(heights[1]);
+      });
+      it('napas idle 4 frame berbeda; serangan = animasi multi-frame dengan satu dampak', () => {
+        const loop = idleLoop(meta);
+        expect(loop).toHaveLength(4);
+        expect(new Set(loop.map(f => meta.frames[f]!.index_0_based)).size).toBe(4);
+        const atk = expandFrames(meta, ['attack']);
+        expect(atk.length).toBeGreaterThanOrEqual(2);
+        expect(atk.filter(s => s.mark)).toHaveLength(1);
+      });
+    });
+  }
+
+  it('Kepala Bandit pemanah menembak di tempat (tidak menerjang); bandit jarak dekat tetap menerjang', () => {
+    expect(isApproach(motionFor('M09', 'attack'))).toBe(false);
+    expect(isApproach(motionFor('M09', 'ayunan_lebar'))).toBe(false);
+    expect(isApproach(motionFor('M07', 'attack'))).toBe(true);
+    expect(isApproach(motionFor('M08', 'attack'))).toBe(true);
+  });
+});
+
+describe('R11d: efek battle skill pixelfx', () => {
+  it('registry unik, tiap sheet ada di publik dengan grid frame yang cocok dan pivot di dalam frame', () => {
+    expect(new Set(PIXELFX_SHEETS.map(s => s.id)).size).toBe(PIXELFX_SHEETS.length);
+    for (const s of PIXELFX_SHEETS) {
+      const file = resolve(PUB, s.png);
+      expect(existsSync(file), s.id).toBe(true);
+      const png = readPng(file);
+      const [fw, fh] = s.frameSize;
+      expect(png.width % fw, s.id).toBe(0);
+      expect(png.height % fh, s.id).toBe(0);
+      expect((png.width / fw) * (png.height / fh), s.id).toBeGreaterThanOrEqual(s.frames);
+      expect(s.pivot[0] >= 0 && s.pivot[0] < fw && s.pivot[1] >= 0 && s.pivot[1] < fh, s.id).toBe(true);
+      expect(s.fps).toBeGreaterThan(0);
+      if (s.travel) expect(s.loop, `${s.id} proyektil harus loop`).toBe(true);
+      const dur = pixelFxDurationMs(s.id as never);
+      expect(dur, s.id).toBeGreaterThan(0);
+      expect(dur, s.id).toBeLessThanOrEqual(4500);
+    }
+  });
+
+  it('lama terbang proyektil sebanding jarak dan punya batas bawah', () => {
+    expect(pixelFxTravelMs(0)).toBe(180);
+    expect(pixelFxTravelMs(520, 520)).toBe(1000);
+    expect(pixelFxTravelMs(1040, 520)).toBeGreaterThan(pixelFxTravelMs(520, 520));
+  });
+});

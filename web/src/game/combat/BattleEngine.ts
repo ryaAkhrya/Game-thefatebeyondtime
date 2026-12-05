@@ -309,7 +309,7 @@ export function intentHint(enemy: Pick<BattleActor, 'intent'> & { intentTargetNa
   if (enemy.intent === 'knight_recover') return 'Veyrath menarik bilahnya. Jalan terbuka untuk serangan.';
   if (enemy.intent === 'oath_brace') return 'Oathguard menegakkan perisai. Sihir menembus pertahanannya.';
   // R5c (K5) — teks DRAF dari R5C_DRAFT.md §1f
-  if (enemy.intent === 'ayunan_lebar') return 'Kepala Bandit mengangkat golok besarnya. Ayunan berikutnya mengenai seluruh barisan. Bertahan!';
+  if (enemy.intent === 'ayunan_lebar') return 'Kepala Bandit menarik beberapa anak panah sekaligus. Hujan panah berikutnya mengenai seluruh barisan. Bertahan!';
   if (enemy.intent === 'gertak') return `Bandit membentak ke arah ${who}. Serangan sasarannya akan melemah (ATK turun).`;
   if (enemy.intent === 'tegak_kuda') return 'Kepala Bandit menancapkan kakinya. Pertahanannya akan naik sebentar; sihir lebih ampuh.';
   if (enemy.intent === 'tebas_golok') return `Golok terangkat tinggi ke arah ${who}. Tebasan berat menyusul.`;
@@ -630,7 +630,7 @@ export class BattleEngine {
         if (p.command === 'ground_slam') a.mp -= GROUND_SLAM.cost;
         if (p.command === 'ranting_nakal') a.mp -= TORVAN_SKILL_COST.ranting_nakal;
         frameKey = p.command === 'ranting_nakal' ? 'cast' : 'attack'; targetId = t.id;
-        const label = p.command === 'ground_slam' ? 'Ground Slam' : p.command === 'ranting_nakal' ? 'Ranting Nakal' : p.command === 'boss_sweep' ? 'sapuan berat' : p.command === 'knight_thrust' ? 'tusukan sumpah' : 'tebasan';
+        const label = p.command === 'ground_slam' ? 'Ground Slam' : p.command === 'ranting_nakal' ? 'Ranting Nakal' : p.command === 'boss_sweep' ? 'sapuan berat' : p.command === 'knight_thrust' ? 'tusukan sumpah' : a.id === 'M09' ? 'tembakan panah' : a.id === 'C02' ? 'bolt sihir' : 'tebasan';
         const hit = strike(t, () => p.command === 'ranting_nakal'
           ? Math.max(1, Math.floor(Math.floor(a.stats.MAG * 1.35 - t.stats.MDEF * 0.55) * guardMult(t)))
           : damage(a, t, p.command === 'ground_slam' ? GROUND_SLAM.power : p.command === 'boss_sweep' ? 1.8 : p.command === 'knight_thrust' ? 1.65 : 1));

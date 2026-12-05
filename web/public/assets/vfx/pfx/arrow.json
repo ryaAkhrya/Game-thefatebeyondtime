@@ -1,0 +1,17 @@
+{
+  "id": "arrow",
+  "source": "projectiles/arrow",
+  "fps": 30,
+  "loop": true,
+  "frames": 18,
+  "frameSize": [
+    112,
+    32
+  ],
+  "pivot": [
+    92,
+    16
+  ],
+  "columns": 3,
+  "options": {}
+}

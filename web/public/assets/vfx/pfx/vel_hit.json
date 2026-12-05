@@ -1,0 +1,28 @@
+{
+  "id": "vel_hit",
+  "source": "impacts/crit-hit",
+  "fps": 30,
+  "loop": false,
+  "frames": 28,
+  "frameSize": [
+    216,
+    136
+  ],
+  "pivot": [
+    84,
+    106
+  ],
+  "columns": 5,
+  "options": {
+    "palette": [
+      "#1d1625",
+      "#3b1f4a",
+      "#6a2f6e",
+      "#a8458a",
+      "#d978a8",
+      "#f2b8cf",
+      "#fff0f4",
+      "#ffffff"
+    ]
+  }
+}

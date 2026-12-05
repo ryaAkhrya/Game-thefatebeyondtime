@@ -1,0 +1,27 @@
+{
+  "id": "blade_spark",
+  "source": "impacts/hit-spark",
+  "fps": 30,
+  "loop": false,
+  "frames": 16,
+  "frameSize": [
+    136,
+    80
+  ],
+  "pivot": [
+    44,
+    64
+  ],
+  "columns": 4,
+  "options": {
+    "palette": [
+      "#2a2a3a",
+      "#5a6680",
+      "#9aa6ba",
+      "#c8d2e0",
+      "#e6edf6",
+      "#f6f9ff",
+      "#ffffff"
+    ]
+  }
+}

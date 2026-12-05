@@ -24,6 +24,7 @@ import { COLORS, css } from '../config/palette';
 import { SCENE_KEYS } from '../data/ids';
 import { isNameKnown } from '../story/identity';
 import { Vfx, type VfxHandle } from '../vfx';
+import { PixelFx } from '../vfx/PixelFx';
 import { isVelthiaCommand, VELTHIA_SKILL_INFO } from '../rpg/velthia';
 import { DISPLAY_EVENT, getDisplay } from '../systems/DisplayController';
 import { claimHint } from '../systems/Hints';
@@ -62,6 +63,10 @@ export class BattleScene extends Phaser.Scene {
   private vfx!: Phaser.GameObjects.Sprite;
   /** Pustaka VFX piksel Phase 7 (partikel diskret, pooled, depth < 20). `vfx` di atas = sprite slab Ground Slam lama. */
   private fx!: Vfx;
+  /** R11d: efek battle skill pixelfx (Velthia, Varlgrim, bandit) */
+  private pfx!: PixelFx;
+  /** R11d: lama terbang proyektil pixelfx yang baru diluncurkan fxExecute (dipakai menyinkronkan dampak) */
+  private travelLeadMs = 0;
   private partner: 'C02' | 'C03' | null = null;
   private enemyShadow!: Phaser.GameObjects.Ellipse;
   private stageObjs: Phaser.GameObjects.GameObject[] = [];
@@ -163,6 +168,7 @@ export class BattleScene extends Phaser.Scene {
     const c01Key = this.textures.exists(outfitKey(BATTLE_TEXTURE.C01)) ? outfitKey(BATTLE_TEXTURE.C01) : BATTLE_TEXTURE.C01;
     this.sprites.C01 = this.add.sprite(0, 0, c01Key, 0).setDepth(4);
     if (this.partner) this.sprites[this.partner] = this.add.sprite(0, 0, BATTLE_TEXTURE[this.partner], 0).setDepth(4);
+    this.pfx = new PixelFx(this);
     this.fx = new Vfx(this, { reducedFlashes: () => this.services.settings.get('reduced_flashes'), screenShake: (ms, intensity) => { this.services.effects.shake(this, ms, intensity); }, tempo: vfxTempo });
     this.vfx = this.add.sprite(0, 0, BATTLE_TEXTURE.slam, 0).setDepth(5).setVisible(false);
     this.activeCaret = this.add.triangle(0, 0, 0, 0, 9, 0, 4.5, 6, COLORS.bitterLime).setDepth(8).setVisible(false);
@@ -213,7 +219,7 @@ export class BattleScene extends Phaser.Scene {
           this.panel.dismissResult();
           for (const [id, sprite] of Object.entries(this.sprites)) { sprite.setVisible(true).setAlpha(1).setPosition(this.homes[id]!.x, this.homes[id]!.y); this.setFrame(id, 'idle_a'); }
           for (const [id, sh] of Object.entries(this.shadows)) sh.setVisible(true).setAlpha(0.4).setX(this.homes[id]!.x);
-          this.vfx.setVisible(false); this.idle = {}; this.fx.clear();
+          this.vfx.setVisible(false); this.idle = {}; this.fx.clear(); this.pfx.clear();
           this.skyHold = undefined; this.aegisHold = undefined; this.markHold = undefined; this.pendingCallout = null; this.telegraphed = null;
           this.fastMeteor = command === 'retry_phase'; // ulang cepat: telegraf meteor dipercepat, tanpa transisi masuk
           this.services.audio.playBgm(presentationFor(this.encounter).bgm);
@@ -690,10 +696,18 @@ export class BattleScene extends Phaser.Scene {
     else if (c === 'ranting_nakal' && tc) this.playFx('torvan_leaf_bolt', me.x, me.y - 6, { target: tc, flip });
     else if (c === 'bukan_aku' && t0) { const f = this.foot(t0); this.playFx('torvan_support', f.x, f.y, { flip }); }
     else if (c === 'tunas_bandel' && t0) { const f = this.foot(t0); this.playFx('forest_summon_small', f.x, f.y, { flip }); }
-    else if (c === 'velthia_pulse' && tc) this.playFx('velthia_pulse', me.x, me.y - 14, { target: tc, flip });
-    else if (c === 'velthia_mend' && t0) { const f = this.foot(t0); this.playFx('velthia_mend', f.x, f.y, { flip }); }
-    else if (c === 'velthia_ward' && t0) { const k = this.center(t0); this.playFx('velthia_ward', k.x, k.y, { flip }); }
-    else if (c === 'velthia_bloom') for (const id of targets) { const f = this.foot(id); this.playFx('velthia_bloom', f.x, f.y, { flip }); }
+    // R11d: efek Velthia dari skill pixelfx (bolt mawar terbang ke target, heal, perisai cahaya, bunga penyembuh)
+    else if ((c === 'velthia_pulse' || (c === 'attack' && a === 'C02')) && tc) this.travelLeadMs = this.pfx.travel('vel_bolt', { x: me.x - 10, y: me.y - 14 }, tc, { speed: 460 });
+    else if (c === 'velthia_mend' && t0) { const f = this.foot(t0); this.pfx.play('vel_heal', f.x, f.y); }
+    else if (c === 'velthia_ward' && t0) { const f = this.foot(t0); this.pfx.play('vel_ward', f.x, f.y, { scale: 2 }); }
+    else if (c === 'velthia_bloom') for (const id of targets) { const f = this.foot(id); this.pfx.play('vel_bloom', f.x, f.y); }
+    // R11d: Kepala Bandit pemanah: panah pixelfx ke tiap sasaran (Ayunan Lebar = seluruh barisan)
+    else if ((c === 'attack' || c === 'ayunan_lebar') && a === 'M09' && targets.length) {
+      this.travelLeadMs = Math.max(...targets.map((id, i) => {
+        const k = this.center(id);
+        return this.pfx.travel('arrow', { x: me.x + 18, y: me.y - 8 - i * 4 }, { x: k.x, y: k.y - i * 4 }, { speed: 620, delayMs: i * 90 }) + i * 90;
+      }));
+    }
     else if (c === 'velthia_concord') { const y = this.center('C01'); this.playFx('velthia_concord', y.x, y.y - 6, { target: { x: me.x, y: me.y - 6 }, flip }); }
     else if (c === 'keeper_stance') this.playFx('keeper_stance', me.x, me.y, { flip: false });
     else if (c === 'time_bind' && tc) this.playFx('temporal_bind', tc.x, tc.y, { flip });
@@ -711,6 +725,17 @@ export class BattleScene extends Phaser.Scene {
     else if (c === 'chrono_rewind') this.playFx('chronolith_temporal', me.x, me.y, { flip: false });
   }
 
+  /** R11d: efek dampak pixelfx per aktor/jurus (null = tetap percikan Vfx lama). */
+  private pfxImpactFor(p: PendingAction): 'vel_hit' | 'fire_burst' | 'axe_hit' | 'blade_spark' | 'arrow_hit' | null {
+    const a = p.actorId, c: string = p.command;
+    if (a === 'C02' && (c === 'attack' || c === 'velthia_pulse')) return 'vel_hit';
+    if (a === 'C04' && (c === 'attack' || c === 'keeper_strike' || c === 'fracture_strike' || c === 'meteor_fall')) return 'fire_burst';
+    if (a === 'M07' && (c === 'attack' || c === 'tebas_golok')) return 'axe_hit';
+    if (a === 'M08' && (c === 'attack' || c === 'pisau_beracun')) return 'blade_spark';
+    if (a === 'M09' && (c === 'attack' || c === 'ayunan_lebar')) return 'arrow_hit';
+    return null;
+  }
+
   /** VFX pada dampak per efek hasil engine. */
   private fxImpact(p: PendingAction, effects: EffectResult[], heavy: boolean): void {
     const c: string = p.command;
@@ -721,9 +746,18 @@ export class BattleScene extends Phaser.Scene {
       const t = effects.find(e => e.kind === 'damage');
       if (t) { const k = this.center(t.targetId); this.markHold?.stop(); this.markHold = undefined; this.playFx('staff_impact', k.x, k.y, { flip: true }); if (c === 'fracture_strike') this.playFx('fracture_strike', k.x, k.y, { flip: true }); }
     }
+    // R11d: dampak skill pixelfx untuk aktor ber-sprite paket GD (Velthia, Varlgrim, bandit) menggantikan percikan lama
+    const pfxHit = this.pfxImpactFor(p);
+    if (c === 'meteor_fall' && effects.some(e => e.kind === 'meteor' || e.kind === 'damage')) { const k = this.partyPoint(); this.pfx.play('fire_ring', k.x, k.y); }
     for (const e of effects) {
       const k = this.center(e.targetId);
-      if (e.kind === 'damage' && e.amount > 0 && c !== 'ground_slam' && !c.startsWith('chrono_')) this.playFx(heavy ? 'impact_heavy' : 'impact_hit', k.x, k.y, { flip: !this.isPlayerSide(e.targetId) });
+      const hurt = (e.kind === 'damage' && e.amount > 0) || (e.kind === 'meteor' && e.amount > 0);
+      if (hurt && pfxHit) {
+        const flip = !this.isPlayerSide(e.targetId);
+        this.pfx.play(pfxHit, k.x, k.y + 8, { flip });
+        if (pfxHit === 'blade_spark') this.pfx.play('blade_spark', k.x - 6, k.y - 4, { flip: !flip, delayMs: 110 });
+      }
+      else if (e.kind === 'damage' && e.amount > 0 && c !== 'ground_slam' && !c.startsWith('chrono_')) this.playFx(heavy ? 'impact_heavy' : 'impact_hit', k.x, k.y, { flip: !this.isPlayerSide(e.targetId) });
       else if (e.kind === 'damage' && e.amount > 0 && (c.startsWith('chrono_') || c === 'keeper_strike' || c === 'fracture_strike')) { if (c.startsWith('chrono_')) this.playFx('impact_hit', k.x, k.y); }
       if (e.kind === 'damage' && (e.absorbed ?? 0) > 0) this.playFx('shield_hit_spark', k.x, k.y);
       if (e.kind === 'heal' && c !== 'velthia_mend') this.playFx('heal_sparkle', k.x, k.y);
@@ -888,7 +922,9 @@ export class BattleScene extends Phaser.Scene {
     // R8a: profil gerak per aktor+jurus (combat/motion.ts). Gema Takdir non-Yaric = rapalan, bukan terjangan.
     const motion: MotionProfile = c === 'gema_takdir' && id !== 'C01' ? { kind: 'cast', anticipation: 'rise' } : motionFor(id, c);
     const melee = c === 'ground_slam' || (isApproach(motion) && targets.length > 0 && !!this.sprites[targets[0]!]);
-    const stationaryStrike = c === 'ranting_nakal' || c === 'getah_lengket' || c === 'velthia_pulse' || c === 'chrono_sweep' || c === 'seal_pulse' || c === 'distortion_wave';
+    // R11d: serangan dasar Velthia (bolt) & Kepala Bandit pemanah (attack, Ayunan Lebar = hujan panah) ditembakkan di tempat
+    const stationaryStrike = c === 'ranting_nakal' || c === 'getah_lengket' || c === 'velthia_pulse' || c === 'chrono_sweep' || c === 'seal_pulse' || c === 'distortion_wave'
+      || (c === 'attack' && (id === 'C02' || id === 'M09')) || (c === 'ayunan_lebar' && id === 'M09');
     if (melee || stationaryStrike) {
       // antisipasi (pose siap + condong/gemetar) -> windup (gerak profil) -> eksekusi (frame event = dampak) -> hitstop -> kembali
       this.mark(trace, 'anticipation');
@@ -912,8 +948,10 @@ export class BattleScene extends Phaser.Scene {
         this.mark(trace, 'execution');
         const pose = this.eventPose(p) ?? this.meta(id).event.frame_key;
         // R2c: dampak proyektil menunggu proyektil benar-benar tiba (dulu angka muncul saat proyektil baru lepas).
-        const travelId = c === 'velthia_pulse' ? 'velthia_pulse' : c === 'ranting_nakal' || c === 'getah_lengket' ? 'torvan_leaf_bolt' : null;
-        const lead = travelId ? this.fx.travelArrivalMs(travelId) : 0;
+        const travelId = c === 'ranting_nakal' || c === 'getah_lengket' ? 'torvan_leaf_bolt' : null;
+        // R11d: proyektil pixelfx (bolt Velthia, panah) membawa lama terbangnya sendiri dari fxExecute
+        const lead = this.travelLeadMs > 0 ? this.travelLeadMs : travelId ? this.fx.travelArrivalMs(travelId) : 0;
+        this.travelLeadMs = 0;
         if (lead > 0) {
           const pose$ = this.play(id, [pose], undefined, Math.max(spec.execution, lead));
           await this.sleep(lead);

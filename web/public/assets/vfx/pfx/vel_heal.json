@@ -1,0 +1,17 @@
+{
+  "id": "vel_heal",
+  "source": "holy/heal-aoe",
+  "fps": 15,
+  "loop": false,
+  "frames": 45,
+  "frameSize": [
+    256,
+    136
+  ],
+  "pivot": [
+    128,
+    104
+  ],
+  "columns": 5,
+  "options": {}
+}
