@@ -897,7 +897,7 @@
   },
   {
     "path": "assets/environment/fortress/ground.png",
-    "sha256": "3df4aa992ec97d1d3c44f116b3b6171344b200fb413427bebc12435249e6a4ed"
+    "sha256": "a473e8729ae120c33890e9d6e8d8c8f76de80e9e4ef3275c042e0e50c3492443"
   },
   {
     "path": "assets/environment/fortress/props.json",
@@ -906,6 +906,26 @@
   {
     "path": "assets/environment/fortress/props.png",
     "sha256": "cce434893adc25b44d4e6888b24990a974c713e772041cd3be932edf98beae3d"
+  },
+  {
+    "path": "assets/environment/interior/interior_props.json",
+    "sha256": "ed990b39f728cb624053ca0071bf1fcbf31d6a9010713a5cbee94ffb1b85b11f"
+  },
+  {
+    "path": "assets/environment/interior/interior_props.png",
+    "sha256": "4e76f790a644cd81d16097a659d614a3667cdad6d40863ee293efa1cf6abae50"
+  },
+  {
+    "path": "assets/environment/interior/room_plaster.png",
+    "sha256": "e5b5945c87f3e39359c307af79983984ceaa8a923b8fd49c7ceadffe8cf1ea01"
+  },
+  {
+    "path": "assets/environment/interior/room_stone.png",
+    "sha256": "cccca31ed524fe3f298ca11e15545a4f7a554cf85223ea0dccf0b01475c721c8"
+  },
+  {
+    "path": "assets/environment/interior/room_wood.png",
+    "sha256": "2a7171051446fd2abbfb366f587b32d7cc6ae6e4487e652f503ef6d6cd269d28"
   },
   {
     "path": "assets/environment/temple/ground.png",

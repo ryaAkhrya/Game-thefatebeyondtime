@@ -198,10 +198,14 @@ for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
     else if (hash(bs, course, 94) < 0.16 && lx > 6 && lx < 12 && ty > 4 && ty < 11 && (lx + ty) % 3 === 0) idx -= 1;
     put(x, y, at(S, idx));
   } else if (k === 3) {
+    // R10b: tutup dinding = batu penutup (coping) berselang, tone slate gelap, bevel kiri-atas per blok; dulu pita lavender
+    // rata (#6d7189) berkisi + bibir #9296ac yang terbaca seperti UI.
     const d = down[i];
-    let idx = 4;
-    if (x % 40 === 0 || y % 28 === 0) idx = 3;
-    if (d === 65) idx = 5; // bibir terang di atas muka dinding
+    const row = Math.floor(y / 14), off = (row % 2) * 18, bx = Math.floor((x + off) / 36), lx = (x + off) % 36, ly = y % 14;
+    let idx = hash(bx, row, 95) < 0.3 ? 2 : 3;
+    if (lx === 35 || ly === 13) idx = 1;
+    else if (lx === 0 || ly === 0) idx += 1;
+    if (d === 65 || d === 66) idx = 4; // bibir di atas muka dinding (sedikit terang, bukan putih kebiruan)
     put(x, y, at(S, idx));
   } else if (k === 0) put(x, y, S[0]);
 }

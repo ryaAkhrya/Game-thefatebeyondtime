@@ -40,6 +40,11 @@ const reviewed = [
   'assets/environment/west_road/ground.png',
   // R10a: Liora rumput & daun dipindah ke keluarga hijau hutan (scripts/town-art/lio-sprites.mjs, gen-town-art.mjs liora)
   'assets/environment/town/liora_ground.png', 'assets/environment/town/liora_atlas.png', 'assets/environment/town/liora_atlas.json',
+  // R10b: interior dipanggang (latar 3 gaya) + atlas perabot interior (skill pixel-art, scripts/interior-art/r10b)
+  'assets/environment/interior/room_wood.png', 'assets/environment/interior/room_plaster.png', 'assets/environment/interior/room_stone.png',
+  'assets/environment/interior/interior_props.png', 'assets/environment/interior/interior_props.json',
+  // R10b: tutup dinding benteng jadi batu penutup slate (scripts/gen-fortress-art.mjs; atlas prop tidak berubah)
+  'assets/environment/fortress/ground.png',
 ];
 const entries = new Map(JSON.parse(readFileSync(catalog, 'utf8')).map(e => [e.path, e]));
 let n = 0;

@@ -739,7 +739,7 @@ Dipecah agar bisa diuji/direview per bagian:
 
 ---
 
-## R10 — World art pass (mulai 5 Des 2026): `R10a SELESAI — di-commit & push atas instruksi GD, menunggu review GD; R10b berikutnya`
+## R10 — World art pass (mulai 5 Des 2026): `R10a SELESAI (di-commit & push); R10b SELESAI — belum di-commit, menunggu review GD`
 
 ### Audit visual (sebelum mengubah apa pun)
 Skrip `web/tests/e2e/r10-audit.mjs` (dev server; F9 ke 9 area, screenshot spawn + 3 titik pijak tersebar). Lembar: `.dev-cache/test-artifacts/r10-audit/sheet_A.png`, `sheet_B.png`. Sumber kesan "tempelan":
@@ -759,4 +759,25 @@ Skrip `web/tests/e2e/r10-audit.mjs` (dev server; F9 ke 9 area, screenshot spawn 
 **Verifikasi R10a:** `verify` **89 file / 1802 tes**, privacy PASS 394 file; unit baru `revision01-r10` 5 tes (ukuran, palet tertutup ≤64 warna dengan ramp Hutan 1, piksel sangat gelap <1% & tanpa `#0d1a11`, tanpa pola dither, Liora tanpa hijau limau lama); browser `r3-qa` **22/22** (Jalan Barat, perpindahan area dua arah, naga), `r9-residents-qa` 8/8. Screenshot sebelum/sesudah: `.dev-cache/test-artifacts/r10a-west/compare*.png`, `r10a-liora/compare.png`.
 
 **Berikutnya R10b:** interior (Liora 7 rumah, Aveloria 4 bangunan + istana) dan benteng disatukan, lalu **QA playthrough penuh** Title → Ending (`r6-full-playthrough-qa.mjs`) + regresi semua suite aktif.
+
+### R10b — interior & benteng disatukan (5 Des 2026): `SELESAI — belum di-commit, menunggu review GD`
+Audit dulu (`web/tests/e2e/r10b-audit.mjs`, dev server; 11 interior dimasuki lewat pintu + 8 titik benteng; screenshot `.dev-cache/test-artifacts/r10b-audit/` sebelum, `r10b-after/` sesudah):
+- **Interior** (terparah): lantai/dinding dilukis kanvas runtime dengan noise per piksel, kasur/tungku/karpet/keset = kotak `Graphics` polos, berkas cahaya gradasi halus, ruangan tanpa bingkai dinding, 7 rumah Liora memakai tata letak `home()` yang sama persis.
+- **Benteng**: lantai sudah dipanggang & konsisten; tutup dinding = pita lavender rata `#6d7189` berkisi + bibir `#9296ac` (terbaca seperti UI).
+
+| Item | Hasil | File |
+|---|---|---|
+| **Latar ruangan dipanggang** | 3 gaya (kayu Liora, plester setengah-kayu Aveloria, batu arsip), 416×288, ≤27 warna: papan/ubin berselang bertone rata, dinding per gaya + lis bawah, gorden, tutup dinding samping & depan, celah pintu + keset + ambang, berkas cahaya jendela bertangga keras. Pelukis kanvas runtime + `procBed/procHearth`/karpet `Graphics` dihapus. | `scripts/interior-art/r10b/build.py` (baru), `public/assets/environment/interior/room_*.png` |
+| **Atlas perabot (skill pixel-art, Construct)** | 19 frame: kasur ×3 warna (bantal ganda, lipatan, tambalan), tungku batu + cerek + **api 3 frame beranimasi**, karpet ×3, oven roti kubah, alat tenun, lemari ×2, pot tanaman, meja bundar + bangku, rak ramuan, rak jaring. Outline/ramp kayu = atlas kota. Jalur concept tidak dipakai. | `scripts/interior-art/r10b/{props,preview_props}.py`, `interior/interior_props.{png,json}` |
+| **Tata letak per rumah** | 11 ruangan kini berbeda: pembuat roti (oven), penenun (alat tenun; gaya dipindah ke plester agar sebahasa Aveloria), penginapan (meja panjang digeser agar tidak menimpa tungku), arsip (karpet + kursi Azie), Zira (meja teh bundar, kursi adegan teh R4 tetap di 160/256), petani, penjaga, keluarga penebang (2 kasur), pencari ikan (rak jaring), peternak, tabib (rak ramuan). Perabot tinggi diletakkan di antara jendela. Area pijak mengikuti gambar (`ROOM_WALK`: tutup samping 16 px, dinding depan y 278 + celah pintu). | `world/interiors.ts`, `scenes/InteriorScene.ts`, `data/environmentAssets.ts` |
+| **Baris periksa baru (DRAFT_IMPL)** | oven (Pembuat Roti), alat tenun (Penenun), jerami benih (Petani), kayu bakar (Penebang), rak jaring (Pencari Ikan). Baris lama tidak diubah. | `world/interiors.ts` |
+| **Tutup dinding benteng** | Batu penutup slate berselang dengan bevel kiri-atas, bibir 2 px tone 4 (bukan putih kebiruan). Share `#6d7189` 5,5% → 1,5%. Atlas prop benteng byte-identik. | `scripts/gen-fortress-art.mjs`, `fortress/ground.png` |
+| **Allowlist** | +6 path (3 latar, atlas png/json, fortress ground). | `scripts/approve-r5-assets.mjs` |
+| **Tes** | Unit baru `revision01-r10b` 7 tes (terdaftar di Boot, ukuran/alfa/palet ≤40 & lantai rata >85% tetangga sama, alfa keras + pivot, semua perabot punya frame atlas, 7 rumah Liora tidak kembar, perabot tinggi tidak menutup jendela, tutup benteng). `revision01-r3c` memakai `ROOM_WALK` (perabot periksa & NPC tetap terjangkau). | `tests/unit/revision01-r10b.test.ts`, `revision01-r3c.test.ts` |
+
+**Verifikasi R10b:** `verify` **90 file / 1809 tes** hijau, privacy PASS 399 file. Browser: audit 11/11 interior dimasuki tanpa frame hilang, 0 error; `r5d-qa` **10/10**, `r3-qa` **22/22**, `phase8` (Bab IV + Varlgrim 3 fase, build R10b) **166/166**; **playthrough penuh Title → Ending `r6-full-playthrough-qa` 89/89** (84/84 langkah termasuk adegan teh Zira di interior baru, 0 softlock, 0 error konsol, ±17 menit).
+
+**R10 selesai → Revisi lanjutan R7–R10 selesai.** Commit/push menunggu instruksi GD.
+
+**Jujur:** perabot masih lebih bersih/datar daripada cast bernama (sengaja sebahasa atlas kota yang flat); ruang tengah-bawah beberapa rumah masih agak lapang; kursi/meja Aveloria memakai atlas kota lama. Tidak ada review GD atas art ini.
 

@@ -27,10 +27,16 @@ const TOWN_ATLASES: EnvAtlas[] = [
   { key: 'town_crisis', image: 'assets/environment/town/town_crisis_atlas.png', json: 'assets/environment/town/town_crisis_atlas.json' },
   // R5b (B4): warga tak bernama Bab I–II (Aveloria, Liora, interior, Pengingat Jurus) — scripts/town-art/resident-sprites.mjs
   { key: 'town_residents', image: 'assets/environment/town/town_residents_atlas.png', json: 'assets/environment/town/town_residents_atlas.json' },
+  // R10b: perabot interior (kasur, tungku + api, karpet, oven, alat tenun, lemari, dll.) — skill pixel-art, scripts/interior-art/r10b/
+  { key: 'interior_props', image: 'assets/environment/interior/interior_props.png', json: 'assets/environment/interior/interior_props.json' },
 ];
 const TOWN_IMAGES: EnvImage[] = [
   { key: 'town_aveloria_ground', url: 'assets/environment/town/aveloria_ground.png' },
   { key: 'town_liora_ground', url: 'assets/environment/town/liora_ground.png' },
+  // R10b: latar ruangan interior dipanggang per gaya (menggantikan lukisan kanvas runtime)
+  { key: 'interior_room_wood', url: 'assets/environment/interior/room_wood.png' },
+  { key: 'interior_room_plaster', url: 'assets/environment/interior/room_plaster.png' },
+  { key: 'interior_room_stone', url: 'assets/environment/interior/room_stone.png' },
 ];
 
 // ---- Kuil Jejak (Chapter III) ----

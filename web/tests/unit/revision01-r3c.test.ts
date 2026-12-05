@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { INTERIORS, ROOM_EXIT, ROOM_FLOOR_TOP, ROOM_H, ROOM_SPAWN, ROOM_W, doorInteractableId, doorStand, roomSolids } from '../../src/game/world/interiors';
+import { INTERIORS, ROOM_EXIT, ROOM_H, ROOM_SPAWN, ROOM_W, ROOM_WALK, doorInteractableId, doorStand, roomSolids } from '../../src/game/world/interiors';
 import { loadAveloria } from '../../src/game/world/aveloria';
 import { loadLiora } from '../../src/game/world/chapter2Maps';
 import { CollisionMap, footBox } from '../../src/game/world/Collision';
@@ -41,7 +41,7 @@ describe('R3c F8/K9: interior', () => {
   });
   it('isi ruangan terjangkau dari pintu masuk; keset keluar terjangkau', () => {
     for (const d of INTERIORS) {
-      const c = new CollisionMap(ROOM_W, ROOM_H, [{ shape: 'rect', x: 20, y: ROOM_FLOOR_TOP, w: ROOM_W - 40, h: ROOM_H - ROOM_FLOOR_TOP }], roomSolids(d));
+      const c = new CollisionMap(ROOM_W, ROOM_H, ROOM_WALK.map(r => ({ shape: 'rect' as const, ...r })), roomSolids(d));
       expect(c.canStand(footBox(ROOM_SPAWN.x, ROOM_SPAWN.y)), `${d.id} spawn`).toBe(true);
       expect(reachable(c, ROOM_SPAWN, { x: ROOM_EXIT.x + ROOM_EXIT.w / 2, y: ROOM_EXIT.y + 2 })).toBe(true);
       for (const n of d.npcs) expect(reachable(c, ROOM_SPAWN, { x: n.x, y: n.y + 18 }, 3), `${d.id}:${n.id}`).toBe(true);
