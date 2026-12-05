@@ -67,7 +67,7 @@ def bg_mask(a: np.ndarray, tol: float) -> np.ndarray:
     return ~fg
 
 
-def bg_mask_local(a: np.ndarray, tol: float = 9.0, pocket_tol: float = 6.0) -> np.ndarray:
+def bg_mask_local(a: np.ndarray, tol: float = 10.0, pocket_tol: float = 5.0) -> np.ndarray:
     """Latar bergradasi (vignette panel bandit): acuan = interpolasi vertikal baris atas & bawah strip. Latar = mirip acuan dan
     tersambung ke tepi strip, ditambah kantong terjepit (>= 12 px) yang sangat mirip acuan. Kain gelap figur tetap figur."""
     H = a.shape[0]
@@ -228,7 +228,9 @@ def drop_dark_bars(img: np.ndarray, al: np.ndarray) -> None:
         ring = ndimage.binary_dilation(comp) & ~comp
         open_share = (ring & ~al).sum() / max(1, ring.sum())
         solid = h >= 10 and w >= 3 and len(ys) / (h * w) > 0.7 and open_share > 0.35
-        if thin or solid:
+        # R11e: pendar/latar terjebak hampir hitam (kait tongkat, sela tangan-tongkat, sisi dalam tebasan) apa pun bentuknya
+        haze = len(ys) >= 3 and open_share > 0.3 and lum[ys, xs].mean() < 18
+        if thin or solid or haze:
             al[ys, xs] = False
             img[ys, xs] = 0
 

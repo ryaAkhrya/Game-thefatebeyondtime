@@ -1,0 +1,33 @@
+{
+  "id": "dagger_flurry",
+  "source": "melee/dagger-flurry",
+  "fps": 30,
+  "loop": false,
+  "frames": 30,
+  "frameSize": [
+    148,
+    104
+  ],
+  "pivot": [
+    36,
+    86
+  ],
+  "columns": 5,
+  "options": {
+    "palette": [
+      "#1d1218",
+      "#3a2228",
+      "#6a3a30",
+      "#a8603a",
+      "#e0a070",
+      "#f6e2c8",
+      "#ffffff"
+    ],
+    "sparks": [
+      "#ffffff",
+      "#f6e2c8",
+      "#e0a070",
+      "#a8603a"
+    ]
+  }
+}

@@ -19,14 +19,14 @@ export function idleLoop(meta: BattleAtlas): string[] {
  * Pecah daftar kunci pose menjadi sub-frame yang benar-benar diputar. Durasi kunci dibagi rata ke sekuensnya, `marks`
  * menandai sub-frame dampak (tempat onFrame dipanggil dengan kunci aslinya).
  */
-export function expandFrames(meta: BattleAtlas, keys: string[]): { frame: string; key: string; ms: number; mark: boolean }[] {
-  const out: { frame: string; key: string; ms: number; mark: boolean }[] = [];
+export function expandFrames(meta: BattleAtlas, keys: string[]): { frame: string; key: string; ms: number; mark: boolean; seq?: boolean }[] {
+  const out: { frame: string; key: string; ms: number; mark: boolean; seq?: boolean }[] = [];
   for (const key of keys) {
     const ms = meta.frames[key]?.duration_ms ?? 100;
     const seq = meta.sequences?.[key]?.frames.filter(f => f in meta.frames);
     if (!seq || seq.length === 0) { out.push({ frame: key, key, ms, mark: true }); continue; }
     const hit = Math.min(Math.max(0, meta.sequences![key]!.hit ?? 0), seq.length - 1);
-    seq.forEach((frame, i) => out.push({ frame, key, ms: ms / seq.length, mark: i === hit }));
+    seq.forEach((frame, i) => out.push({ frame, key, ms: ms / seq.length, mark: i === hit, seq: seq.length > 1 }));
   }
   return out;
 }

@@ -156,6 +156,14 @@ function c4VarlgrimReady(): GameStateData {
   return d;
 }
 
+/** R11e: battle bandit langsung (party Bab II pulang: Yaric + Torvan, berdiri di Jalan Barat; menang/kalah kembali ke Jalan Barat). */
+function c2BanditReady(): GameStateData {
+  const d = c2VeyrathReady();
+  d.area = 'west_road';
+  d.position = { x: 1330, y: 500, facing: 'right' };
+  return d;
+}
+
 function c4AveloriaReturn(): GameStateData {
   let d = c4VarlgrimReady();
   d = applyReward(d, VARLGRIM_REWARD).data;
@@ -181,6 +189,8 @@ export const DEV_PRESETS: readonly DevPreset[] = [
   { id: 'c2_forest2', label: 'Bab II · Hutan 2 (Torvan)', scene: SCENE_KEYS.World, build: c2Forest2Torvan },
   { id: 'c2_veyrath_intro', label: 'Bab II · Sebelum Veyrath (intro sinematik)', scene: SCENE_KEYS.World, build: c2VeyrathReady },
   { id: 'c2_veyrath', label: 'Bab II · Boss Veyrath (Battle)', scene: SCENE_KEYS.Battle, encounter: 'veyrath', build: c2VeyrathReady },
+  { id: 'c2_bandit_ambush', label: 'Bab II · Battle Bandit (Golok + Pisau)', scene: SCENE_KEYS.Battle, encounter: 'bandit_ambush', build: c2BanditReady },
+  { id: 'c2_bandit_chief', label: 'Bab II · Battle Kepala Bandit (Pemanah)', scene: SCENE_KEYS.Battle, encounter: 'bandit_chief', build: c2BanditReady },
   { id: 'c3_start', label: 'Bab III · Aveloria Krisis', scene: SCENE_KEYS.World, build: c3Start },
   { id: 'c3_temple', label: 'Bab III · Kuil Jejak', scene: SCENE_KEYS.World, build: c3Temple },
   { id: 'c3_oathguard', label: 'Bab III · Kuil Jejak · Sebelum Oathguard', scene: SCENE_KEYS.World, build: c3OathguardReady },

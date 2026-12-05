@@ -114,6 +114,30 @@ export const PIXELFX_SHEETS: readonly PixelFxSheet[] = [
     "travel": false
   },
   {
+    "id": "axe_cleave",
+    "key": "pfx_axe_cleave",
+    "png": "assets/vfx/pfx/axe_cleave.png",
+    "source": "melee/heavy-cleave",
+    "fps": 24,
+    "frames": 47,
+    "frameSize": [208, 116],
+    "pivot": [68, 96],
+    "loop": false,
+    "travel": false
+  },
+  {
+    "id": "dagger_flurry",
+    "key": "pfx_dagger_flurry",
+    "png": "assets/vfx/pfx/dagger_flurry.png",
+    "source": "melee/dagger-flurry",
+    "fps": 30,
+    "frames": 30,
+    "frameSize": [148, 104],
+    "pivot": [36, 86],
+    "loop": false,
+    "travel": false
+  },
+  {
     "id": "arrow",
     "key": "pfx_arrow",
     "png": "assets/vfx/pfx/arrow.png",
@@ -138,4 +162,4 @@ export const PIXELFX_SHEETS: readonly PixelFxSheet[] = [
     "travel": false
   }
 ] as const;
-export type PixelFxId = 'vel_bolt' | 'vel_hit' | 'vel_heal' | 'vel_ward' | 'vel_bloom' | 'fire_burst' | 'fire_ring' | 'axe_hit' | 'blade_spark' | 'arrow' | 'arrow_hit';
+export type PixelFxId = 'vel_bolt' | 'vel_hit' | 'vel_heal' | 'vel_ward' | 'vel_bloom' | 'fire_burst' | 'fire_ring' | 'axe_hit' | 'blade_spark' | 'axe_cleave' | 'dagger_flurry' | 'arrow' | 'arrow_hit';

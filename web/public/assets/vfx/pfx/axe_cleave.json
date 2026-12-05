@@ -1,0 +1,17 @@
+{
+  "id": "axe_cleave",
+  "source": "melee/heavy-cleave",
+  "fps": 24,
+  "loop": false,
+  "frames": 47,
+  "frameSize": [
+    208,
+    116
+  ],
+  "pivot": [
+    68,
+    96
+  ],
+  "columns": 6,
+  "options": {}
+}

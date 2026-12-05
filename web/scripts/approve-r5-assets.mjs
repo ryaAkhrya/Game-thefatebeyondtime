@@ -50,7 +50,7 @@ const reviewed = [
   // R11d: Varlgrim + bandit dari paket sprite GD (scripts/battle-art/gdpack) + efek battle skill pixelfx (scripts/vfx/pixelfx_r11d.mjs)
   'assets/battle/B04_BATTLE_R11.png', 'assets/battle/B04_BATTLE_R11.json',
   ...['M07', 'M08', 'M09'].flatMap(id => [`assets/battle/${id}_BATTLE_R11.png`, `assets/battle/${id}_BATTLE_R11.json`]),
-  ...['vel_bolt', 'vel_hit', 'vel_heal', 'vel_ward', 'vel_bloom', 'fire_burst', 'fire_ring', 'axe_hit', 'blade_spark', 'arrow', 'arrow_hit']
+  ...['vel_bolt', 'vel_hit', 'vel_heal', 'vel_ward', 'vel_bloom', 'fire_burst', 'fire_ring', 'axe_hit', 'blade_spark', 'axe_cleave', 'dagger_flurry', 'arrow', 'arrow_hit']
     .flatMap(id => [`assets/vfx/pfx/${id}.png`, `assets/vfx/pfx/${id}.json`]),
 ];
 const entries = new Map(JSON.parse(readFileSync(catalog, 'utf8')).map(e => [e.path, e]));

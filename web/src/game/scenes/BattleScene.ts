@@ -454,7 +454,9 @@ export class BattleScene extends Phaser.Scene {
           this.history.push({ phase: this.phase, turn: this.session.engine.snapshot().turn, frame: s.key, actor: id });
           onFrame?.(s.key);
         }
-        this.time.delayedCall(Math.max(16, Math.round(s.ms * scale)), step);
+        // R11e: sub-frame sekuens animasi tidak lebih cepat dari 95 ms (serangan tidak kecepetan); kunci tunggal tetap seperti dulu
+        const ms = Math.round(s.ms * scale);
+        this.time.delayedCall(Math.max(s.seq ? 95 : 16, ms), step);
       };
       step();
     });
@@ -476,9 +478,12 @@ export class BattleScene extends Phaser.Scene {
   private alive(side: 'player' | 'enemy'): string[] { return this.session.engine.snapshot().actors.filter(a => a.side === side && a.hp > 0).map(a => a.id); }
 
   /** Titik tengah tubuh sprite pada koordinat panggung (untuk VFX dampak) dan titik pijak (untuk VFX tanah). */
+  /** Pusat badan nyata (R11e): pivot kaki + separuh tinggi opak pose idle -- tidak bergeser oleh lebar sel atlas. */
   private center(id: string): { x: number; y: number } {
-    const b = this.sprites[id]!.getBounds();
-    return { x: Math.round(b.centerX), y: Math.round(b.centerY) };
+    const s = this.sprites[id]!;
+    const st = this.measureIdleFoot(id);
+    const h = Math.max(8, st.bottomY - st.topY);
+    return { x: Math.round(s.x), y: Math.round(s.y - (h / 2) * s.scaleY) };
   }
   private foot(id: string): { x: number; y: number } {
     const s = this.sprites[id]!;
@@ -701,6 +706,7 @@ export class BattleScene extends Phaser.Scene {
     else if (c === 'velthia_mend' && t0) { const f = this.foot(t0); this.pfx.play('vel_heal', f.x, f.y); }
     else if (c === 'velthia_ward' && t0) { const f = this.foot(t0); this.pfx.play('vel_ward', f.x, f.y, { scale: 2 }); }
     else if (c === 'velthia_bloom') for (const id of targets) { const f = this.foot(id); this.pfx.play('vel_bloom', f.x, f.y); }
+    else if ((c === 'attack' || c === 'pisau_beracun') && a === 'M08' && tc) { const f = this.foot(a); this.pfx.play('dagger_flurry', f.x, f.y); }
     // R11d: Kepala Bandit pemanah: panah pixelfx ke tiap sasaran (Ayunan Lebar = seluruh barisan)
     else if ((c === 'attack' || c === 'ayunan_lebar') && a === 'M09' && targets.length) {
       this.travelLeadMs = Math.max(...targets.map((id, i) => {
@@ -754,7 +760,8 @@ export class BattleScene extends Phaser.Scene {
       const hurt = (e.kind === 'damage' && e.amount > 0) || (e.kind === 'meteor' && e.amount > 0);
       if (hurt && pfxHit) {
         const flip = !this.isPlayerSide(e.targetId);
-        this.pfx.play(pfxHit, k.x, k.y + 8, { flip });
+        const grand = pfxHit === 'fire_burst' || pfxHit === 'vel_hit';
+        this.pfx.play(pfxHit, k.x, k.y + (grand ? 26 : 8), { flip, scale: grand ? 2 : 1 });
         if (pfxHit === 'blade_spark') this.pfx.play('blade_spark', k.x - 6, k.y - 4, { flip: !flip, delayMs: 110 });
       }
       else if (e.kind === 'damage' && e.amount > 0 && c !== 'ground_slam' && !c.startsWith('chrono_')) this.playFx(heavy ? 'impact_heavy' : 'impact_hit', k.x, k.y, { flip: !this.isPlayerSide(e.targetId) });
@@ -962,6 +969,10 @@ export class BattleScene extends Phaser.Scene {
         const target = this.sprites[targets[0]!]!;
         const standOff = id === 'B01' ? 112 : id === 'B03' ? 130 : id === 'C04' ? 124 : id === 'M04' ? 96 : 76; // boss besar berhenti lebih jauh agar tubuhnya tidak menimpa target
         const x = this.isPlayerSide(id) ? target.x + (id === 'C01' ? 88 : 94) : target.x - standOff;
+        // R11e: tebasan kapak pixelfx (hantaman di t=0,335 s) dimulai saat brute mendekat agar hantamannya jatuh bersama damage
+        if (id === 'M07' && (c === 'attack' || c === 'tebas_golok')) {
+          this.pfx.play('axe_cleave', x, this.foot(id).y, { delayMs: Math.max(0, spec.windup + 140 - 335) });
+        }
         await this.windupMove(id, motion, x, spec.windup);
         this.execSfx(p); this.fxExecute(p, targets);
         this.mark(trace, 'execution');
@@ -1514,7 +1525,7 @@ export class BattleScene extends Phaser.Scene {
       enemyShadow: { x: this.enemyShadow.x, alpha: this.enemyShadow.alpha },
       vfx: { visible: this.vfx.visible, frame: this.vfx.frame.name }, history: this.history.slice(-150),
       fx: { active: this.fx.active(), running: this.fx.running(), played: this.fxLog.slice(-40) }, telegraphed: this.telegraphed,
-      impacts: this.impacts.slice(-30), traces: this.traces.slice(-20), motions: this.motionLog.slice(-40), homes: { ...this.homes },
+      impacts: this.impacts.slice(-30), traces: this.traces.slice(-20), motions: this.motionLog.slice(-40), pfx: this.pfx?.log.slice(-30) ?? [], homes: { ...this.homes },
       calloutLog: this.calloutLog.slice(-12),
       cutinLog: this.cutinLog.slice(-12),
       cutinTimings: this.cutinTimings.slice(-12),

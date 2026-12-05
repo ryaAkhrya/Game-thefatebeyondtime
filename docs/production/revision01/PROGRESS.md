@@ -868,3 +868,19 @@ Audit dulu (`web/tests/e2e/r10b-audit.mjs`, dev server; 11 interior dimasuki lew
 **Porsi piksel hampir hitam (frame idle):** Varlgrim 34% → **8,7%**, bandit 25–27% → **14–19%** (berpakaian gelap), Velthia 14,5% → **5,6%** (Yaric 10,9%). Dijaga tes baru di `revision01-r11d`.
 
 **Verifikasi:** `verify` **92 file / 1831 tes** hijau, privacy PASS; browser `r8b-velthia` 10/10, `r8c-varlgrim` 6/6, `r5-qa` 28/28, `r8a-motion` 19/20 lalu ulang 10/10 (gagal pertama = Wisplet elit kebetulan acak memakai 1 jenis jurus; musuh itu tidak disentuh).
+
+### R11e — Varlgrim & bandit jernih (1:1), shortcut F9 battle bandit, tempo animasi, efek lebih megah (6 Des 2026): `SELESAI — di-commit & push atas instruksi GD`
+**Keluhan GD:** Varlgrim masih buram, tepi belum jernih, bolong-bolong; bandit juga. Minta shortcut battle bandit di F9; animasi Varlgrim/bandit jangan kelambatan, serangan jangan kecepetan; efek harus megah dan terlihat.
+
+| Item | Hasil | File |
+|---|---|---|
+| **Bolong** | Penyebab: ambang terang memakan jubah/kain gelap yang nilainya mirip latar sheet. Varlgrim kini memakai masker latar lokal (jarak warna ke latar bergradasi + kantong terjepit), seperti bandit → siluet utuh, celah kait tongkat tetap transparan | `gdpack.bg_mask_local`, `packs.py` |
+| **Buram** | Penyebab: diperkecil non-bulat (1,2 / 1,18) → piksel tercampur. Kini **skala asli 1:1 tanpa resampling**, palet 40: Varlgrim ±150 px (sel 256×176, pivot 112,171), bandit ±102–106 px (sel 176×112, pivot 66,110). Pose impact Varlgrim (menempel meteor) tidak dipakai; raise = summon 3 | `build_r11d.py`, `data/assetManifest.ts`, `data/r5cAssets.ts` |
+| **Sisa hitam** | Pendar/latar terjebak hampir hitam yang kelilingnya terbuka dibuang apa pun bentuknya (kait tongkat, sela tangan-tongkat, sisi dalam tebasan); tepi siluet hitam diwarnai; outline tipis berwarna | `gdpack.drop_dark_bars` |
+| **Titik bidik efek** | `center()` kini = pivot kaki + separuh tinggi opak idle (dulu pusat kotak sel → bergeser saat sel melebar) | `scenes/BattleScene.ts` |
+| **Shortcut F9** | `Lompat: Bab II · Battle Bandit (Golok + Pisau)` dan `Lompat: Bab II · Battle Kepala Bandit (Pemanah)` (party Yaric+Torvan, kembali ke Jalan Barat) | `systems/DevMode.ts` |
+| **Tempo** | Napas idle Varlgrim 200 ms/frame, bandit 180 ms/frame (lebih gesit); sub-frame sekuens animasi minimal 95 ms (serangan tidak kecepetan) | `combat/BattleAtlas.ts`, `scenes/BattleScene.ts`, `build_r11d.py` |
+| **Efek megah** | Baru: `axe_cleave` (pixelfx melee/heavy-cleave: kilau → hantaman lantai + retakan menyala + debu; dimulai saat brute mendekat agar hantaman t=0,335 s jatuh bersama damage), `dagger_flurry` (rentetan belati duelist). Ledakan api Varlgrim & letupan sihir Velthia diperbesar 2× (skala bulat) | `scripts/vfx/pixelfx_r11d.mjs`, `public/assets/vfx/pfx/{axe_cleave,dagger_flurry}.*` |
+| **QA baru** | `r11e-dev-bandit-qa.mjs`: F9 → kedua preset ada, battle mulai dengan musuh benar, efek pixelfx tercatat (`debugState().pfx`), 0 error | `tests/e2e/r11e-dev-bandit-qa.mjs` |
+
+**Verifikasi:** `verify` **92 file / 1831 tes** hijau, privacy PASS 435 file; browser `r11e-dev-bandit` **7/7**, `r8c-varlgrim` 6/6, `r8b-velthia` 10/10, `r5-qa` 28/28, `r8a-motion` 20/20, **`phase8` 166/166** (Bab IV + Varlgrim 3 fase lewat UI).

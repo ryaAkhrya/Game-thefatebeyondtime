@@ -20,24 +20,26 @@ function bbox(png: ReturnType<typeof readPng>, fw: number, fh: number, fi: numbe
 }
 
 const ATLASES = [
-  { name: 'B04_BATTLE_R11', heights: [120, 165] as const, extra: ['plant', 'raise', 'cast', 'special'] },
-  { name: 'M07_BATTLE_R11', heights: [80, 94] as const, extra: ['cast', 'guard', 'special'] },
-  { name: 'M08_BATTLE_R11', heights: [80, 94] as const, extra: ['cast', 'guard', 'special'] },
-  { name: 'M09_BATTLE_R11', heights: [80, 94] as const, extra: ['cast', 'guard', 'special'] },
+  { name: 'B04_BATTLE_R11', heights: [140, 172] as const, extra: ['plant', 'raise', 'cast', 'special'] },
+  { name: 'M07_BATTLE_R11', heights: [95, 110] as const, extra: ['cast', 'guard', 'special'] },
+  { name: 'M08_BATTLE_R11', heights: [95, 110] as const, extra: ['cast', 'guard', 'special'] },
+  { name: 'M09_BATTLE_R11', heights: [95, 110] as const, extra: ['cast', 'guard', 'special'] },
 ];
 
 describe('R11d: Varlgrim + bandit dari paket sprite GD', () => {
-  it('Varlgrim dimuat lewat key manifest lama; bandit lewat key texture R5C lama dengan sel 144x96', () => {
+  it('Varlgrim dimuat lewat key manifest lama (sel 256x176); bandit lewat key texture R5C lama dengan sel 176x112', () => {
     const v = ASSET_MANIFEST.find(a => a.id === 'B04_BATTLE_V1')!;
     const b04 = load('B04_BATTLE_R11');
     expect(v.publicPath).toBe('assets/battle/B04_BATTLE_R11.png');
     expect(v.frameCount).toBe(b04.meta.atlas_size[0] / b04.meta.frame_size[0]);
     expect(v.eventFrame!.index).toBe(b04.meta.event.index_0_based);
+    expect(v.frameSize).toEqual([256, 176]);
+    expect(b04.meta.frame_size).toEqual([256, 176]);
     for (const id of ['M07', 'M08', 'M09']) {
       const a = R5C_BATTLE_ASSETS.find(x => x.key === `${id}_BATTLE_R5C`)!;
       expect(a.png).toBe(`assets/battle/${id}_BATTLE_R11.png`);
-      expect(a.frame).toEqual([144, 96]);
-      expect(load(`${id}_BATTLE_R11`).meta.frame_size).toEqual([144, 96]);
+      expect(a.frame).toEqual([176, 112]);
+      expect(load(`${id}_BATTLE_R11`).meta.frame_size).toEqual([176, 112]);
     }
   });
 
@@ -102,10 +104,26 @@ describe('R11d fix: sprite paket GD tanpa latar/outline hitam', () => {
     }
     return dark / op;
   };
-  it('porsi piksel hampir hitam per frame idle <= 20% (Varlgrim <= 12%)', () => {
-    expect(share('B04_BATTLE_R11', 'idle_a')).toBeLessThanOrEqual(0.12);
-    for (const id of ['M07', 'M08', 'M09']) expect(share(`${id}_BATTLE_R11`, 'idle_a'), id).toBeLessThanOrEqual(0.2);
-    expect(share('C02_BATTLE_R11', 'idle_a')).toBeLessThanOrEqual(0.12);
+  // R11e: skala asli 1:1 (jernih) -> jubah/kain gelap asli utuh, jadi ukuran yang dijaga = tepi siluet hampir hitam (outline hitam)
+  // dan bercak latar terjepit (porsi piksel hampir hitam keseluruhan dibatasi longgar).
+  const edgeBlack = (name: string, frame: string): number => {
+    const { meta, png } = load(name);
+    const [fw, fh] = meta.frame_size, i = meta.frames[frame]!.index_0_based;
+    const op = (x: number, y: number): boolean => x >= 0 && y >= 0 && x < fw && y < fh && !!png.data[(y * png.width + i * fw + x) * 4 + 3];
+    let edge = 0, black = 0;
+    for (let y = 0; y < fh; y++) for (let x = 0; x < fw; x++) {
+      if (!op(x, y) || (op(x - 1, y) && op(x + 1, y) && op(x, y - 1) && op(x, y + 1))) continue;
+      edge++;
+      const k = (y * png.width + i * fw + x) * 4;
+      if (0.299 * png.data[k]! + 0.587 * png.data[k + 1]! + 0.114 * png.data[k + 2]! < 14) black++;
+    }
+    return black / edge;
+  };
+  it('tepi siluet hampir tanpa outline hitam (<= 6%) dan porsi hampir hitam keseluruhan terbatas', () => {
+    for (const n of ['B04_BATTLE_R11', 'M07_BATTLE_R11', 'M08_BATTLE_R11', 'M09_BATTLE_R11', 'C02_BATTLE_R11']) {
+      expect(edgeBlack(n, 'idle_a'), n).toBeLessThanOrEqual(0.06);
+      expect(share(n, 'idle_a'), n).toBeLessThanOrEqual(0.22);
+    }
   });
 });
 

@@ -21,8 +21,8 @@ def f(prefix, *nums):
 
 
 # ------------------------------------------------------------------ Varlgrim
-vp = packs.varlgrim(P=1.2)
-skip = {"summon": (4, 5, 6), "meteor": (3, 4, 5, 6), "impact": (2, 3, 4, 5), "nova": (2, 3, 4, 5, 6)}
+vp = packs.varlgrim(P=1.0)   # R11e: 1:1 tanpa resampling (jernih); sel 256x176
+skip = {"summon": (4, 5, 6), "meteor": (3, 4, 5, 6), "impact": (1, 2, 3, 4, 5), "nova": (2, 3, 4, 5, 6)}  # impact 1 menempel meteor
 for s in vp.strips:
     s.skip = skip.get(s.name, ())
 names = gdpack.build(vp, work / "B04")
@@ -34,7 +34,7 @@ seq = {
     "recovery": (f("summon", 1), 0),
     "cast": (f("meteor", 1, 2), 1),
     "plant": (f("meteor", 1), 0),
-    "raise": (f("impact", 1), 0),
+    "raise": (f("summon", 3), 0),
     "special": (f("nova", 1), 0),
     "hit_recoil": (f("hit", 1, 2), 0),
     "hit_recover": (f("hit", 3), 0),
@@ -43,11 +43,11 @@ seq = {
 }
 dur = {"idle_a": 960, "idle_b": 960, "anticipation": 360, "attack": 300, "followthrough": 190, "recovery": 320, "cast": 340,
        "plant": 420, "raise": 520, "special": 420, "hit_recoil": 240, "hit_recover": 190, "death_start": 420, "defeated": 800}
-gdpack.atlas(vp, work / "B04", names, seq, dur, 260, {
+gdpack.atlas(vp, work / "B04", names, seq, dur, 200, {
     "entity_id": "B04", "character_id": "C04", "status": "NEEDS_REVIEW", "review": "HUMAN_REVIEW_PENDING", "phase": "R11d",
     "facing": "right", "source": f"assets/characters/C04_Varlgrim/valgrimpix/ ({SRC})",
     "generated_by": "web/scripts/battle-art/gdpack/build_r11d.py",
-    "notes": "R11d: Varlgrim dari paket GD, grid tetap 1.2 px sumber/piksel, palet bersama 64, outline tipis menyatu. Frame berefek "
+    "notes": "R11d: Varlgrim dari paket GD, skala asli 1:1 (tanpa resampling, jernih), masker latar lokal, palet bersama 64, outline tipis menyatu. Frame berefek "
              "menempel tidak dipakai; efek api/meteor dari pixelfx. `sequences` = animasi multi-frame.",
     "event": {"frame_key": "attack"}}, "B04_BATTLE_R11", dest)
 print("B04", len(names), "frames")
@@ -57,8 +57,7 @@ BANDITS = [("bandit_brute", "M07", "Bandit Golok (brute berkapak)", (2, 3, 4, 5)
            ("bandit_duelist", "M08", "Bandit Pisau (duelist belati ganda)", (2, 3, 4, 5), 2, 6),
            ("bandit_archer", "M09", "Kepala Bandit (pemanah)", (2, 3, 4, 5), 3, 5)]
 for folder, eid, label, atk, hit, follow in BANDITS:
-    pk = packs.bandit(folder, eid, P=1.18)
-    pk.cell, pk.pivot = (144, 96), (52, 94)
+    pk = packs.bandit(folder, eid, P=1.0)   # R11e: 1:1 tanpa resampling (jernih); sel 176x112
     if eid == "M09":
         for s in pk.strips:
             if s.name == "attack":
@@ -80,11 +79,11 @@ for folder, eid, label, atk, hit, follow in BANDITS:
     }
     dur = {"idle_a": 880, "idle_b": 880, "anticipation": 280, "attack": 320, "followthrough": 180, "recovery": 260, "cast": 300,
            "guard": 320, "special": 320, "hit_recoil": 240, "hit_recover": 180, "death_start": 420, "defeated": 700}
-    gdpack.atlas(pk, work / eid, names, seq, dur, 220, {
+    gdpack.atlas(pk, work / eid, names, seq, dur, 180, {
         "entity_id": eid, "name": label, "status": "NEEDS_REVIEW", "review": "HUMAN_REVIEW_PENDING", "phase": "R11d",
         "facing": "right", "source": f"assets/characters/BANDITS/{folder}/ ({SRC})",
         "generated_by": "web/scripts/battle-art/gdpack/build_r11d.py",
-        "notes": "R11d: bandit dari paket GD, grid tetap 1.18 px sumber/piksel, palet bersama 64, outline tipis menyatu, sel 144x96 "
+        "notes": "R11d: bandit dari paket GD, skala asli 1:1 (tanpa resampling, jernih), palet bersama 64, outline tipis menyatu, sel 176x112 "
                  "(jejak senjata di frame serang). `sequences` = animasi multi-frame.",
         "event": {"frame_key": "attack"}}, f"{eid}_BATTLE_R11", dest)
     print(eid, len(names), "frames")

@@ -178,12 +178,14 @@ describe.each(SPECS)('Phase 8 battle atlas $file', (spec) => {
     // R11d: Varlgrim dimuat dari atlas paket GD B04_BATTLE_R11 (key manifest tetap B04_BATTLE_V1; V1 tetap diuji sebagai file).
     const active = spec.file === 'B04_BATTLE_V1' ? 'B04_BATTLE_R11' : spec.file;
     expect(entry.publicPath).toBe(`assets/battle/${active}.png`);
-    expect(entry.frameSize).toEqual(spec.frame);
+    // R11e: atlas aktif Varlgrim 1:1 bersel 256x176 (V1 tetap 208x176 sebagai file riwayat)
+    if (active === spec.file) expect(entry.frameSize).toEqual(spec.frame);
     if (active === spec.file) {
       expect(entry.frameCount).toBe(spec.frames.length);
       expect(entry.eventFrame).toEqual({ name: 'attack', index: idx('attack') });
     } else {
       const r11 = JSON.parse(readFileSync(resolve(dir, `${active}.json`), "utf8"));
+      expect(entry.frameSize).toEqual(r11.frame_size);
       expect(entry.frameCount).toBe(r11.atlas_size[0] / r11.frame_size[0]);
       expect(entry.eventFrame).toEqual({ name: 'attack', index: r11.event.index_0_based });
     }

@@ -28,6 +28,9 @@ const EFFECTS = [
   { id: 'fire_ring', src: 'fire/fire-ring', noActor: true, fps: 15 },
   { id: 'axe_hit', src: 'impacts/crit-hit', opts: { palette: EMBER }, fps: 30 },
   { id: 'blade_spark', src: 'impacts/hit-spark', opts: { palette: STEEL }, fps: 30 },
+  // R11e: tebasan penuh bandit jarak dekat (lebih megah dari percikan saja)
+  { id: 'axe_cleave', src: 'melee/heavy-cleave', noActor: true, fps: 24 },
+  { id: 'dagger_flurry', src: 'melee/dagger-flurry', noActor: true, opts: { palette: ['#1d1218', '#3a2228', '#6a3a30', '#a8603a', '#e0a070', '#f6e2c8', '#ffffff'], sparks: ['#ffffff', '#f6e2c8', '#e0a070', '#a8603a'] }, fps: 30 },
   { id: 'arrow', src: 'projectiles/arrow', fps: 30, travel: true },
   { id: 'arrow_hit', src: 'impacts/hit-spark', fps: 30 },
 ];
