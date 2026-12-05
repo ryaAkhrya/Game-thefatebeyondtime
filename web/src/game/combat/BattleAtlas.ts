@@ -1,5 +1,35 @@
 export interface AtlasFrame { index_0_based: number; rect: [number, number, number, number]; pivot: [number, number]; duration_ms: number }
-export interface BattleAtlas { frame_size: [number, number]; frames: Record<string, AtlasFrame>; event: { frame_key: string; index_0_based: number } }
+/**
+ * R11c: animasi multi-frame opsional per kunci pose. `play()` memutar `frames` berurutan dalam durasi kunci tersebut dan
+ * memanggil dampak (onFrame) di sub-frame `hit`. `idle_loop` menggantikan napas idle_a/idle_b.
+ */
+export interface AtlasSequence { frames: string[]; hit?: number }
+export interface BattleAtlas {
+  frame_size: [number, number]; frames: Record<string, AtlasFrame>; event: { frame_key: string; index_0_based: number };
+  sequences?: Record<string, AtlasSequence>;
+}
+
+/** Urutan napas idle aktor: `sequences.idle_loop` bila ada, selain itu idle_a/idle_b. */
+export function idleLoop(meta: BattleAtlas): string[] {
+  const loop = meta.sequences?.idle_loop?.frames.filter(f => f in meta.frames);
+  return loop && loop.length > 0 ? loop : ['idle_a', 'idle_b'];
+}
+
+/**
+ * Pecah daftar kunci pose menjadi sub-frame yang benar-benar diputar. Durasi kunci dibagi rata ke sekuensnya, `marks`
+ * menandai sub-frame dampak (tempat onFrame dipanggil dengan kunci aslinya).
+ */
+export function expandFrames(meta: BattleAtlas, keys: string[]): { frame: string; key: string; ms: number; mark: boolean }[] {
+  const out: { frame: string; key: string; ms: number; mark: boolean }[] = [];
+  for (const key of keys) {
+    const ms = meta.frames[key]?.duration_ms ?? 100;
+    const seq = meta.sequences?.[key]?.frames.filter(f => f in meta.frames);
+    if (!seq || seq.length === 0) { out.push({ frame: key, key, ms, mark: true }); continue; }
+    const hit = Math.min(Math.max(0, meta.sequences![key]!.hit ?? 0), seq.length - 1);
+    seq.forEach((frame, i) => out.push({ frame, key, ms: ms / seq.length, mark: i === hit }));
+  }
+  return out;
+}
 export const BATTLE_TEXTURE = { C01: 'C01_YARIC_BATTLE', C03: 'C03_CH2_BATTLE', M01: 'M01_HOLLOWLING_BATTLE',
   M02: 'M02_CH2_BATTLE', M03: 'M03_CH2_BATTLE', B01: 'B01_MOURNFANG_BATTLE', B02: 'B02_CH2_BATTLE',
   /** Phase 7 (Agent BA): atlas penuh 13-an frame (DRAFT/NEEDS_REVIEW), tiap atlas membawa duration_ms, pivot dan event sendiri. */

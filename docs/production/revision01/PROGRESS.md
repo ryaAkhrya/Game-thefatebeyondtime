@@ -781,3 +781,56 @@ Audit dulu (`web/tests/e2e/r10b-audit.mjs`, dev server; 11 interior dimasuki lew
 
 **Jujur:** perabot masih lebih bersih/datar daripada cast bernama (sengaja sebahasa atlas kota yang flat); ruang tengah-bawah beberapa rumah masih agak lapang; kursi/meja Aveloria memakai atlas kota lama. Tidak ada review GD atas art ini.
 
+
+---
+
+## R11 (usulan nama) — Art battle elegan: Velthia, Varlgrim, bandit (5 Des 2026, Claude Code): `CHECKPOINT DESAIN IDLE — menunggu review GD, BELUM MASUK GAME, belum di-commit`
+
+**Instruksi GD:** fokus desain piksel battle bandit, Varlgrim, Velthia — belum setara Yaric/Nambo, harus terasa piksel bagus & elegan. Skill `pixel-art` dipanggil (jalur Construct; Codex image gen tidak terpasang → jalur concept tidak dipakai).
+
+**Diagnosis (lembar banding vs Yaric):** Velthia R8 = tiang profil samping, wajah kosong, jubah slab; Varlgrim R8 = gumpalan cokelat satu nilai, **tudung karung menutupi wajah padahal turnaround C04 berambut panjang + janggut tanpa tudung**; bandit R5c = badan balok, wajah keruh, derau bintik berlebih.
+
+**Pendekatan baru (pipeline `web/scripts/battle-art/elegan_r11/`):**
+- `curves.py` siluet kurva Catmull-Rom (bukan poligon bersudut); `fabric.py` pelukis lipatan kain (pita cos dari titik gantung, ujung bergelombang, cahaya kiri-atas, ramp palet tertutup), `hem_trim` tepi emas mengikuti hem, `hair_paint` helai bergelombang + uban, `texture` tekstur gugus 1×2 (rendah untuk Velthia, sedang untuk bandit); `banditkit.py` bayangan otot silinder + `reapply` detail setelah pelukis; `render.py`.
+- Kepala, wajah, tangan, kepalan digambar **per piksel** sebagai blok teks.
+
+| Karakter | Desain idle baru | File |
+|---|---|---|
+| **Velthia (C02)** | 3/4 menghadap kiri seperti Yaric; siluet segitiga (mantel plum mengalir ke kanan-belakang, hem bergelombang bertepi emas), rambut auburn bergelombang bervolume, wajah dewasa (mata, alis, bibir), anting emas, kerah tinggi emas, bahu terbuka, capelet berujung V bertepi emas, sabuk bros, panel krem bergaris emas, tangan bertaut. 23 warna, tinggi 94. | `elegan_r11/velthia.py` |
+| **Varlgrim (B04)** | Sesuai turnaround: rambut panjang bergelombang cokelat beruban (tanpa tudung), wajah tegas (alis tebal, mata cekung, hidung besar), kumis + janggut beruban, capelet hangat bertepi perunggu + gesper, mantel arang berkancing dengan belahan & tepi perunggu, sabuk, kepalan menggenggam tongkat, kait spiral menghadap musuh + pita merah, serat kayu berpilin. Nilai per material dipisah (tidak lumpur). 35 warna, ±126 px. | `elegan_r11/varlgrim.py` |
+| **M07 Bandit Golok** | Si Badak dipertahankan; kepala per piksel (ikat kepala, alis, rahang kotak, cambang, luka), lengan kekar bervolume, syal merah geng berkibar (memecah siluet kotak), bandolier berpaku kuningan, kantong, tambalan lutut, kuda-kuda lebih lebar, palet kulit lebih gelap. | `elegan_r11/bandit_golok.py` |
+| **M08 Bandit Pisau** | Penerjang rendah; mata tajam bersorot + alis miring, masker merah, ekor kuda berkibar, tudung abu-hijau (nilai dingin, beda dari M07), torso ramping, selempang, dua pisau terbalik. | `elegan_r11/bandit_pisau.py` |
+| **M09 Kepala Bandit** | Mantel bangsawan curian merah tua bertepi & berkancing kuningan pudar, kerah bulu bergumpal, berewok, luka melintang mata, anting emas, rambut diikat, berkacak pinggang, pedang lengkung berpelindung kuningan. | `elegan_r11/bandit_kepala.py` |
+
+**Bukti:** lembar review `docs/production/revision01/r11/R11_REVIEW_SHEET.png` (atas baru, bawah lama, Yaric di kiri), pratinjau panggung 3× `r11/R11_BATTLE_MOCK.png`. Sprite text + PNG 1× (`grid.py render` lolos: tepi keras, palet tertutup; piksel tunggal = mata/sorot/tekstur) di `elegan_r11/src/{C02,B04,M07,M08,M09}_idle.*`. Cara render: lihat `elegan_r11/README.md`.
+
+**Belum dikerjakan (setelah GD setuju desain):** 13 pose per karakter (napas, ancang-ancang, serang/cast, kena, tumbang, dst.) dari fungsi pose yang sama, atlas runtime dengan key manifest lama (`C02_BATTLE_V1`, `B04_BATTLE_V1`, `M07–M09_BATTLE_R5C`), pivot (Velthia & Varlgrim saat ini 1 px di bawah pivot → digeser saat atlas dibuat), tes unit/e2e, `ASSET_INDEX.md`, allowlist.
+
+**Jujur:** Velthia lebih bersih/halus daripada Yaric (tekstur sengaja rendah; versi bertekstur tinggi terlihat berbintik); wajah Varlgrim agak terang dibanding tubuh gelapnya; torso M08 masih agak kotak; lengan berkacak pinggang M09 terbaca lemah. Tidak ada fresh-eyes subagent (tidak diminta); kritik dilakukan sendiri lewat lembar banding.
+
+### R11b — Velthia mengikuti potret dialog (5 Des 2026): `CHECKPOINT — menunggu review GD, belum masuk game, belum di-commit`
+**Keputusan GD:** desain idle R11 lain ditahan; "benerin Velthia dulu" — wajahnya harus seperti potret dialog (`portraits_hd/C02_*`) dalam bentuk piksel.
+
+**Selisih R11 vs potret yang diperbaiki:** rambut ikal spiral → bob pendek acak bervolume (belahan kiri, poni menyapu diagonal, helai mencuat); wajah imut/profil → wajah dewasa frontal-3/4, mata setengah terpejam beriris amber, alis melengkung, bibir mawar dengan sudut senyum, dagu runcing; kulit pucat → hangat; anting titik → anting gantung emas bertingkat; kerah emas polos → kerah mandarin plum bertepi emas dengan bukaan leher; capelet V simetris → capelet tersampir di **bahu jauh** (potret dicerminkan karena battle menghadap kiri) dengan bros bundar, bahu dekat terbuka, garis leher V bertepi emas; rambut mahoni lebih hangat.
+
+**Cara:** kepala potret dicerminkan & diturunkan ke 28×24 sebagai panduan siluet/letak (konversi langsung membuang mata — garis potret lebih tipis dari 1 piksel), lalu digambar ulang per piksel (`elegan_r11/velthia_head3.py`; percobaan `velthia_head.py`/`velthia_head2.py` disimpan sebagai riwayat); volume rambut = perpanjangan siluet per baris yang menyatu (bukan piksel melayang). Badan atas: `BODY_ROWS` di `velthia.py`.
+
+**Bukti:** `docs/production/revision01/r11/R11B_VELTHIA_POTRET.png` (atas: Yaric | baru | R8; bawah: kepala 8× vs potret dicerminkan). Sprite text `elegan_r11/src/C02_idle.txt` diperbarui.
+
+**Jujur:** di 22 px tinggi kepala, fitur potret (garis kelopak, sorot iris) hanya bisa didekati; wajah masih lebih polos dari potret. Badan bawah (mantel, panel krem) belum disentuh di R11b.
+
+### R11c — Velthia battle dari paket sprite GD + animasi multi-frame (6 Des 2026): `SELESAI — di-commit & push atas instruksi GD, menunggu review GD`
+**Instruksi GD:** pakai sprite Velthia buatan GD (`web/public/assets/sprite/velthia`), masukkan ke battle dengan animasi, lalu commit & push.
+
+| Item | Hasil | File |
+|---|---|---|
+| **Paket sumber** | 52 file (sheet asli + frame `_8X` per animasi + README) dipindah apa adanya ke folder sumber non-publik — di `web/public` akan ikut build publik & menggagalkan penjaga allowlist | `assets/characters/C02_Velthia/r11c_gd_pack/` |
+| **Pengolahan** | `_8X` diturunkan 1:8 (tanpa kehilangan) → grid tetap 1,82 px sumber/piksel (tinggi ±95 dgn tinta, Yaric 94; jangkar kaki per grup → tanpa getar) → latar hitam via flood fill dari tepi (garis gelap internal tetap) → palet bersama 64 warna → komponen badan terbesar → tinta 1 px → kaki di pivot (58,108). 32 frame dipakai. | `web/scripts/battle-art/velthia_r11c/{extract,build_atlas}.py`, `public/assets/battle/C02_BATTLE_R11.{png,json}` |
+| **Frame tidak dipakai** | cast 4–5, attack 4–5, skill 1–5: efek sihir menempel di tangan, pendar redupnya tak terpisahkan dari bayangan rambut/kain (percobaan pembuangan warna & geometris meninggalkan lubang). Efek battle tetap dari sistem VFX game. | — |
+| **Animasi** | `sequences` di JSON atlas: napas idle 4 frame (240 ms/frame), siap (ready 1–2), rapal (cast 1–3), heal, summon, shield, special & serang (attack 1–3, dampak di frame 3), followthrough, pemulihan (cast 6–7), kena (hit 2–3 → 4), tumbang (KO 1–4 → 5), **menang** (victory 1–5, baru: diputar saat battle dimenangkan) | `combat/BattleAtlas.ts` (`expandFrames`, `idleLoop`), `scenes/BattleScene.ts` (`play`, napas idle, pose menang) |
+| **Kompatibilitas** | Kunci manifest `C02_BATTLE_V1` & semua kunci pose lama tetap; atlas tanpa `sequences` berperilaku persis seperti dulu (dampak/onFrame tetap sekali per kunci). R8 & V3 tetap di repo. | `data/assetManifest.ts`, `scripts/approve-r5-assets.mjs` (+2 path) |
+| **Tes** | Unit baru `revision01-r11c` 5 tes; `revision01-r5`/`r8b` disesuaikan (manifest kini R11); e2e `r8b-velthia-qa` membaca indeks pose dari atlas aktif (dulu dikunci '3'). | `tests/unit/revision01-r11c.test.ts`, `tests/e2e/r8b-velthia-qa.mjs` |
+
+**Verifikasi:** `verify` **91 file / 1814 tes** hijau, build OK, privacy PASS 401 file. Browser: `r8b-velthia-qa` **10/10** (1920 & 1366: menapak di lajur, giliran Velthia → pose serang tertangkap, 0 error), regresi `r8a-motion-qa` **21/21**. Screenshot: `.dev-cache/test-artifacts/r8b/`.
+
+**Jujur:** paket = gambar generator (README-nya sendiri menyebut referensi), jadi hasil konversi mewarisi kelembutan/derau sumber; animasi skill memakai pose rapal/dorong tangan karena frame skill aslinya tertutup lingkaran sihir. Desain idle R11 lain (Varlgrim/bandit, `elegan_r11/`) ikut di-commit sebagai draf, belum masuk game.

@@ -1,0 +1,815 @@
+{
+  "entity_id": "C02",
+  "status": "NEEDS_REVIEW",
+  "review": "HUMAN_REVIEW_PENDING",
+  "phase": "R11c",
+  "facing": "left",
+  "source": "assets/characters/C02_Velthia/r11c_gd_pack/ (paket sprite dari Game Director, generator; frame _8X diturunkan 1:8)",
+  "generated_by": "web/scripts/battle-art/velthia_r11c/build_atlas.py (+ extract.py)",
+  "notes": "R11c: sprite battle Velthia dari paket GD (menghadap kiri). Grid tetap 1.82 px sumber/piksel (tinggi +-92, Yaric 94), palet bersama 64 warna, latar hitam -> transparan, garis tinta 1 px, kaki di pivot. Frame dengan efek sihir menempel (cast 4-5, attack 4-5, skill 1-5) TIDAK dipakai; efek battle dari sistem VFX game. `sequences` = animasi multi-frame.",
+  "frame_size": [
+    116,
+    112
+  ],
+  "atlas_size": [
+    3712,
+    112
+  ],
+  "foot_pivot": [
+    58,
+    108
+  ],
+  "event": {
+    "frame_key": "cast",
+    "index_0_based": 10
+  },
+  "frames": {
+    "01_IDLE_01": {
+      "index_0_based": 0,
+      "rect": [
+        0,
+        0,
+        116,
+        112
+      ],
+      "pivot": [
+        58,
+        108
+      ],
+      "duration_ms": 240
+    },
+    "01_IDLE_02": {
+      "index_0_based": 1,
+      "rect": [
+        116,
+        0,
+        116,
+        112
+      ],
+      "pivot": [
+        58,
+        108
+      ],
+      "duration_ms": 240
+    },
+    "01_IDLE_03": {
+      "index_0_based": 2,
+      "rect": [
+        232,
+        0,
+        116,
+        112
+      ],
+      "pivot": [
+        58,
+        108
+      ],
+      "duration_ms": 240
+    },
+    "01_IDLE_04": {
+      "index_0_based": 3,
+      "rect": [
+        348,
+        0,
+        116,
+        112
+      ],
+      "pivot": [
+        58,
+        108
+      ],
+      "duration_ms": 240
+    },
+    "02_READY_01": {
+      "index_0_based": 4,
+      "rect": [
+        464,
+        0,
+        116,
+        112
+      ],
+      "pivot": [
+        58,
+        108
+      ],
+      "duration_ms": 120
+    },
+    "02_READY_02": {
+      "index_0_based": 5,
+      "rect": [
+        580,
+        0,
+        116,
+        112
+      ],
+      "pivot": [
+        58,
+        108
+      ],
+      "duration_ms": 120
+    },
+    "02_READY_03": {
+      "index_0_based": 6,
+      "rect": [
+        696,
+        0,
+        116,
+        112
+      ],
+      "pivot": [
+        58,
+        108
+      ],
+      "duration_ms": 120
+    },
+    "02_READY_04": {
+      "index_0_based": 7,
+      "rect": [
+        812,
+        0,
+        116,
+        112
+      ],
+      "pivot": [
+        58,
+        108
+      ],
+      "duration_ms": 120
+    },
+    "03_CAST_MAGIC_01": {
+      "index_0_based": 8,
+      "rect": [
+        928,
+        0,
+        116,
+        112
+      ],
+      "pivot": [
+        58,
+        108
+      ],
+      "duration_ms": 120
+    },
+    "03_CAST_MAGIC_02": {
+      "index_0_based": 9,
+      "rect": [
+        1044,
+        0,
+        116,
+        112
+      ],
+      "pivot": [
+        58,
+        108
+      ],
+      "duration_ms": 120
+    },
+    "03_CAST_MAGIC_03": {
+      "index_0_based": 10,
+      "rect": [
+        1160,
+        0,
+        116,
+        112
+      ],
+      "pivot": [
+        58,
+        108
+      ],
+      "duration_ms": 120
+    },
+    "03_CAST_MAGIC_06": {
+      "index_0_based": 11,
+      "rect": [
+        1276,
+        0,
+        116,
+        112
+      ],
+      "pivot": [
+        58,
+        108
+      ],
+      "duration_ms": 120
+    },
+    "03_CAST_MAGIC_07": {
+      "index_0_based": 12,
+      "rect": [
+        1392,
+        0,
+        116,
+        112
+      ],
+      "pivot": [
+        58,
+        108
+      ],
+      "duration_ms": 120
+    },
+    "04_ATTACK_STRIKE_01": {
+      "index_0_based": 13,
+      "rect": [
+        1508,
+        0,
+        116,
+        112
+      ],
+      "pivot": [
+        58,
+        108
+      ],
+      "duration_ms": 120
+    },
+    "04_ATTACK_STRIKE_02": {
+      "index_0_based": 14,
+      "rect": [
+        1624,
+        0,
+        116,
+        112
+      ],
+      "pivot": [
+        58,
+        108
+      ],
+      "duration_ms": 120
+    },
+    "04_ATTACK_STRIKE_03": {
+      "index_0_based": 15,
+      "rect": [
+        1740,
+        0,
+        116,
+        112
+      ],
+      "pivot": [
+        58,
+        108
+      ],
+      "duration_ms": 120
+    },
+    "04_ATTACK_STRIKE_06": {
+      "index_0_based": 16,
+      "rect": [
+        1856,
+        0,
+        116,
+        112
+      ],
+      "pivot": [
+        58,
+        108
+      ],
+      "duration_ms": 120
+    },
+    "05_SKILL_AREA_MAGIC_06": {
+      "index_0_based": 17,
+      "rect": [
+        1972,
+        0,
+        116,
+        112
+      ],
+      "pivot": [
+        58,
+        108
+      ],
+      "duration_ms": 120
+    },
+    "06_HIT_HURT_01": {
+      "index_0_based": 18,
+      "rect": [
+        2088,
+        0,
+        116,
+        112
+      ],
+      "pivot": [
+        58,
+        108
+      ],
+      "duration_ms": 120
+    },
+    "06_HIT_HURT_02": {
+      "index_0_based": 19,
+      "rect": [
+        2204,
+        0,
+        116,
+        112
+      ],
+      "pivot": [
+        58,
+        108
+      ],
+      "duration_ms": 120
+    },
+    "06_HIT_HURT_03": {
+      "index_0_based": 20,
+      "rect": [
+        2320,
+        0,
+        116,
+        112
+      ],
+      "pivot": [
+        58,
+        108
+      ],
+      "duration_ms": 120
+    },
+    "06_HIT_HURT_04": {
+      "index_0_based": 21,
+      "rect": [
+        2436,
+        0,
+        116,
+        112
+      ],
+      "pivot": [
+        58,
+        108
+      ],
+      "duration_ms": 120
+    },
+    "07_KO_DEFEATED_01": {
+      "index_0_based": 22,
+      "rect": [
+        2552,
+        0,
+        116,
+        112
+      ],
+      "pivot": [
+        58,
+        108
+      ],
+      "duration_ms": 120
+    },
+    "07_KO_DEFEATED_02": {
+      "index_0_based": 23,
+      "rect": [
+        2668,
+        0,
+        116,
+        112
+      ],
+      "pivot": [
+        58,
+        108
+      ],
+      "duration_ms": 120
+    },
+    "07_KO_DEFEATED_03": {
+      "index_0_based": 24,
+      "rect": [
+        2784,
+        0,
+        116,
+        112
+      ],
+      "pivot": [
+        58,
+        108
+      ],
+      "duration_ms": 120
+    },
+    "07_KO_DEFEATED_04": {
+      "index_0_based": 25,
+      "rect": [
+        2900,
+        0,
+        116,
+        112
+      ],
+      "pivot": [
+        58,
+        108
+      ],
+      "duration_ms": 120
+    },
+    "07_KO_DEFEATED_05": {
+      "index_0_based": 26,
+      "rect": [
+        3016,
+        0,
+        116,
+        112
+      ],
+      "pivot": [
+        58,
+        108
+      ],
+      "duration_ms": 120
+    },
+    "08_VICTORY_01": {
+      "index_0_based": 27,
+      "rect": [
+        3132,
+        0,
+        116,
+        112
+      ],
+      "pivot": [
+        58,
+        108
+      ],
+      "duration_ms": 120
+    },
+    "08_VICTORY_02": {
+      "index_0_based": 28,
+      "rect": [
+        3248,
+        0,
+        116,
+        112
+      ],
+      "pivot": [
+        58,
+        108
+      ],
+      "duration_ms": 120
+    },
+    "08_VICTORY_03": {
+      "index_0_based": 29,
+      "rect": [
+        3364,
+        0,
+        116,
+        112
+      ],
+      "pivot": [
+        58,
+        108
+      ],
+      "duration_ms": 120
+    },
+    "08_VICTORY_04": {
+      "index_0_based": 30,
+      "rect": [
+        3480,
+        0,
+        116,
+        112
+      ],
+      "pivot": [
+        58,
+        108
+      ],
+      "duration_ms": 120
+    },
+    "08_VICTORY_05": {
+      "index_0_based": 31,
+      "rect": [
+        3596,
+        0,
+        116,
+        112
+      ],
+      "pivot": [
+        58,
+        108
+      ],
+      "duration_ms": 120
+    },
+    "anticipation": {
+      "index_0_based": 5,
+      "rect": [
+        580,
+        0,
+        116,
+        112
+      ],
+      "pivot": [
+        58,
+        108
+      ],
+      "duration_ms": 300
+    },
+    "cast": {
+      "index_0_based": 10,
+      "rect": [
+        1160,
+        0,
+        116,
+        112
+      ],
+      "pivot": [
+        58,
+        108
+      ],
+      "duration_ms": 340
+    },
+    "heal": {
+      "index_0_based": 10,
+      "rect": [
+        1160,
+        0,
+        116,
+        112
+      ],
+      "pivot": [
+        58,
+        108
+      ],
+      "duration_ms": 360
+    },
+    "summon": {
+      "index_0_based": 10,
+      "rect": [
+        1160,
+        0,
+        116,
+        112
+      ],
+      "pivot": [
+        58,
+        108
+      ],
+      "duration_ms": 420
+    },
+    "shield": {
+      "index_0_based": 14,
+      "rect": [
+        1624,
+        0,
+        116,
+        112
+      ],
+      "pivot": [
+        58,
+        108
+      ],
+      "duration_ms": 340
+    },
+    "special": {
+      "index_0_based": 15,
+      "rect": [
+        1740,
+        0,
+        116,
+        112
+      ],
+      "pivot": [
+        58,
+        108
+      ],
+      "duration_ms": 420
+    },
+    "attack": {
+      "index_0_based": 15,
+      "rect": [
+        1740,
+        0,
+        116,
+        112
+      ],
+      "pivot": [
+        58,
+        108
+      ],
+      "duration_ms": 340
+    },
+    "followthrough": {
+      "index_0_based": 16,
+      "rect": [
+        1856,
+        0,
+        116,
+        112
+      ],
+      "pivot": [
+        58,
+        108
+      ],
+      "duration_ms": 180
+    },
+    "recovery": {
+      "index_0_based": 11,
+      "rect": [
+        1276,
+        0,
+        116,
+        112
+      ],
+      "pivot": [
+        58,
+        108
+      ],
+      "duration_ms": 300
+    },
+    "hit_recoil": {
+      "index_0_based": 19,
+      "rect": [
+        2204,
+        0,
+        116,
+        112
+      ],
+      "pivot": [
+        58,
+        108
+      ],
+      "duration_ms": 240
+    },
+    "hit_recover": {
+      "index_0_based": 21,
+      "rect": [
+        2436,
+        0,
+        116,
+        112
+      ],
+      "pivot": [
+        58,
+        108
+      ],
+      "duration_ms": 180
+    },
+    "death_start": {
+      "index_0_based": 22,
+      "rect": [
+        2552,
+        0,
+        116,
+        112
+      ],
+      "pivot": [
+        58,
+        108
+      ],
+      "duration_ms": 420
+    },
+    "defeated": {
+      "index_0_based": 26,
+      "rect": [
+        3016,
+        0,
+        116,
+        112
+      ],
+      "pivot": [
+        58,
+        108
+      ],
+      "duration_ms": 700
+    },
+    "victory": {
+      "index_0_based": 29,
+      "rect": [
+        3364,
+        0,
+        116,
+        112
+      ],
+      "pivot": [
+        58,
+        108
+      ],
+      "duration_ms": 900
+    },
+    "idle_a": {
+      "index_0_based": 0,
+      "rect": [
+        0,
+        0,
+        116,
+        112
+      ],
+      "pivot": [
+        58,
+        108
+      ],
+      "duration_ms": 960
+    },
+    "idle_b": {
+      "index_0_based": 2,
+      "rect": [
+        232,
+        0,
+        116,
+        112
+      ],
+      "pivot": [
+        58,
+        108
+      ],
+      "duration_ms": 960
+    }
+  },
+  "sequences": {
+    "idle_loop": {
+      "frames": [
+        "01_IDLE_01",
+        "01_IDLE_02",
+        "01_IDLE_03",
+        "01_IDLE_04"
+      ],
+      "hit": 0
+    },
+    "anticipation": {
+      "frames": [
+        "02_READY_01",
+        "02_READY_02"
+      ],
+      "hit": 1
+    },
+    "cast": {
+      "frames": [
+        "03_CAST_MAGIC_01",
+        "03_CAST_MAGIC_02",
+        "03_CAST_MAGIC_03"
+      ],
+      "hit": 2
+    },
+    "heal": {
+      "frames": [
+        "03_CAST_MAGIC_02",
+        "03_CAST_MAGIC_03"
+      ],
+      "hit": 1
+    },
+    "summon": {
+      "frames": [
+        "02_READY_03",
+        "03_CAST_MAGIC_02",
+        "03_CAST_MAGIC_03"
+      ],
+      "hit": 2
+    },
+    "shield": {
+      "frames": [
+        "04_ATTACK_STRIKE_01",
+        "04_ATTACK_STRIKE_02"
+      ],
+      "hit": 1
+    },
+    "special": {
+      "frames": [
+        "04_ATTACK_STRIKE_01",
+        "04_ATTACK_STRIKE_02",
+        "04_ATTACK_STRIKE_03"
+      ],
+      "hit": 2
+    },
+    "attack": {
+      "frames": [
+        "04_ATTACK_STRIKE_01",
+        "04_ATTACK_STRIKE_02",
+        "04_ATTACK_STRIKE_03"
+      ],
+      "hit": 2
+    },
+    "followthrough": {
+      "frames": [
+        "04_ATTACK_STRIKE_06"
+      ],
+      "hit": 0
+    },
+    "recovery": {
+      "frames": [
+        "03_CAST_MAGIC_06",
+        "03_CAST_MAGIC_07"
+      ],
+      "hit": 0
+    },
+    "hit_recoil": {
+      "frames": [
+        "06_HIT_HURT_02",
+        "06_HIT_HURT_03"
+      ],
+      "hit": 0
+    },
+    "hit_recover": {
+      "frames": [
+        "06_HIT_HURT_04"
+      ],
+      "hit": 0
+    },
+    "death_start": {
+      "frames": [
+        "07_KO_DEFEATED_01",
+        "07_KO_DEFEATED_02",
+        "07_KO_DEFEATED_03",
+        "07_KO_DEFEATED_04"
+      ],
+      "hit": 0
+    },
+    "defeated": {
+      "frames": [
+        "07_KO_DEFEATED_05"
+      ],
+      "hit": 0
+    },
+    "victory": {
+      "frames": [
+        "08_VICTORY_01",
+        "08_VICTORY_02",
+        "08_VICTORY_03",
+        "08_VICTORY_04",
+        "08_VICTORY_05"
+      ],
+      "hit": 2
+    }
+  }
+}

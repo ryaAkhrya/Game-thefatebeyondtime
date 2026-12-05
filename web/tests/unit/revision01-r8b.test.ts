@@ -18,12 +18,12 @@ describe('R8b: Velthia battle digambar ulang dari tampak samping', () => {
   const r8 = load('C02_BATTLE_R8');
   const [fw, fh] = r8.meta.frame_size as [number, number];
 
-  it('manifest memuat R8 dengan kontrak sel & event yang sama', () => {
+  it('R8 (riwayat; sejak R11c manifest memuat C02_BATTLE_R11) tetap berkontrak sel & event yang sama', () => {
     const m = ASSET_MANIFEST.find(a => a.id === 'C02_BATTLE_V1')!;
-    expect(m.publicPath).toBe('assets/battle/C02_BATTLE_R8.png');
+    expect(m.publicPath).toBe('assets/battle/C02_BATTLE_R11.png');
     expect(r8.meta.frame_size).toEqual([...m.frameSize]);
     expect([r8.png.width, r8.png.height]).toEqual(r8.meta.atlas_size);
-    expect(m.eventFrame!.index).toBe(r8.meta.event.index_0_based);
+    expect(r8.meta.event.frame_key).toBe('cast');
     expect(r8.meta.status).toBe('NEEDS_REVIEW');
   });
 

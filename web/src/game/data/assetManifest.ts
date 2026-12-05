@@ -75,10 +75,10 @@ export const ASSET_MANIFEST: readonly AtlasAsset[] = [
   // Phase 7 (Agent BA): atlas battle penuh dari desain resmi, dibuat skrip web/scripts/battle-art/build_{c02,b03,m05}.py. DRAFT/NEEDS_REVIEW.
   // Format BattleAtlas penuh (frame_size, frames{rect,pivot,duration_ms}, event) -- dibaca BattleScene lewat `${id}:meta` + fullAtlas().
   ...([
-    // R8b: key tetap C02_BATTLE_V1 (kode battle tidak berubah), file = C02_BATTLE_R8 digambar ulang dari tampak SAMPING (ramping).
-    // V3 (R5b, dari panel depan papan kostum, terlihat gemuk) tetap ada di repo sebagai riwayat/cadangan, tidak dimuat.
-    ['C02_BATTLE_V1', 'C02', 'characters/C02_Velthia/C02_TURNAROUND_SIDE.png', 'characters/C02_Velthia/C02_BATTLE_ATLAS_DRAFT.json', [116, 112], 13, 'cast', 'C02_BATTLE_R8', 3,
-      'Velthia (tanpa senjata), menghadap KIRI. R8b: 13 pose digambar ulang dengan skill pixel-art (jalur Construct, wajah blok tangan, langkah painterly) dari tampak samping turnaround: ramping, rambut bergelombang, capelet + jubah plum bertepi emas (web/scripts/battle-art/velthia_r8b/); alias attack=cast. Menggantikan V3. Bukan gambar seniman.'],
+    // R11c: key tetap C02_BATTLE_V1, file = C02_BATTLE_R11 dari paket sprite Game Director (assets/characters/C02_Velthia/r11c_gd_pack/).
+    // R8 (skill pixel-art) & V3 tetap ada di repo sebagai riwayat/cadangan, tidak dimuat.
+    ['C02_BATTLE_V1', 'C02', 'characters/C02_Velthia/r11c_gd_pack/00_ORIGINAL_GENERATED_SHEET.png', 'characters/C02_Velthia/C02_BATTLE_ATLAS_DRAFT.json', [116, 112], 32, 'cast', 'C02_BATTLE_R11', 10,
+      'Velthia (tanpa senjata), menghadap KIRI. R11c: 32 frame dari paket sprite GD (generator) diturunkan ke piksel asli (grid tetap, palet bersama 64 warna, tinta 1 px) oleh web/scripts/battle-art/velthia_r11c/; animasi multi-frame lewat `sequences` (napas idle 4 frame, siap, rapal, serang, kena, tumbang, menang). Frame dengan efek sihir menempel tidak dipakai (efek dari sistem VFX).'],
     ['B03_BATTLE_V1', 'B03', 'bosses/B03_Chronolith/B03_NEW_CONCEPT_DRAFT.png', 'bosses/B03_Chronolith/B03_BATTLE_ATLAS_DRAFT.json', [192, 140], 13, 'attack', 'B03_BATTLE_V1', 4,
       'Chronolith, menghadap depan; busur+inti. 13 frame termasuk charge (tell), guard, special. Re-pose boneka kertas dari konsep resmi; perlu redraw seniman.'],
     ['M05_BATTLE_V1', 'M05', 'monsters/M05_Oathguard/M05_NEW_CONCEPT_DRAFT.png', 'monsters/M05_Oathguard/M05_BATTLE_ATLAS_DRAFT.json', [160, 128], 10, 'attack', 'M05_BATTLE_V1', 3,

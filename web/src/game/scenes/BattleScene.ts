@@ -8,7 +8,7 @@ import { playGemaCutIn, type GemaCutInHandle } from '../../ui/components/GemaCut
 import { collectPendingMoves, NewMoveScreen, playYaricKokBisa, type NewMoveModalHandle, type PendingMoveEntry } from '../../ui/components/NewMoveModal';
 import { ensureStatusIconTexture, statusLabel, statusPixelSize } from '../../ui/components/statusIcons';
 import { Ui, TYPE } from '../../ui/kit/ui';
-import { BATTLE_TEXTURE, actorAtlas, bossAtlas, frameKeyFor, fullAtlas, specialFrameKey, type BattleAtlas } from '../combat/BattleAtlas';
+import { BATTLE_TEXTURE, actorAtlas, bossAtlas, expandFrames, frameKeyFor, fullAtlas, idleLoop, specialFrameKey, type BattleAtlas } from '../combat/BattleAtlas';
 import { resolvePendingMove } from '../rpg/actions';
 import { LEVEL_THRESHOLDS } from '../rpg/definitions';
 import { MAX_ACTIVE_MOVES } from '../rpg/moves';
@@ -433,20 +433,22 @@ export class BattleScene extends Phaser.Scene {
   private play(id: string, frames: string[], onFrame?: (key: string) => void, totalMs?: number): Promise<void> {
     const epoch = this.epoch;
     const meta = this.meta(id);
-    const raw = frames.map(f => meta.frames[f]?.duration_ms ?? 100);
-    const sum = raw.reduce((a, b) => a + b, 0) || 1;
+    // R11c: kunci ber-`sequences` diputar sebagai animasi multi-frame dalam durasi kuncinya (linimasa tetap sama)
+    const steps = expandFrames(meta, frames);
+    const sum = steps.reduce((a, s) => a + s.ms, 0) || 1;
     const scale = totalMs === undefined ? 1 : totalMs / sum;
     return new Promise(resolve => {
       let index = 0;
       const step = (): void => {
         if (epoch !== this.epoch) return;
-        const i = index++;
-        const frame = frames[i];
-        if (!frame) { resolve(); return; }
-        this.setFrame(id, frame);
-        this.history.push({ phase: this.phase, turn: this.session.engine.snapshot().turn, frame, actor: id });
-        onFrame?.(frame);
-        this.time.delayedCall(Math.max(16, Math.round(raw[i]! * scale)), step);
+        const s = steps[index++];
+        if (!s) { resolve(); return; }
+        this.setFrame(id, s.frame);
+        if (s.mark) {
+          this.history.push({ phase: this.phase, turn: this.session.engine.snapshot().turn, frame: s.key, actor: id });
+          onFrame?.(s.key);
+        }
+        this.time.delayedCall(Math.max(16, Math.round(s.ms * scale)), step);
       };
       step();
     });
@@ -1221,6 +1223,10 @@ export class BattleScene extends Phaser.Scene {
           return { id, name, beforeLevel: beforeLevels[id] ?? ch.level, afterLevel: ch.level, expRatio };
         });
         this.panel.result('victory', receipt, { partySummary });
+        // R11c: pose kemenangan untuk aktor party yang atlasnya punya sekuens `victory` (Velthia) dan masih berdiri
+        for (const a of state.actors) {
+          if (a.hp > 0 && this.isPlayerSide(a.id) && this.sprites[a.id] && this.meta(a.id).sequences?.victory) void this.play(a.id, ['victory']);
+        }
         return;
       }
       const defeatC4 = state.outcome === 'defeat' && this.encounter === 'varlgrim';
@@ -1295,8 +1301,11 @@ export class BattleScene extends Phaser.Scene {
       const idle = this.idle[id] ??= { elapsed: 0, frame: 'idle_a' };
       idle.elapsed += delta;
       const breath = this.condFx[id]?.state.low ? CONDITION.lowBreath : 1; // R2c: napas lebih lambat saat sekarat
-      if (idle.elapsed >= this.meta(id).frames[idle.frame]!.duration_ms * breath) {
-        idle.elapsed = 0; idle.frame = idle.frame === 'idle_a' ? 'idle_b' : 'idle_a'; this.setFrame(id, idle.frame);
+      const meta = this.meta(id);
+      if (idle.elapsed >= (meta.frames[idle.frame]?.duration_ms ?? 600) * breath) {
+        // R11c: napas multi-frame (sequences.idle_loop) bila atlas punya; selain itu idle_a <-> idle_b seperti dulu
+        const loop = idleLoop(meta), at = loop.indexOf(idle.frame);
+        idle.elapsed = 0; idle.frame = loop[(at + 1) % loop.length]!; this.setFrame(id, idle.frame);
       }
     }
   }

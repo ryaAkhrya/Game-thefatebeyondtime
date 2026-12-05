@@ -45,6 +45,8 @@ const reviewed = [
   'assets/environment/interior/interior_props.png', 'assets/environment/interior/interior_props.json',
   // R10b: tutup dinding benteng jadi batu penutup slate (scripts/gen-fortress-art.mjs; atlas prop tidak berubah)
   'assets/environment/fortress/ground.png',
+  // R11c: Velthia battle dari paket sprite GD, animasi multi-frame (scripts/battle-art/velthia_r11c)
+  'assets/battle/C02_BATTLE_R11.png', 'assets/battle/C02_BATTLE_R11.json',
 ];
 const entries = new Map(JSON.parse(readFileSync(catalog, 'utf8')).map(e => [e.path, e]));
 let n = 0;

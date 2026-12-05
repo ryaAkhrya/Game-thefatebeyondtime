@@ -436,6 +436,14 @@
     "sha256": "7ca9967dccd36610c00be51e664efe9851a9203aaf507ac3eafabaa298b67c75"
   },
   {
+    "path": "assets/battle/C02_BATTLE_R11.json",
+    "sha256": "0dbf7865eb7a6e3edbfdbdc9750dc27689e930517b449317b3fcb559ba927490"
+  },
+  {
+    "path": "assets/battle/C02_BATTLE_R11.png",
+    "sha256": "aacd67668ff2c430df0a6f4a2ed4b29c554692f59e155c9fce36e050982ff24d"
+  },
+  {
     "path": "assets/battle/C02_BATTLE_R8.json",
     "sha256": "708895c28323227b825e4d4177e865b537d6f7001410d88e3cf78081ec53bba9"
   },

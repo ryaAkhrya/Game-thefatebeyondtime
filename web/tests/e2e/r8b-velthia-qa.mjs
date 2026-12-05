@@ -1,7 +1,7 @@
 // Revisi 01 Phase R8b — Velthia battle baru di battle sungguhan (Chronolith, Bab III).
 // Jalankan dari root repo: node web/tests/e2e/r8b-velthia-qa.mjs  (butuh build)
 import { spawn } from 'node:child_process';
-import { mkdirSync } from 'node:fs';
+import { mkdirSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { chromium } from 'playwright-core';
 import { battle, press, ready } from './battle-helpers.mjs';
@@ -10,6 +10,9 @@ const webRoot = resolve('web');
 const outDir = resolve('.dev-cache/test-artifacts/r8b');
 mkdirSync(outDir, { recursive: true });
 const PORT = 4209;
+// R11c: indeks pose serang/rapal dibaca dari atlas aktif (dulu dikunci '3' = cast R8)
+const C02 = JSON.parse(readFileSync(resolve(webRoot, 'public/assets/battle/C02_BATTLE_R11.json'), 'utf8'));
+const STRIKE = new Set(['attack', 'cast'].flatMap(k => (C02.sequences?.[k]?.frames ?? [k]).map(f => String(C02.frames[f].index_0_based))));
 const BASE = `http://127.0.0.1:${PORT}/`;
 let server;
 async function startServer() {
@@ -64,7 +67,7 @@ try {
       let castShot = false;
       for (let i = 0; i < 80 && !castShot; i++) {
         b = await battle(page);
-        if (String(b.sprites.C02.frame) === '3') { await page.screenshot({ path: `${outDir}/${tag}_cast.png` }); castShot = true; }
+        if (STRIKE.has(String(b.sprites.C02.frame))) { await page.screenshot({ path: `${outDir}/${tag}_cast.png` }); castShot = true; }
         await page.waitForTimeout(15);
       }
       check(`${tag}: pose cast Velthia diputar`, castShot);
