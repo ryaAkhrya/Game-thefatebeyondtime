@@ -186,7 +186,8 @@ describe.each(SPECS)('Phase 8 battle atlas $file', (spec) => {
     } else {
       const r11 = JSON.parse(readFileSync(resolve(dir, `${active}.json`), "utf8"));
       expect(entry.frameSize).toEqual(r11.frame_size);
-      expect(entry.frameCount).toBe(r11.atlas_size[0] / r11.frame_size[0]);
+      expect(entry.frameCount).toBe(r11.frame_count);
+      expect(entry.atlasSize).toEqual(r11.atlas_size);
       expect(entry.eventFrame).toEqual({ name: 'attack', index: r11.event.index_0_based });
     }
     expect(existsSync(resolve(ROOT, entry.sourceImage))).toBe(true);

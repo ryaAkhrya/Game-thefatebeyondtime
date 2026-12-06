@@ -179,6 +179,9 @@ function endingStart(): GameStateData {
 }
 
 export const DEV_PRESETS: readonly DevPreset[] = [
+  // R11e: shortcut battle bandit di PALING ATAS daftar lompat (GD: dulu tersembunyi di bawah, perlu scroll)
+  { id: 'c2_bandit_ambush', label: 'BATTLE Bandit (Golok + Pisau)', scene: SCENE_KEYS.Battle, encounter: 'bandit_ambush', build: c2BanditReady },
+  { id: 'c2_bandit_chief', label: 'BATTLE Kepala Bandit (Pemanah) + Golok', scene: SCENE_KEYS.Battle, encounter: 'bandit_chief', build: c2BanditReady },
   { id: 'c1_start', label: 'Bab I · Hutan 1 (Awal)', scene: SCENE_KEYS.World, build: () => createNewGameData() },
   { id: 'c1_hollowling', label: 'Bab I · Sebelum Hollowling', scene: SCENE_KEYS.World, build: c1HollowlingReady },
   { id: 'c1_mournfang', label: 'Bab I · Tepi Hutan / Mournfang', scene: SCENE_KEYS.World, build: c1MournfangReady },
@@ -189,8 +192,6 @@ export const DEV_PRESETS: readonly DevPreset[] = [
   { id: 'c2_forest2', label: 'Bab II · Hutan 2 (Torvan)', scene: SCENE_KEYS.World, build: c2Forest2Torvan },
   { id: 'c2_veyrath_intro', label: 'Bab II · Sebelum Veyrath (intro sinematik)', scene: SCENE_KEYS.World, build: c2VeyrathReady },
   { id: 'c2_veyrath', label: 'Bab II · Boss Veyrath (Battle)', scene: SCENE_KEYS.Battle, encounter: 'veyrath', build: c2VeyrathReady },
-  { id: 'c2_bandit_ambush', label: 'Bab II · Battle Bandit (Golok + Pisau)', scene: SCENE_KEYS.Battle, encounter: 'bandit_ambush', build: c2BanditReady },
-  { id: 'c2_bandit_chief', label: 'Bab II · Battle Kepala Bandit (Pemanah)', scene: SCENE_KEYS.Battle, encounter: 'bandit_chief', build: c2BanditReady },
   { id: 'c3_start', label: 'Bab III · Aveloria Krisis', scene: SCENE_KEYS.World, build: c3Start },
   { id: 'c3_temple', label: 'Bab III · Kuil Jejak', scene: SCENE_KEYS.World, build: c3Temple },
   { id: 'c3_oathguard', label: 'Bab III · Kuil Jejak · Sebelum Oathguard', scene: SCENE_KEYS.World, build: c3OathguardReady },

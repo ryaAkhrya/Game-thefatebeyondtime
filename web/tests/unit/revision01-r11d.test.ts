@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { readPng } from './helpers/png';
@@ -13,9 +13,14 @@ const PUB = resolve(__dirname, '../../public');
 type Meta = BattleAtlas & { atlas_size: [number, number]; status: string; facing: string };
 const load = (name: string) => ({ meta: JSON.parse(readFileSync(resolve(PUB, `assets/battle/${name}.json`), 'utf8')) as Meta, png: readPng(resolve(PUB, `assets/battle/${name}.png`)) });
 
+/** R11e: atlas boleh berbaris (lebar maks 4096 px): indeks byte piksel (x, y) di sel frame ke-fi, baris demi baris. */
+function at(png: ReturnType<typeof readPng>, fw: number, fh: number, fi: number, x: number, y: number): number {
+  const cols = Math.floor(png.width / fw);
+  return ((Math.floor(fi / cols) * fh + y) * png.width + (fi % cols) * fw + x) * 4;
+}
 function bbox(png: ReturnType<typeof readPng>, fw: number, fh: number, fi: number) {
   let minY = fh, maxY = -1, minX = fw, maxX = -1;
-  for (let y = 0; y < fh; y++) for (let x = 0; x < fw; x++) if (png.data[(y * png.width + fi * fw + x) * 4 + 3]) { minY = Math.min(minY, y); maxY = Math.max(maxY, y); minX = Math.min(minX, x); maxX = Math.max(maxX, x); }
+  for (let y = 0; y < fh; y++) for (let x = 0; x < fw; x++) if (png.data[at(png, fw, fh, fi, x, y) + 3]) { minY = Math.min(minY, y); maxY = Math.max(maxY, y); minX = Math.min(minX, x); maxX = Math.max(maxX, x); }
   return { h: maxY - minY + 1, maxY, minX, maxX };
 }
 
@@ -31,7 +36,8 @@ describe('R11d: Varlgrim + bandit dari paket sprite GD', () => {
     const v = ASSET_MANIFEST.find(a => a.id === 'B04_BATTLE_V1')!;
     const b04 = load('B04_BATTLE_R11');
     expect(v.publicPath).toBe('assets/battle/B04_BATTLE_R11.png');
-    expect(v.frameCount).toBe(b04.meta.atlas_size[0] / b04.meta.frame_size[0]);
+    expect(v.frameCount).toBe((b04.meta as Meta & { frame_count: number }).frame_count);
+    expect(v.atlasSize).toEqual(b04.meta.atlas_size);
     expect(v.eventFrame!.index).toBe(b04.meta.event.index_0_based);
     expect(v.frameSize).toEqual([256, 176]);
     expect(b04.meta.frame_size).toEqual([256, 176]);
@@ -59,7 +65,7 @@ describe('R11d: Varlgrim + bandit dari paket sprite GD', () => {
         expect(soft).toBe(0);
       });
       it('semua frame menapak tepat di pivot, tidak terpotong tepi sel, tinggi idle dalam rentang', () => {
-        const n = png.width / fw;
+        const n = (meta as Meta & { frame_count: number }).frame_count;
         for (let i = 0; i < n; i++) {
           const b = bbox(png, fw, fh, i);
           expect(b.maxY, `${name} frame ${i}`).toBe(meta.frames.idle_a!.pivot[1]);
@@ -97,7 +103,7 @@ describe('R11d fix: sprite paket GD tanpa latar/outline hitam', () => {
     const [fw, fh] = meta.frame_size, i = meta.frames[frame]!.index_0_based;
     let op = 0, dark = 0;
     for (let y = 0; y < fh; y++) for (let x = 0; x < fw; x++) {
-      const k = (y * png.width + i * fw + x) * 4;
+      const k = at(png, fw, fh, i, x, y);
       if (!png.data[k + 3]) continue;
       op++;
       if (0.299 * png.data[k]! + 0.587 * png.data[k + 1]! + 0.114 * png.data[k + 2]! < 22) dark++;
@@ -109,12 +115,12 @@ describe('R11d fix: sprite paket GD tanpa latar/outline hitam', () => {
   const edgeBlack = (name: string, frame: string): number => {
     const { meta, png } = load(name);
     const [fw, fh] = meta.frame_size, i = meta.frames[frame]!.index_0_based;
-    const op = (x: number, y: number): boolean => x >= 0 && y >= 0 && x < fw && y < fh && !!png.data[(y * png.width + i * fw + x) * 4 + 3];
+    const op = (x: number, y: number): boolean => x >= 0 && y >= 0 && x < fw && y < fh && !!png.data[at(png, fw, fh, i, x, y) + 3];
     let edge = 0, black = 0;
     for (let y = 0; y < fh; y++) for (let x = 0; x < fw; x++) {
       if (!op(x, y) || (op(x - 1, y) && op(x + 1, y) && op(x, y - 1) && op(x, y + 1))) continue;
       edge++;
-      const k = (y * png.width + i * fw + x) * 4;
+      const k = at(png, fw, fh, i, x, y);
       if (0.299 * png.data[k]! + 0.587 * png.data[k + 1]! + 0.114 * png.data[k + 2]! < 14) black++;
     }
     return black / edge;
@@ -124,6 +130,25 @@ describe('R11d fix: sprite paket GD tanpa latar/outline hitam', () => {
       expect(edgeBlack(n, 'idle_a'), n).toBeLessThanOrEqual(0.06);
       expect(share(n, 'idle_a'), n).toBeLessThanOrEqual(0.22);
     }
+  });
+});
+
+describe('R11e fix: semua tekstur publik <= 4096 px (batas GPU umum; atlas Varlgrim 4608 px rusak di perangkat GD)', () => {
+  it('tidak ada PNG publik yang lebar atau tingginya melebihi 4096 px', () => {
+    const big: string[] = [];
+    const walk = (dir: string): void => {
+      for (const e of readdirSync(dir, { withFileTypes: true })) {
+        const f = resolve(dir, e.name);
+        if (e.isDirectory()) walk(f);
+        else if (e.name.endsWith('.png')) {
+          const b = readFileSync(f);
+          const w = b.readUInt32BE(16), h = b.readUInt32BE(20);
+          if (w > 4096 || h > 4096) big.push(`${f} ${w}x${h}`);
+        }
+      }
+    };
+    walk(resolve(PUB, 'assets'));
+    expect(big).toEqual([]);
   });
 });
 

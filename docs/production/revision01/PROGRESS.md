@@ -884,3 +884,13 @@ Audit dulu (`web/tests/e2e/r10b-audit.mjs`, dev server; 11 interior dimasuki lew
 | **QA baru** | `r11e-dev-bandit-qa.mjs`: F9 → kedua preset ada, battle mulai dengan musuh benar, efek pixelfx tercatat (`debugState().pfx`), 0 error | `tests/e2e/r11e-dev-bandit-qa.mjs` |
 
 **Verifikasi:** `verify` **92 file / 1831 tes** hijau, privacy PASS 435 file; browser `r11e-dev-bandit` **7/7**, `r8c-varlgrim` 6/6, `r8b-velthia` 10/10, `r5-qa` 28/28, `r8a-motion` 20/20, **`phase8` 166/166** (Bab IV + Varlgrim 3 fase lewat UI).
+
+### R11e fix 2 — Varlgrim rusak di perangkat GD + shortcut bandit tidak terlihat (6 Des 2026): `SELESAI — di-commit & push`
+**Keluhan GD (screenshot):** Varlgrim tampil terpotong/bergeser di battle; shortcut bandit tidak ada di F9.
+
+| Penyebab | Perbaikan | File |
+|---|---|---|
+| Atlas `B04_BATTLE_R11` satu baris **4608 px** (18 × 256) > batas tekstur **4096 px** banyak GPU/browser (perangkat GD) → tekstur rusak. Browser tes headless punya batas lebih besar sehingga QA lolos — kelalaian: batas ini tidak dicek. Dikonfirmasi dari atlas yang terpasang di situs (4608×176). Cache bukan penyebab (Vercel `max-age=0, must-revalidate`, tanpa service worker) | Atlas dibungkus per baris (maks 4096 px): Varlgrim kini **4096×352** (16 kolom × 2 baris); Phaser mengiris spritesheet baris demi baris jadi indeks frame tetap; manifest memakai `gridAtlasSize`; tes baru: **semua PNG publik ≤ 4096 px** | `gdpack.atlas`, `data/assetManifest.ts`, `tests/unit/revision01-r11d.test.ts` |
+| Preset bandit ada, tetapi di urutan bawah (setelah Boss Veyrath) → tidak terlihat tanpa scroll | Dipindah ke **paling atas** daftar lompat: `Lompat: BATTLE Bandit (Golok + Pisau)`, `Lompat: BATTLE Kepala Bandit (Pemanah) + Golok` | `systems/DevMode.ts` |
+
+**Verifikasi:** `verify` **92 file / 1832 tes** hijau, privacy PASS; browser `r8c-varlgrim` 6/6, `r11e-dev-bandit` 7/7 (F9 → kedua preset, battle mulai, efek tercatat), screenshot menu F9 & battle Varlgrim dicek visual, **`phase8` 166/166**.

@@ -17,6 +17,9 @@ from PIL import Image
 from scipy import ndimage
 
 
+MAX_TEXTURE = 4096   # batas aman lebar/tinggi tekstur WebGL di GPU umum
+
+
 @dataclass
 class Strip:
     name: str                 # nama animasi (dipakai untuk nama frame)
@@ -318,11 +321,15 @@ def build(pack: Pack, work: Path, x_anchor: str = "first"):
 
 def atlas(pack: Pack, work: Path, names: list, seq: dict, dur: dict, idle_ms: int, meta_extra: dict, out_name: str, dest=None):
     W, H = pack.cell
-    sheet = Image.new("RGBA", (W * len(names), H), (0, 0, 0, 0))
+    # R11e fix: tekstur maks 4096 px (banyak GPU laptop) -> atlas dibungkus per baris; Phaser mengiris spritesheet baris demi baris
+    cols = max(1, min(len(names), MAX_TEXTURE // W))
+    rows = (len(names) + cols - 1) // cols
+    sheet = Image.new("RGBA", (W * cols, H * rows), (0, 0, 0, 0))
     frames = {}
     for i, n in enumerate(names):
-        sheet.alpha_composite(Image.open(work / f"{n}.png").convert("RGBA"), (i * W, 0))
-        frames[n] = {"index_0_based": i, "rect": [i * W, 0, W, H], "pivot": list(pack.pivot), "duration_ms": 120}
+        x, y = (i % cols) * W, (i // cols) * H
+        sheet.alpha_composite(Image.open(work / f"{n}.png").convert("RGBA"), (x, y))
+        frames[n] = {"index_0_based": i, "rect": [x, y, W, H], "pivot": list(pack.pivot), "duration_ms": 120}
     for n in seq.get("idle_loop", ([], 0))[0]:
         frames[n]["duration_ms"] = idle_ms
     keys = {}
@@ -333,7 +340,8 @@ def atlas(pack: Pack, work: Path, names: list, seq: dict, dur: dict, idle_ms: in
     il = seq["idle_loop"][0]
     keys["idle_a"] = dict(frames[il[0]], duration_ms=dur.get("idle_a", 960))
     keys["idle_b"] = dict(frames[il[len(il) // 2]], duration_ms=dur.get("idle_b", 960))
-    meta = {**meta_extra, "frame_size": [W, H], "atlas_size": [sheet.width, H], "foot_pivot": list(pack.pivot),
+    meta = {**meta_extra, "frame_size": [W, H], "atlas_size": [sheet.width, sheet.height], "frame_count": len(names),
+            "columns": cols, "foot_pivot": list(pack.pivot),
             "frames": {**frames, **keys}, "sequences": {k: {"frames": s, "hit": h} for k, (s, h) in seq.items()}}
     ev = meta_extra["event"]["frame_key"]
     meta["event"] = {"frame_key": ev, "index_0_based": keys[ev]["index_0_based"]}

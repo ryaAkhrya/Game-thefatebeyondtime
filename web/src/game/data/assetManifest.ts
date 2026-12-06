@@ -4,6 +4,13 @@
 
 export type ReviewStatus = 'REFERENCE' | 'DRAFT' | 'NEEDS_REVIEW' | 'PRODUCTION_READY';
 
+/** Ukuran atlas grid: kolom sebanyak mungkin dalam 4096 px, sisa frame turun ke baris berikutnya. */
+export const MAX_TEXTURE_PX = 4096;
+export function gridAtlasSize(fs: readonly [number, number], n: number): [number, number] {
+  const cols = Math.max(1, Math.min(n, Math.floor(MAX_TEXTURE_PX / fs[0])));
+  return [fs[0] * cols, fs[1] * Math.ceil(n / cols)];
+}
+
 export interface AtlasAsset {
   id: string;
   entity: string;
@@ -86,7 +93,8 @@ export const ASSET_MANIFEST: readonly AtlasAsset[] = [
   ] as const).map(([id, entity, img, json, fs, n, ev, out, evIdx, notes]): AtlasAsset => ({
     id, entity, kind: 'battle_atlas', version: 'draft', status: 'NEEDS_REVIEW',
     sourceImage: `assets/${img}`, sourceJson: `assets/${json}`,
-    frameSize: fs, atlasSize: [fs[0] * n, fs[1]], frameCount: n, eventFrame: { name: ev, index: evIdx },
+    // R11e: atlas dibungkus per baris bila > 4096 px (batas tekstur GPU umum); Phaser mengiris spritesheet baris demi baris
+    frameSize: fs, atlasSize: gridAtlasSize(fs, n), frameCount: n, eventFrame: { name: ev, index: evIdx },
     publicPath: `assets/battle/${out}.png`, imported: true, notes,
   })),
   // Phase 8 (Agent BA): atlas battle penuh Bab IV dari desain resmi (web/scripts/battle-art/build_{b04,m04,m06}.py). DRAFT/NEEDS_REVIEW.
@@ -102,7 +110,8 @@ export const ASSET_MANIFEST: readonly AtlasAsset[] = [
   ] as const).map(([id, entity, img, json, fs, n, ev, out, evIdx, notes]): AtlasAsset => ({
     id, entity, kind: 'battle_atlas', version: 'draft', status: 'NEEDS_REVIEW',
     sourceImage: `assets/${img}`, sourceJson: `assets/${json}`,
-    frameSize: fs, atlasSize: [fs[0] * n, fs[1]], frameCount: n, eventFrame: { name: ev, index: evIdx },
+    // R11e: atlas dibungkus per baris bila > 4096 px (batas tekstur GPU umum); Phaser mengiris spritesheet baris demi baris
+    frameSize: fs, atlasSize: gridAtlasSize(fs, n), frameCount: n, eventFrame: { name: ev, index: evIdx },
     publicPath: `assets/battle/${out}.png`, imported: true, notes,
   })),
 
