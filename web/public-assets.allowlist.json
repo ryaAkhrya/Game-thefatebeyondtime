@@ -397,11 +397,11 @@
   },
   {
     "path": "assets/battle/B04_BATTLE_R11.json",
-    "sha256": "9ae84178d0fdd73632792000d95d66fd747fccf066c8c776a81059b8bb1a418c"
+    "sha256": "6f8014e92144248787dd534480d3a8e5f6ff0d12b5e924399a2ba1ab80b8f3bd"
   },
   {
     "path": "assets/battle/B04_BATTLE_R11.png",
-    "sha256": "412331141d43692b9311d6429eda89bebc256933aebc286bdf1db6bfd6ab1b9c"
+    "sha256": "081480656caa1516a4d3fa2e553f0fa670d0ba169d46b1512b7ed7a176e5b7f5"
   },
   {
     "path": "assets/battle/B04_BATTLE_R8.json",
@@ -449,7 +449,7 @@
   },
   {
     "path": "assets/battle/C02_BATTLE_R11.png",
-    "sha256": "7a8ad4d71b7cc0bb53f956fd57f34d3c7c1a47c01bc219b561627cc7fd6d41d6"
+    "sha256": "0f2aaff4430e1a1609c15161dd169c4ea30fa1617ae23bff0b3c463ae520928d"
   },
   {
     "path": "assets/battle/C02_BATTLE_R8.json",
@@ -569,11 +569,11 @@
   },
   {
     "path": "assets/battle/M07_BATTLE_R11.json",
-    "sha256": "3bd9b91bc2f97bc818c530e5137dbbdaeb08a94d10db0b625a261516f49a8122"
+    "sha256": "c5c404bb2fb94eb11caa23218df1df3b159872f7a1d2f41ba351b9e196039d47"
   },
   {
     "path": "assets/battle/M07_BATTLE_R11.png",
-    "sha256": "60681d2722ee1136d7c68ba00ffbf7d0c42819d52f56789da1a84753991d90ac"
+    "sha256": "f1cd5da7fc96a6f94cd193376153eb54fe12edecc27869afb54e55dc2fecd72b"
   },
   {
     "path": "assets/battle/M07_BATTLE_R5C.json",
@@ -585,11 +585,11 @@
   },
   {
     "path": "assets/battle/M08_BATTLE_R11.json",
-    "sha256": "916f25d44924223cc6aed0b7c943a38cabc6839a1ebbac7edaf8bb8dca28e22f"
+    "sha256": "a1f4f15abd68a0ae5638650d3c5226ca329adbe902681fb072dcd48ab000fb6f"
   },
   {
     "path": "assets/battle/M08_BATTLE_R11.png",
-    "sha256": "651486c483f172f2e5136d460041ae6d691c61ba14dadf33eca684ca2d3e27cd"
+    "sha256": "c8114827f1dd61d8dd90033b15571fc09e61a86ba0ed892cb17f5b93da4fa780"
   },
   {
     "path": "assets/battle/M08_BATTLE_R5C.json",
@@ -601,11 +601,11 @@
   },
   {
     "path": "assets/battle/M09_BATTLE_R11.json",
-    "sha256": "8a1ad8304f7dcfb776609ab26df7c44b3e458b7d70f9db50946f32daea983f71"
+    "sha256": "9adcf108bd287de75dbb1f19a92dbc56fbc0b1b64f0e9e3305d7a6a9c66c0652"
   },
   {
     "path": "assets/battle/M09_BATTLE_R11.png",
-    "sha256": "1718be350cf2a24bb303a960b8ddd2ada46d0fb57d651b4d15a7195e115ef40b"
+    "sha256": "8677a812798de32f2b292ae027f40839c4cf236c0f4628aa4d35e028ea555f17"
   },
   {
     "path": "assets/battle/M09_BATTLE_R5C.json",

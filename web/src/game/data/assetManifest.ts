@@ -101,8 +101,8 @@ export const ASSET_MANIFEST: readonly AtlasAsset[] = [
   // Aktor: C04 (= B04 Varlgrim, key `C04`), M04 Gravorn, M06 Riftborn (juga 'Penguji'). Pakai `fullAtlas(cache.json.get(`${id}:meta`))`.
   ...([
     // R11d: key tetap B04_BATTLE_V1, file = B04_BATTLE_R11 dari paket sprite GD (assets/characters/C04_Varlgrim/valgrimpix/). R8 & V1 tetap di repo.
-    ['B04_BATTLE_V1', 'C04', 'characters/C04_Varlgrim/valgrimpix/00_ORIGINAL_GENERATED_SHEET.png', 'characters/C04_Varlgrim/C04_BATTLE_ATLAS_DRAFT.json', [256, 176], 18, 'attack', 'B04_BATTLE_R11', 6,
-      'Varlgrim (B04/C04), menghadap KANAN (menuju party), tongkat kayu berkait. R11e: 18 frame dari paket sprite GD (generator) skala asli 1:1 tanpa resampling (jernih), sel 256x176, masker latar lokal tanpa bercak hitam, palet 40, outline tipis menyatu oleh web/scripts/battle-art/gdpack/; animasi multi-frame lewat `sequences`. Frame berefek menempel tidak dipakai; efek api/meteor dari skill pixelfx.'],
+    ['B04_BATTLE_V1', 'C04', 'characters/C04_Varlgrim/valgrimpix/00_ORIGINAL_GENERATED_SHEET.png', 'characters/C04_Varlgrim/C04_BATTLE_ATLAS_DRAFT.json', [192, 128], 18, 'attack', 'B04_BATTLE_R11', 6,
+      'Varlgrim (B04/C04), menghadap KANAN (menuju party), tongkat kayu berkait. R11f: 18 frame dari paket sprite GD (generator) setinggi Yaric (warna dominan per sel, tanpa warna campuran), sel 192x128, masker latar lokal tanpa bercak hitam/bolong, palet 40, outline tipis menyatu oleh web/scripts/battle-art/gdpack/; animasi multi-frame lewat `sequences`. Frame berefek menempel tidak dipakai; efek api/meteor dari skill pixelfx.'],
     ['M04_BATTLE_V1', 'M04', 'monsters/M04_Gravorn/M04_NEW_CONCEPT_DRAFT.png', 'monsters/M04_Gravorn/M04_BATTLE_ATLAS_DRAFT.json', [176, 136], 11, 'attack', 'M04_BATTLE_V1', 3,
       'Gravorn, menghadap depan condong ke kanan. 11 frame: 10 standar + guard (lengan disilang). Re-pose boneka kertas dari konsep resmi; perlu redraw seniman.'],
     ['M06_BATTLE_V1', 'M06', 'monsters/M06_Riftborn/M06_NEW_CONCEPT_DRAFT.png', 'monsters/M06_Riftborn/M06_BATTLE_ATLAS_DRAFT.json', [160, 128], 10, 'attack', 'M06_BATTLE_V1', 3,

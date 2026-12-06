@@ -967,7 +967,7 @@ export class BattleScene extends Phaser.Scene {
         } else await this.play(id, [pose], impact, spec.execution + spec.hitstop);
       } else {
         const target = this.sprites[targets[0]!]!;
-        const standOff = id === 'B01' ? 112 : id === 'B03' ? 130 : id === 'C04' ? 124 : id === 'M04' ? 96 : 76; // boss besar berhenti lebih jauh agar tubuhnya tidak menimpa target
+        const standOff = id === 'B01' ? 112 : id === 'B03' ? 130 : id === 'C04' ? 96 : id === 'M04' ? 96 : 76; // boss besar berhenti lebih jauh agar tubuhnya tidak menimpa target
         const x = this.isPlayerSide(id) ? target.x + (id === 'C01' ? 88 : 94) : target.x - standOff;
         // R11e: tebasan kapak pixelfx (hantaman di t=0,335 s) dimulai saat brute mendekat agar hantamannya jatuh bersama damage
         if (id === 'M07' && (c === 'attack' || c === 'tebas_golok')) {

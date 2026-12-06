@@ -25,27 +25,27 @@ function bbox(png: ReturnType<typeof readPng>, fw: number, fh: number, fi: numbe
 }
 
 const ATLASES = [
-  { name: 'B04_BATTLE_R11', heights: [140, 172] as const, extra: ['plant', 'raise', 'cast', 'special'] },
-  { name: 'M07_BATTLE_R11', heights: [95, 110] as const, extra: ['cast', 'guard', 'special'] },
-  { name: 'M08_BATTLE_R11', heights: [95, 110] as const, extra: ['cast', 'guard', 'special'] },
-  { name: 'M09_BATTLE_R11', heights: [95, 110] as const, extra: ['cast', 'guard', 'special'] },
+  { name: 'B04_BATTLE_R11', heights: [96, 112] as const, extra: ['plant', 'raise', 'cast', 'special'] },
+  { name: 'M07_BATTLE_R11', heights: [86, 97] as const, extra: ['cast', 'guard', 'special'] },
+  { name: 'M08_BATTLE_R11', heights: [86, 97] as const, extra: ['cast', 'guard', 'special'] },
+  { name: 'M09_BATTLE_R11', heights: [86, 97] as const, extra: ['cast', 'guard', 'special'] },
 ];
 
 describe('R11d: Varlgrim + bandit dari paket sprite GD', () => {
-  it('Varlgrim dimuat lewat key manifest lama (sel 256x176); bandit lewat key texture R5C lama dengan sel 176x112', () => {
+  it('Varlgrim dimuat lewat key manifest lama (sel 192x128); bandit lewat key texture R5C lama dengan sel 152x100 — semua setinggi Yaric', () => {
     const v = ASSET_MANIFEST.find(a => a.id === 'B04_BATTLE_V1')!;
     const b04 = load('B04_BATTLE_R11');
     expect(v.publicPath).toBe('assets/battle/B04_BATTLE_R11.png');
     expect(v.frameCount).toBe((b04.meta as Meta & { frame_count: number }).frame_count);
     expect(v.atlasSize).toEqual(b04.meta.atlas_size);
     expect(v.eventFrame!.index).toBe(b04.meta.event.index_0_based);
-    expect(v.frameSize).toEqual([256, 176]);
-    expect(b04.meta.frame_size).toEqual([256, 176]);
+    expect(v.frameSize).toEqual([192, 128]);
+    expect(b04.meta.frame_size).toEqual([192, 128]);
     for (const id of ['M07', 'M08', 'M09']) {
       const a = R5C_BATTLE_ASSETS.find(x => x.key === `${id}_BATTLE_R5C`)!;
       expect(a.png).toBe(`assets/battle/${id}_BATTLE_R11.png`);
-      expect(a.frame).toEqual([176, 112]);
-      expect(load(`${id}_BATTLE_R11`).meta.frame_size).toEqual([176, 112]);
+      expect(a.frame).toEqual([152, 100]);
+      expect(load(`${id}_BATTLE_R11`).meta.frame_size).toEqual([152, 100]);
     }
   });
 

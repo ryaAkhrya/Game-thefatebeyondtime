@@ -86,11 +86,14 @@ def bg_mask_local(a: np.ndarray, tol: float = 10.0, pocket_tol: float = 5.0) -> 
     lab, n = ndimage.label(near)
     edge = set(np.unique(np.concatenate([lab[0], lab[-1], lab[:, 0], lab[:, -1]]))) - {0}
     bg = np.isin(lab, list(edge))
+    # kantong terjepit = latar SERAGAM (rata-rata jarak < 3, besar >= 20 px). Kain gelap bertekstur bukan latar
+    # (R11f fix: dulu kain/celana gelap ikut terbuang -> tekstur bolong)
     tight = (d < pocket_tol) & ~bg
     pl, pn = ndimage.label(tight)
     if pn:
         ps = ndimage.sum(tight, pl, range(1, pn + 1))
-        bg |= np.isin(pl, [i + 1 for i, s in enumerate(ps) if s >= 12])
+        pm = ndimage.mean(d, pl, range(1, pn + 1))
+        bg |= np.isin(pl, [i + 1 for i in range(pn) if ps[i] >= 20 and pm[i] < 3.0])
     return bg
 
 
@@ -183,37 +186,56 @@ def figures(pack: Pack):
     return out
 
 
-def downscale(pack: Pack, a, m, anchor, xc_override=None):
+def downscale(pack: Pack, idx, pal, m, anchor, xc_override=None):
+    """R11f: perkecil ke tinggi Yaric dengan WARNA DOMINAN per sel (indeks palet terbanyak di sel sumber), bukan sampel/rata-rata
+    -> tanpa warna campuran yang membuat buram. Sel transparan bila < 50% sumbernya figur. Lalu despeckle piksel tunggal."""
     yb, xc, _ = anchor
     if xc_override is not None:
         xc = xc_override
     W, H = pack.cell
     px, py = pack.pivot
-    # pose lebar (rebah, tebasan): geser masuk agar tidak terpotong tepi sel (sisakan 1 px untuk outline)
+    P = pack.P
     xs = np.nonzero(m.any(0))[0]
     if len(xs):
-        u0 = px + (xs.min() - xc) / pack.P
-        u1 = px + (xs.max() + 1 - xc) / pack.P
+        u0 = px + (xs.min() - xc) / P
+        u1 = px + (xs.max() + 1 - xc) / P
         if u1 - u0 <= W - 4:
             if u0 < 2:
-                xc -= (2 - u0) * pack.P
+                xc -= (2 - u0) * P
             elif u1 > W - 2:
-                xc += (u1 - (W - 2)) * pack.P
-    rgb = np.zeros((H, W, 3), int)
-    al = np.zeros((H, W), bool)
+                xc += (u1 - (W - 2)) * P
     Hs, Ws = m.shape
+    out = np.full((H, W), -1)
     for v in range(H):
-        sy = yb + 0.5 - (py + 1 - v - 0.5) * pack.P
-        iy = int(round(sy - 0.5))
-        if not 0 <= iy < Hs:
+        sy1 = yb + 1 - (py - v) * P
+        sy0 = sy1 - P
+        r0, r1 = max(0, int(np.floor(sy0 + 1e-6))), min(Hs, int(np.ceil(sy1 - 1e-6)))
+        if r1 <= r0:
             continue
         for u in range(W):
-            sx = xc + (u - px + 0.5) * pack.P
-            ix = int(round(sx - 0.5))
-            if 0 <= ix < Ws and m[iy, ix]:
-                rgb[v, u] = a[iy, ix]
-                al[v, u] = True
-    return rgb, largest(al)
+            sx0 = xc + (u - px) * P
+            c0, c1 = max(0, int(np.floor(sx0 + 1e-6))), min(Ws, int(np.ceil(sx0 + P - 1e-6)))
+            if c1 <= c0:
+                continue
+            mm = m[r0:r1, c0:c1]
+            if mm.mean() < 0.5:
+                continue
+            out[v, u] = np.bincount(idx[r0:r1, c0:c1][mm]).argmax()
+    o2 = out.copy()
+    for y in range(1, H - 1):
+        for x in range(1, W - 1):
+            c = out[y, x]
+            if c < 0:
+                continue
+            nb = [out[y - 1, x], out[y + 1, x], out[y, x - 1], out[y, x + 1]]
+            if min(nb) >= 0 and all(n != c for n in nb):
+                vals, cnt = np.unique(nb, return_counts=True)
+                if cnt.max() >= 3:
+                    o2[y, x] = vals[cnt.argmax()]
+    al = largest(o2 >= 0)
+    rgb = np.zeros((H, W, 3), int)
+    rgb[al] = pal[o2[al]]
+    return rgb, al
 
 
 def drop_dark_bars(img: np.ndarray, al: np.ndarray) -> None:
@@ -231,9 +253,7 @@ def drop_dark_bars(img: np.ndarray, al: np.ndarray) -> None:
         ring = ndimage.binary_dilation(comp) & ~comp
         open_share = (ring & ~al).sum() / max(1, ring.sum())
         solid = h >= 10 and w >= 3 and len(ys) / (h * w) > 0.7 and open_share > 0.35
-        # R11e: pendar/latar terjebak hampir hitam (kait tongkat, sela tangan-tongkat, sisi dalam tebasan) apa pun bentuknya
-        haze = len(ys) >= 3 and open_share > 0.3 and lum[ys, xs].mean() < 18
-        if thin or solid or haze:
+        if thin or solid:
             al[ys, xs] = False
             img[ys, xs] = 0
 
@@ -262,6 +282,12 @@ def tint_dark_edges(img: np.ndarray, al: np.ndarray, dark=46.0, k=0.55) -> None:
             img[y, x, :3] = np.clip(c, 0, 255).astype(np.uint8)
             lum[y, x] = c @ [0.299, 0.587, 0.114]
         edge = al & ~ndimage.binary_erosion(al, iterations=2)
+    # tepi yang tetap hampir hitam (kain gelap tanpa tetangga terang): angkat ke gelap hangat, bukan hitam pekat
+    rgb = img[..., :3].astype(float)
+    lum = rgb @ [0.299, 0.587, 0.114]
+    rim = al & ~ndimage.binary_erosion(al) & (lum < 16)
+    warm = np.array([44.0, 30.0, 30.0])
+    img[rim, :3] = np.clip(rgb[rim] * 0.4 + warm * 0.6, 0, 255).astype(np.uint8)
 
 
 def soft_outline(img: np.ndarray, al: np.ndarray) -> None:
@@ -287,21 +313,32 @@ def soft_outline(img: np.ndarray, al: np.ndarray) -> None:
 def build(pack: Pack, work: Path, x_anchor: str = "first"):
     work.mkdir(parents=True, exist_ok=True)
     figs = figures(pack)
-    frames = []
-    for name, a, m, anc in figs:
-        rgb, al = downscale(pack, a, m, anc)
-        frames.append((name, rgb, al))
-    stack = np.concatenate([rgb[al] for _, rgb, al in frames])
-    q = Image.fromarray(stack.reshape(-1, 1, 3).astype(np.uint8)).quantize(colors=pack.colors, method=Image.Quantize.MEDIANCUT,
-                                                                             dither=Image.Dither.NONE)
+    # palet bersama dari piksel figur semua frame (sebelum diperkecil), lalu peta indeks per strip
+    rng = np.random.default_rng(1)
+    samples = np.concatenate([a[m] for _, a, m, _ in figs])
+    if len(samples) > 200000:
+        samples = samples[rng.choice(len(samples), 200000, replace=False)]
+    q = Image.fromarray(samples.reshape(-1, 1, 3).astype(np.uint8)).quantize(colors=pack.colors, method=Image.Quantize.MEDIANCUT,
+                                                                               dither=Image.Dither.NONE)
     pal = np.array(q.getpalette()[:pack.colors * 3]).reshape(-1, 3)
+    cache = {}
     names = []
     W, H = pack.cell
-    for name, rgb, al in frames:
-        d = ((rgb[..., None, :] - pal[None, None]) ** 2).sum(-1)
-        px = pal[d.argmin(-1)]
+    for name, a, m, anc in figs:
+        key = id(a)
+        if key not in cache:
+            flat = a.reshape(-1, 3)
+            best = np.zeros(len(flat), int)
+            bd = np.full(len(flat), np.inf)
+            for i, c in enumerate(pal):
+                dd = ((flat - c) ** 2).sum(1)
+                better = dd < bd
+                bd[better] = dd[better]
+                best[better] = i
+            cache[key] = best.reshape(a.shape[:2])
+        rgb, al = downscale(pack, cache[key], pal, m, anc)
         img = np.zeros((H, W, 4), np.uint8)
-        img[al, :3] = px[al]
+        img[al, :3] = rgb[al]
         img[al, 3] = 255
         drop_dark_bars(img, al)
         al = largest(al)
@@ -315,7 +352,7 @@ def build(pack: Pack, work: Path, x_anchor: str = "first"):
                 img = np.roll(img, dy, axis=0)
         Image.fromarray(img).save(work / f"{name}.png")
         names.append(name)
-    (work / "frames.json").write_text(json.dumps(names, indent=1) + "\n", encoding="utf-8", newline="\n")
+    (work / "frames.json").write_text(json.dumps(names, indent=1) + chr(10), encoding="utf-8", newline=chr(10))
     return names
 
 

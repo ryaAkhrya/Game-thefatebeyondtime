@@ -7,24 +7,24 @@
   "facing": "right",
   "source": "assets/characters/C04_Varlgrim/valgrimpix/ (Paket sprite dari Game Director (gambar generator; README paket: referensi, perlu dibersihkan))",
   "generated_by": "web/scripts/battle-art/gdpack/build_r11d.py",
-  "notes": "R11d: Varlgrim dari paket GD, skala asli 1:1 (tanpa resampling, jernih), masker latar lokal, palet bersama 64, outline tipis menyatu. Frame berefek menempel tidak dipakai; efek api/meteor dari pixelfx. `sequences` = animasi multi-frame.",
+  "notes": "R11d: Varlgrim dari paket GD, setinggi Yaric (P 1.45), warna dominan per sel (tanpa warna campuran), masker latar lokal, palet bersama 64, outline tipis menyatu. Frame berefek menempel tidak dipakai; efek api/meteor dari pixelfx. `sequences` = animasi multi-frame.",
   "event": {
     "frame_key": "attack",
     "index_0_based": 6
   },
   "frame_size": [
-    256,
-    176
+    192,
+    128
   ],
   "atlas_size": [
-    4096,
-    352
+    3456,
+    128
   ],
   "frame_count": 18,
-  "columns": 16,
+  "columns": 18,
   "foot_pivot": [
-    112,
-    171
+    84,
+    124
   ],
   "frames": {
     "idle_01": {
@@ -32,418 +32,418 @@
       "rect": [
         0,
         0,
-        256,
-        176
+        192,
+        128
       ],
       "pivot": [
-        112,
-        171
+        84,
+        124
       ],
       "duration_ms": 200
     },
     "idle_02": {
       "index_0_based": 1,
       "rect": [
-        256,
+        192,
         0,
-        256,
-        176
+        192,
+        128
       ],
       "pivot": [
-        112,
-        171
+        84,
+        124
       ],
       "duration_ms": 200
     },
     "idle_03": {
       "index_0_based": 2,
       "rect": [
-        512,
+        384,
         0,
-        256,
-        176
+        192,
+        128
       ],
       "pivot": [
-        112,
-        171
+        84,
+        124
       ],
       "duration_ms": 200
     },
     "idle_04": {
       "index_0_based": 3,
       "rect": [
-        768,
+        576,
         0,
-        256,
-        176
+        192,
+        128
       ],
       "pivot": [
-        112,
-        171
+        84,
+        124
       ],
       "duration_ms": 200
     },
     "summon_01": {
       "index_0_based": 4,
       "rect": [
-        1024,
+        768,
         0,
-        256,
-        176
+        192,
+        128
       ],
       "pivot": [
-        112,
-        171
+        84,
+        124
       ],
       "duration_ms": 120
     },
     "summon_02": {
       "index_0_based": 5,
       "rect": [
-        1280,
+        960,
         0,
-        256,
-        176
+        192,
+        128
       ],
       "pivot": [
-        112,
-        171
+        84,
+        124
       ],
       "duration_ms": 120
     },
     "summon_03": {
       "index_0_based": 6,
       "rect": [
-        1536,
+        1152,
         0,
-        256,
-        176
+        192,
+        128
       ],
       "pivot": [
-        112,
-        171
+        84,
+        124
       ],
       "duration_ms": 120
     },
     "meteor_01": {
       "index_0_based": 7,
       "rect": [
-        1792,
+        1344,
         0,
-        256,
-        176
+        192,
+        128
       ],
       "pivot": [
-        112,
-        171
+        84,
+        124
       ],
       "duration_ms": 120
     },
     "meteor_02": {
       "index_0_based": 8,
       "rect": [
-        2048,
+        1536,
         0,
-        256,
-        176
+        192,
+        128
       ],
       "pivot": [
-        112,
-        171
+        84,
+        124
       ],
       "duration_ms": 120
     },
     "nova_01": {
       "index_0_based": 9,
       "rect": [
-        2304,
+        1728,
         0,
-        256,
-        176
+        192,
+        128
       ],
       "pivot": [
-        112,
-        171
+        84,
+        124
       ],
       "duration_ms": 120
     },
     "hit_01": {
       "index_0_based": 10,
       "rect": [
-        2560,
+        1920,
         0,
-        256,
-        176
+        192,
+        128
       ],
       "pivot": [
-        112,
-        171
+        84,
+        124
       ],
       "duration_ms": 120
     },
     "hit_02": {
       "index_0_based": 11,
       "rect": [
-        2816,
+        2112,
         0,
-        256,
-        176
+        192,
+        128
       ],
       "pivot": [
-        112,
-        171
+        84,
+        124
       ],
       "duration_ms": 120
     },
     "hit_03": {
       "index_0_based": 12,
       "rect": [
-        3072,
+        2304,
         0,
-        256,
-        176
+        192,
+        128
       ],
       "pivot": [
-        112,
-        171
+        84,
+        124
       ],
       "duration_ms": 120
     },
     "defeat_01": {
       "index_0_based": 13,
       "rect": [
-        3328,
+        2496,
         0,
-        256,
-        176
+        192,
+        128
       ],
       "pivot": [
-        112,
-        171
+        84,
+        124
       ],
       "duration_ms": 120
     },
     "defeat_02": {
       "index_0_based": 14,
       "rect": [
-        3584,
+        2688,
         0,
-        256,
-        176
+        192,
+        128
       ],
       "pivot": [
-        112,
-        171
+        84,
+        124
       ],
       "duration_ms": 120
     },
     "defeat_03": {
       "index_0_based": 15,
       "rect": [
-        3840,
+        2880,
         0,
-        256,
-        176
+        192,
+        128
       ],
       "pivot": [
-        112,
-        171
+        84,
+        124
       ],
       "duration_ms": 120
     },
     "defeat_04": {
       "index_0_based": 16,
       "rect": [
+        3072,
         0,
-        176,
-        256,
-        176
+        192,
+        128
       ],
       "pivot": [
-        112,
-        171
+        84,
+        124
       ],
       "duration_ms": 120
     },
     "defeat_05": {
       "index_0_based": 17,
       "rect": [
-        256,
-        176,
-        256,
-        176
+        3264,
+        0,
+        192,
+        128
       ],
       "pivot": [
-        112,
-        171
+        84,
+        124
       ],
       "duration_ms": 120
     },
     "anticipation": {
       "index_0_based": 5,
       "rect": [
-        1280,
+        960,
         0,
-        256,
-        176
+        192,
+        128
       ],
       "pivot": [
-        112,
-        171
+        84,
+        124
       ],
       "duration_ms": 360
     },
     "attack": {
       "index_0_based": 6,
       "rect": [
-        1536,
+        1152,
         0,
-        256,
-        176
+        192,
+        128
       ],
       "pivot": [
-        112,
-        171
+        84,
+        124
       ],
       "duration_ms": 300
     },
     "followthrough": {
       "index_0_based": 6,
       "rect": [
-        1536,
+        1152,
         0,
-        256,
-        176
+        192,
+        128
       ],
       "pivot": [
-        112,
-        171
+        84,
+        124
       ],
       "duration_ms": 190
     },
     "recovery": {
       "index_0_based": 4,
       "rect": [
-        1024,
+        768,
         0,
-        256,
-        176
+        192,
+        128
       ],
       "pivot": [
-        112,
-        171
+        84,
+        124
       ],
       "duration_ms": 320
     },
     "cast": {
       "index_0_based": 8,
       "rect": [
-        2048,
+        1536,
         0,
-        256,
-        176
+        192,
+        128
       ],
       "pivot": [
-        112,
-        171
+        84,
+        124
       ],
       "duration_ms": 340
     },
     "plant": {
       "index_0_based": 7,
       "rect": [
-        1792,
+        1344,
         0,
-        256,
-        176
+        192,
+        128
       ],
       "pivot": [
-        112,
-        171
+        84,
+        124
       ],
       "duration_ms": 420
     },
     "raise": {
       "index_0_based": 6,
       "rect": [
-        1536,
+        1152,
         0,
-        256,
-        176
+        192,
+        128
       ],
       "pivot": [
-        112,
-        171
+        84,
+        124
       ],
       "duration_ms": 520
     },
     "special": {
       "index_0_based": 9,
       "rect": [
-        2304,
+        1728,
         0,
-        256,
-        176
+        192,
+        128
       ],
       "pivot": [
-        112,
-        171
+        84,
+        124
       ],
       "duration_ms": 420
     },
     "hit_recoil": {
       "index_0_based": 10,
       "rect": [
-        2560,
+        1920,
         0,
-        256,
-        176
+        192,
+        128
       ],
       "pivot": [
-        112,
-        171
+        84,
+        124
       ],
       "duration_ms": 240
     },
     "hit_recover": {
       "index_0_based": 12,
       "rect": [
-        3072,
+        2304,
         0,
-        256,
-        176
+        192,
+        128
       ],
       "pivot": [
-        112,
-        171
+        84,
+        124
       ],
       "duration_ms": 190
     },
     "death_start": {
       "index_0_based": 13,
       "rect": [
-        3328,
+        2496,
         0,
-        256,
-        176
+        192,
+        128
       ],
       "pivot": [
-        112,
-        171
+        84,
+        124
       ],
       "duration_ms": 420
     },
     "defeated": {
       "index_0_based": 17,
       "rect": [
-        256,
-        176,
-        256,
-        176
+        3264,
+        0,
+        192,
+        128
       ],
       "pivot": [
-        112,
-        171
+        84,
+        124
       ],
       "duration_ms": 800
     },
@@ -452,26 +452,26 @@
       "rect": [
         0,
         0,
-        256,
-        176
+        192,
+        128
       ],
       "pivot": [
-        112,
-        171
+        84,
+        124
       ],
       "duration_ms": 960
     },
     "idle_b": {
       "index_0_based": 2,
       "rect": [
-        512,
+        384,
         0,
-        256,
-        176
+        192,
+        128
       ],
       "pivot": [
-        112,
-        171
+        84,
+        124
       ],
       "duration_ms": 960
     }

@@ -894,3 +894,13 @@ Audit dulu (`web/tests/e2e/r10b-audit.mjs`, dev server; 11 interior dimasuki lew
 | Preset bandit ada, tetapi di urutan bawah (setelah Boss Veyrath) → tidak terlihat tanpa scroll | Dipindah ke **paling atas** daftar lompat: `Lompat: BATTLE Bandit (Golok + Pisau)`, `Lompat: BATTLE Kepala Bandit (Pemanah) + Golok` | `systems/DevMode.ts` |
 
 **Verifikasi:** `verify` **92 file / 1832 tes** hijau, privacy PASS; browser `r8c-varlgrim` 6/6, `r11e-dev-bandit` 7/7 (F9 → kedua preset, battle mulai, efek tercatat), screenshot menu F9 & battle Varlgrim dicek visual, **`phase8` 166/166**.
+
+### R11f — Varlgrim & bandit setinggi Yaric, jernih, tekstur utuh (6 Des 2026): `SELESAI — di-commit & push`
+**Keluhan GD:** bandit & Varlgrim masih kebesaran (harus seukuran Yaric, kejernihan setara Yaric); tekstur "ada yang hilang".
+
+| Penyebab | Perbaikan | File |
+|---|---|---|
+| R11e memakai skala asli 1:1 (±150 / ±105 px) demi tajam | Diperkecil ke tinggi Yaric dengan **warna dominan per sel** (palet dulu, indeks terbanyak di sel sumber; tanpa warna campuran → tidak buram) + despeckle piksel tunggal. Bandit ±93 px (P 1,11–1,15), Varlgrim ±106 px dengan kait tongkat / badan ±96 px (P 1,45). Sel: Varlgrim 192×128 (pivot 84,124), bandit 152×100 (pivot 56,97); jarak berhenti serangan Varlgrim 124 → 96 | `gdpack.downscale/build`, `build_r11d.py`, `packs.py`, `data/assetManifest.ts`, `data/r5cAssets.ts`, `scenes/BattleScene.ts` |
+| Tekstur bolong: aturan "kantong latar terjepit" ikut membuang kain/celana/bulu gelap yang nilainya mirip latar; aturan "pendar hitam" memakan tepi gelap asli | Kantong hanya dibuang bila **seragam seperti latar** (rata-rata jarak < 3, ≥ 20 px); aturan pendar dihapus; tepi hitam tersisa diangkat ke gelap hangat (tes: tepi hampir hitam ≤ 6%) | `gdpack.bg_mask_local`, `gdpack.drop_dark_bars`, `gdpack.tint_dark_edges` |
+
+**Verifikasi:** `verify` **92 file / 1832 tes** hijau, privacy PASS; browser `r8c-varlgrim` 6/6, `r11e-dev-bandit` 7/7, `r5-qa` 28/28, `r8a-motion` 20/20, `r8b-velthia` 10/10, screenshot battle bandit (F9) & Varlgrim di samping Yaric dicek visual (0 error), **`phase8` 166/166**.

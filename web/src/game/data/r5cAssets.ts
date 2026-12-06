@@ -5,8 +5,8 @@
  */
 export interface R5cBattleAsset { key: string; png: string; frame: [number, number]; json?: string }
 export const R5C_BATTLE_ASSETS: readonly R5cBattleAsset[] = [
-  // R11d: bandit (M07 brute, M08 duelist, M09 archer) dari paket sprite GD -> atlas R11 sel 176x112 (skala asli 1:1); key texture tetap `<id>_BATTLE_R5C`
-  ...(['M07', 'M08', 'M09'] as const).map(id => ({ key: `${id}_BATTLE_R5C`, png: `assets/battle/${id}_BATTLE_R11.png`, json: `assets/battle/${id}_BATTLE_R11.json`, frame: [176, 112] as [number, number] })),
+  // R11d: bandit (M07 brute, M08 duelist, M09 archer) dari paket sprite GD -> atlas R11 sel 152x100 (setinggi Yaric); key texture tetap `<id>_BATTLE_R5C`
+  ...(['M07', 'M08', 'M09'] as const).map(id => ({ key: `${id}_BATTLE_R5C`, png: `assets/battle/${id}_BATTLE_R11.png`, json: `assets/battle/${id}_BATTLE_R11.json`, frame: [152, 100] as [number, number] })),
   ...(['M10', 'M11'] as const).map(id => ({ key: `${id}_BATTLE_R5C`, png: `assets/battle/${id}_BATTLE_R5C.png`, json: `assets/battle/${id}_BATTLE_R5C.json`, frame: [96, 96] as [number, number] })),
   { key: 'M01E_BATTLE_R5C', png: 'assets/battle/M01E_BATTLE_R5C.png', frame: [96, 96] },
   { key: 'M02E_BATTLE_R5C', png: 'assets/battle/M02E_BATTLE_R5C.png', frame: [128, 112] },

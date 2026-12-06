@@ -21,7 +21,7 @@ def f(prefix, *nums):
 
 
 # ------------------------------------------------------------------ Varlgrim
-vp = packs.varlgrim(P=1.0)   # R11e: 1:1 tanpa resampling (jernih); sel 256x176
+vp = packs.varlgrim(P=1.45)   # R11f: setinggi Yaric (badan ±96, dengan kait tongkat ±104), warna dominan per sel; sel 192x128
 skip = {"summon": (4, 5, 6), "meteor": (3, 4, 5, 6), "impact": (1, 2, 3, 4, 5), "nova": (2, 3, 4, 5, 6)}  # impact 1 menempel meteor
 for s in vp.strips:
     s.skip = skip.get(s.name, ())
@@ -47,7 +47,7 @@ gdpack.atlas(vp, work / "B04", names, seq, dur, 200, {
     "entity_id": "B04", "character_id": "C04", "status": "NEEDS_REVIEW", "review": "HUMAN_REVIEW_PENDING", "phase": "R11d",
     "facing": "right", "source": f"assets/characters/C04_Varlgrim/valgrimpix/ ({SRC})",
     "generated_by": "web/scripts/battle-art/gdpack/build_r11d.py",
-    "notes": "R11d: Varlgrim dari paket GD, skala asli 1:1 (tanpa resampling, jernih), masker latar lokal, palet bersama 64, outline tipis menyatu. Frame berefek "
+    "notes": "R11d: Varlgrim dari paket GD, setinggi Yaric (P 1.45), warna dominan per sel (tanpa warna campuran), masker latar lokal, palet bersama 64, outline tipis menyatu. Frame berefek "
              "menempel tidak dipakai; efek api/meteor dari pixelfx. `sequences` = animasi multi-frame.",
     "event": {"frame_key": "attack"}}, "B04_BATTLE_R11", dest)
 print("B04", len(names), "frames")
@@ -57,7 +57,7 @@ BANDITS = [("bandit_brute", "M07", "Bandit Golok (brute berkapak)", (2, 3, 4, 5)
            ("bandit_duelist", "M08", "Bandit Pisau (duelist belati ganda)", (2, 3, 4, 5), 2, 6),
            ("bandit_archer", "M09", "Kepala Bandit (pemanah)", (2, 3, 4, 5), 3, 5)]
 for folder, eid, label, atk, hit, follow in BANDITS:
-    pk = packs.bandit(folder, eid, P=1.0)   # R11e: 1:1 tanpa resampling (jernih); sel 176x112
+    pk = packs.bandit(folder, eid, P={"M07": 1.15, "M08": 1.11, "M09": 1.14}[eid])   # R11f: ±92 px (Yaric 94), warna dominan per sel; sel 152x100
     if eid == "M09":
         for s in pk.strips:
             if s.name == "attack":
@@ -83,7 +83,7 @@ for folder, eid, label, atk, hit, follow in BANDITS:
         "entity_id": eid, "name": label, "status": "NEEDS_REVIEW", "review": "HUMAN_REVIEW_PENDING", "phase": "R11d",
         "facing": "right", "source": f"assets/characters/BANDITS/{folder}/ ({SRC})",
         "generated_by": "web/scripts/battle-art/gdpack/build_r11d.py",
-        "notes": "R11d: bandit dari paket GD, skala asli 1:1 (tanpa resampling, jernih), palet bersama 64, outline tipis menyatu, sel 176x112 "
+        "notes": "R11d: bandit dari paket GD, setinggi Yaric (±92 px), warna dominan per sel (tanpa warna campuran), palet bersama 64, outline tipis menyatu, sel 152x100 "
                  "(jejak senjata di frame serang). `sequences` = animasi multi-frame.",
         "event": {"frame_key": "attack"}}, f"{eid}_BATTLE_R11", dest)
     print(eid, len(names), "frames")
